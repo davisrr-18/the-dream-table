@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.screen.page;
 
+import com.davisr.thedreamtable.client.map.MapMode;
 import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
 import com.davisr.thedreamtable.farm.BuildPace;
 import com.davisr.thedreamtable.farm.FarmTemplates;
@@ -29,8 +30,8 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
 public final class SchemesPage implements TablePage {
 	private static final int EMPTY_HEIGHT = 48;
 	private static final int REJECTED_NOTE = 24;
-	/** The How It Works button above the cards, and the gap under it. */
-	static final int HELP_ROW = BUTTON_HEIGHT + CARD_GAP;
+	/** The two button rows above the cards, How It Works then Capture Area, with the gaps under them. */
+	static final int HELP_ROW = 2 * (BUTTON_HEIGHT + CARD_GAP);
 
 	private final PageContext ui;
 
@@ -54,6 +55,14 @@ public final class SchemesPage implements TablePage {
 			ui.segmentAt("open_folder", context, Text.translatable("gui.the_dream_table.open_folder"), folderX(), helpY(ui.view()), width, mouseX, mouseY, false, true);
 		} else {
 			ui.buttonAt("help", context, help, ui.view().collectionX(), helpY(ui.view()), mouseX, mouseY, true, false);
+		}
+		boolean capture = MapMode.captureAllowed(MinecraftClient.getInstance());
+		Text captureLabel = Text.translatable("key.the_dream_table.capture");
+		if (capture) {
+			ui.buttonAt("capture", context, captureLabel, ui.view().collectionX(), captureY(ui.view()), mouseX, mouseY, true, false);
+		} else {
+			ui.buttonAt("capture", context, captureLabel, Text.translatable("gui.the_dream_table.capture_problem.not_allowed"),
+					ui.view().collectionX(), captureY(ui.view()), mouseX, mouseY, false, false);
 		}
 		if (schemes.isEmpty() && rejected.isEmpty()) {
 			ui.collectionNote(context, Text.translatable("gui.the_dream_table.schemes_empty"), firstRowY(ui.view()), HINT);
@@ -88,6 +97,13 @@ public final class SchemesPage implements TablePage {
 				: ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), helpY(ui.view()));
 		if (helpHit) {
 			ui.go(DreamTableScreenHandler.PAGE_SCHEMES_HELP, DreamTableScreenHandler.BUTTON_SCHEMES_HELP);
+			return true;
+		}
+		if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), captureY(ui.view()))) {
+			if (MapMode.captureAllowed(MinecraftClient.getInstance())) {
+				ui.actions().click();
+				ui.actions().capture();
+			}
 			return true;
 		}
 		List<FarmOption> schemes = schemes();
@@ -186,6 +202,10 @@ public final class SchemesPage implements TablePage {
 
 	static int helpY(com.davisr.thedreamtable.screen.ui.Viewport view) {
 		return view.cardY(0);
+	}
+
+	static int captureY(com.davisr.thedreamtable.screen.ui.Viewport view) {
+		return helpY(view) + BUTTON_HEIGHT + CARD_GAP;
 	}
 
 	/** The top of the first row of cards, under the How It Works button. */

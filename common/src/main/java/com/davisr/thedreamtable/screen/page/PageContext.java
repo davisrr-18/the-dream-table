@@ -164,8 +164,11 @@ public final class PageContext {
 	}
 
 	public void buttonAt(String stableKey, DrawContext context, Text label, int x, int y, int mouseX, int mouseY, boolean enabled, boolean primary) {
-		int width = spanWidth(x);
-		x = spanX(x);
+		buttonAt(stableKey, context, label, spanX(x), y, spanWidth(x), mouseX, mouseY, enabled, primary);
+	}
+
+	/** A button of a given width, used when a page places buttons side by side in wide mode. */
+	public void buttonAt(String stableKey, DrawContext context, Text label, int x, int y, int width, int mouseX, int mouseY, boolean enabled, boolean primary) {
 		ControlId id = register(stableKey, label, Text.empty(), Text.empty(), x, y, width, BUTTON_HEIGHT, false, enabled);
 		boolean hit = view.hit(mouseX, mouseY, x, y, width, BUTTON_HEIGHT);
 		painter.button(context, label, x, y, width, hit, enabled, primary);
@@ -239,8 +242,10 @@ public final class PageContext {
 	}
 
 	public void destructiveButtonAt(String stableKey, DrawContext context, Text label, int x, int y, int mouseX, int mouseY, boolean enabled) {
-		int width = spanWidth(x);
-		x = spanX(x);
+		destructiveButtonAt(stableKey, context, label, spanX(x), y, spanWidth(x), mouseX, mouseY, enabled);
+	}
+
+	public void destructiveButtonAt(String stableKey, DrawContext context, Text label, int x, int y, int width, int mouseX, int mouseY, boolean enabled) {
 		ControlId id = register(stableKey, label, Text.empty(), Text.empty(), x, y, width, BUTTON_HEIGHT, false, enabled);
 		boolean hit = view.hit(mouseX, mouseY, x, y, width, BUTTON_HEIGHT);
 		painter.destructiveButton(context, label, x, y, width, hit, enabled);
@@ -297,7 +302,11 @@ public final class PageContext {
 	}
 
 	public boolean buttonHit(double mouseX, double mouseY, int x, int y) {
-		return view.hit(mouseX, mouseY, spanX(x), y, spanWidth(x), BUTTON_HEIGHT);
+		return buttonHit(mouseX, mouseY, spanX(x), y, spanWidth(x));
+	}
+
+	public boolean buttonHit(double mouseX, double mouseY, int x, int y, int width) {
+		return view.hit(mouseX, mouseY, x, y, width, BUTTON_HEIGHT);
 	}
 
 	/**

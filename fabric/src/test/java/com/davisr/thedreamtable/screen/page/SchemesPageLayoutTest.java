@@ -50,14 +50,16 @@ class SchemesPageLayoutTest {
 	}
 
 	@Test
-	void theHowItWorksButtonTakesTheRowAboveTheCardsInEveryMode() {
+	void howItWorksAndCaptureAreaTakeTwoRowsAboveTheCardsInEveryMode() {
 		Viewport compact = new Viewport();
 		compact.layout(ScreenGeometry.calculate(416, 240, 0, false), 0, 0);
 		Viewport wide = new Viewport();
 		wide.layout(ScreenGeometry.calculate(420, 240, 0, false), 0, 0);
 
-		assertEquals(BUTTON_HEIGHT + CARD_GAP, SchemesPage.cardY(compact, 0) - compact.cardY(0));
-		assertEquals(BUTTON_HEIGHT + CARD_GAP, SchemesPage.cardY(wide, 0) - wide.cardY(0));
+		assertEquals(BUTTON_HEIGHT + CARD_GAP, SchemesPage.captureY(compact) - SchemesPage.helpY(compact));
+		assertEquals(2 * (BUTTON_HEIGHT + CARD_GAP), SchemesPage.cardY(compact, 0) - compact.cardY(0));
+		assertEquals(BUTTON_HEIGHT + CARD_GAP, SchemesPage.captureY(wide) - SchemesPage.helpY(wide));
+		assertEquals(2 * (BUTTON_HEIGHT + CARD_GAP), SchemesPage.cardY(wide, 0) - wide.cardY(0));
 	}
 
 	@Test

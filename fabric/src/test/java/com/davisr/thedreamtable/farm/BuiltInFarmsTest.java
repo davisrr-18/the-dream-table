@@ -29,16 +29,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Reads every bundled farm schematic and checks what the build relies on. */
 class BuiltInFarmsTest {
-	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm"};
+	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm", "smoker_smelter"};
 
 	@BeforeAll
 	static void setUp() {
 		GameSetup.bootstrap();
 	}
 
+	private static InputStream openBundled(String file) {
+		for (String extension : FarmTemplates.BUNDLED_EXTENSIONS) {
+			InputStream stream = BuiltInFarmsTest.class.getResourceAsStream("/data/the_dream_table/structures/" + file + extension);
+			if (stream != null) {
+				return stream;
+			}
+		}
+		throw new AssertionError(file + " is missing");
+	}
+
 	private static FarmTemplate read(String file) throws IOException {
-		try (InputStream stream = BuiltInFarmsTest.class.getResourceAsStream("/data/the_dream_table/structures/" + file + ".schem")) {
-			assertNotNull(stream, file + " is missing");
+		try (InputStream stream = openBundled(file)) {
 			return SchematicReader.read(file, stream);
 		}
 	}
@@ -172,6 +181,7 @@ class BuiltInFarmsTest {
 	void smeltersFeedEveryFurnaceAndCarryTwoHopperMinecarts() throws IOException {
 		smelter("furnace_smelter", "furnace_smelter", Blocks.FURNACE);
 		smelter("blast_furnace_smelter", "blast_smelter", Blocks.BLAST_FURNACE);
+		smelter("smoker_smelter", "smoker_smelter", Blocks.SMOKER);
 	}
 
 	private static void smelter(String file, String id, net.minecraft.block.Block furnace) throws IOException {
@@ -183,7 +193,8 @@ class BuiltInFarmsTest {
 		for (BlockPos pos : furnaces) {
 			// Input from the hopper above, fuel from the hopper at the side, output into the hopper below.
 			assertEquals(Direction.DOWN, blocks.get(pos.up()).get(net.minecraft.block.HopperBlock.FACING), file);
-			assertEquals(Direction.EAST, blocks.get(pos.west()).get(net.minecraft.block.HopperBlock.FACING), file);
+			Direction back = blocks.get(pos).get(net.minecraft.block.AbstractFurnaceBlock.FACING).getOpposite();
+			assertEquals(back.getOpposite(), blocks.get(pos.offset(back)).get(net.minecraft.block.HopperBlock.FACING), file);
 			assertTrue(blocks.get(pos.down()).isOf(Blocks.HOPPER), file);
 		}
 		List<FarmStep> carts = farm.steps().stream().filter(FarmStep::isEntity).toList();
@@ -216,30 +227,48 @@ class BuiltInFarmsTest {
 	void everyStateAndEntityExistsInThisGame() throws IOException {
 		for (String file : FILES) {
 			NbtCompound root;
-			try (InputStream stream = BuiltInFarmsTest.class.getResourceAsStream("/data/the_dream_table/structures/" + file + ".schem")) {
+			try (InputStream stream = openBundled(file)) {
 				root = NbtIo.readCompressed(stream);
 			}
-			if (root.contains("Schematic")) {
-				root = root.getCompound("Schematic");
-			}
-			NbtCompound blocks = root.contains("Blocks", NbtElement.COMPOUND_TYPE) ? root.getCompound("Blocks") : root;
-			NbtCompound palette = blocks.getCompound("Palette");
-			assertFalse(palette.getKeys().isEmpty(), file);
-			for (String key : palette.getKeys()) {
-				String[] parts = key.split("[\\[\\],]");
-				Identifier id = new Identifier(parts[0]);
-				// shortcut: 1.20.1 has no copper bulb, so the honey farm loads without it; drop this when it gets a 1.20.1 design.
-				if (file.equals("honey_farm") && id.getPath().equals("oxidized_copper_bulb")) {
-					continue;
+			NbtList entities;
+			if (root.contains("blocks", NbtElement.LIST_TYPE)) {
+				NbtList palette = root.getList("palette", NbtElement.COMPOUND_TYPE);
+				assertFalse(palette.isEmpty(), file);
+				for (int index = 0; index < palette.size(); index++) {
+					NbtCompound entry = palette.getCompound(index);
+					Identifier id = new Identifier(entry.getString("Name"));
+					assertTrue(Registries.BLOCK.containsId(id), file + ": " + id);
+					NbtCompound properties = entry.getCompound("Properties");
+					for (String propName : properties.getKeys()) {
+						String value = properties.getString(propName);
+						Property<?> property = Registries.BLOCK.get(id).getStateManager().getProperty(propName);
+						assertTrue(property != null && property.parse(value).isPresent(), file + ": " + id + " has no " + propName + "=" + value);
+					}
 				}
-				assertTrue(Registries.BLOCK.containsId(id), file + ": " + key);
-				for (int index = 1; index < parts.length; index++) {
-					String[] pair = parts[index].split("=");
-					Property<?> property = Registries.BLOCK.get(id).getStateManager().getProperty(pair[0]);
-					assertTrue(property != null && property.parse(pair[1]).isPresent(), file + ": " + key + " has no " + parts[index]);
+				entities = root.getList("entities", NbtElement.COMPOUND_TYPE);
+			} else {
+				if (root.contains("Schematic")) {
+					root = root.getCompound("Schematic");
 				}
+				NbtCompound blocks = root.contains("Blocks", NbtElement.COMPOUND_TYPE) ? root.getCompound("Blocks") : root;
+				NbtCompound palette = blocks.getCompound("Palette");
+				assertFalse(palette.getKeys().isEmpty(), file);
+				for (String key : palette.getKeys()) {
+					String[] parts = key.split("[\\[\\],]");
+					Identifier id = new Identifier(parts[0]);
+					// shortcut: 1.20.1 has no copper bulb, so the honey farm loads without it; drop this when it gets a 1.20.1 design.
+					if (file.equals("honey_farm") && id.getPath().equals("oxidized_copper_bulb")) {
+						continue;
+					}
+					assertTrue(Registries.BLOCK.containsId(id), file + ": " + key);
+					for (int index = 1; index < parts.length; index++) {
+						String[] pair = parts[index].split("=");
+						Property<?> property = Registries.BLOCK.get(id).getStateManager().getProperty(pair[0]);
+						assertTrue(property != null && property.parse(pair[1]).isPresent(), file + ": " + key + " has no " + parts[index]);
+					}
+				}
+				entities = root.getList("Entities", NbtElement.COMPOUND_TYPE);
 			}
-			NbtList entities = root.getList("Entities", NbtElement.COMPOUND_TYPE);
 			List<FarmStep> placed = read(file).steps().stream().filter(FarmStep::isEntity).toList();
 			assertEquals(entities.size(), placed.size(), file);
 			assertTrue(placed.stream().allMatch(step -> step.item() != null), file);

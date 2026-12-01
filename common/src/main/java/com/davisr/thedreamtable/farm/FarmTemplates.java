@@ -49,6 +49,7 @@ public final class FarmTemplates {
 	private static final Map<String, FarmTemplate> SAVED = new ConcurrentHashMap<>();
 	private static final String SAVED_PREFIX = "saved:";
 	private static final long RELOAD_MS = 1000L;
+	public static final String[] BUNDLED_EXTENSIONS = {".schem", ".nbt"};
 	private static Path reloadedRoot;
 	private static long reloadedAt;
 	private static final ImportRefresher REFRESHER = new ImportRefresher(ImportedStructures::reload);
@@ -73,6 +74,7 @@ public final class FarmTemplates {
 		register(FarmOptions.FURNACE_SMELTER, "furnace_smelter");
 		register(FarmOptions.BLAST_SMELTER, "blast_furnace_smelter");
 		register(FarmOptions.TREE, "tree_farm");
+		register(FarmOptions.SMOKER_SMELTER, "smoker_smelter");
 	}
 
 	private FarmTemplates() {
@@ -353,15 +355,18 @@ public final class FarmTemplates {
 		}
 	}
 
+	/** A bundled design is a Sponge schematic or a vanilla structure file; the reader tells them apart by their data. */
 	private static FarmTemplate readBundled(FarmOption option, String file) {
-		FarmTemplate template = null;
-		try (InputStream stream = FarmTemplates.class.getResourceAsStream(STRUCTURES + file + ".schem")) {
-			if (stream != null) {
-				template = ImportedStructures.read(option.id(), stream);
+		for (String extension : BUNDLED_EXTENSIONS) {
+			try (InputStream stream = FarmTemplates.class.getResourceAsStream(STRUCTURES + file + extension)) {
+				if (stream != null) {
+					return ImportedStructures.read(option.id(), stream);
+				}
+			} catch (IOException | RuntimeException exception) {
+				TheDreamTableMod.LOGGER.error("Could not load the {} schematic", file, exception);
+				return null;
 			}
-		} catch (IOException | RuntimeException exception) {
-			TheDreamTableMod.LOGGER.error("Could not load the {} schematic", file, exception);
 		}
-		return template;
+		return null;
 	}
 }

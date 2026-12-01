@@ -5,7 +5,9 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
+import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 
@@ -56,6 +58,12 @@ public final class Painter {
 		fitted(context, subtitle, x + 34, y + 24, textLimit, SUBTITLE, false);
 	}
 
+	/** The Settings tab's icon, since the game has no gear item; drawn where a tab gets no item. */
+	private static final Identifier GEAR = new Identifier(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
+
+	/** A wide tab's room around its label: the icon on the left and the border on the right. */
+	public static final int TAB_CHROME = 31;
+
 	public void tab(DrawContext context, ItemStack icon, Text label, UiRect bounds, boolean hovered, boolean selected, boolean compact) {
 		int fill = selected ? CARD_FILL_SELECTED : hovered ? CARD_FILL_HOVER : CARD_FILL;
 		int edge = selected ? CYAN : BLUE;
@@ -63,9 +71,13 @@ public final class Painter {
 		ring(context, bounds.x() + 1, bounds.y() + 1, bounds.width() - 2, bounds.height() - 2, edge);
 		context.fill(bounds.x() + 2, bounds.y() + 2, bounds.right() - 2, bounds.bottom() - 2, fill);
 		int iconX = compact ? bounds.x() + (bounds.width() - 16) / 2 : bounds.x() + 7;
-		context.drawItem(icon, iconX, bounds.y() + 7);
+		if (icon.isEmpty()) {
+			context.drawTexture(GEAR, iconX, bounds.y() + 7, 0.0F, 0.0F, 16, 16, 16, 16);
+		} else {
+			context.drawItem(icon, iconX, bounds.y() + 7);
+		}
 		if (!compact) {
-			fitted(context, label, bounds.x() + 27, bounds.y() + 11, bounds.width() - 31, NAME, false);
+			fitted(context, label, bounds.x() + 27, bounds.y() + 11, bounds.width() - TAB_CHROME, NAME, false);
 		}
 	}
 

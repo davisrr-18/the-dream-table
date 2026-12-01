@@ -2,6 +2,7 @@ package com.davisr.thedreamtable.screen.ui.layout;
 
 import com.davisr.thedreamtable.screen.DreamTableLayout;
 
+import java.util.Arrays;
 import java.util.List;
 
 public record ScreenGeometry(
@@ -55,6 +56,20 @@ public record ScreenGeometry(
 		UiPoint slotOrigin = new UiPoint(panelX, viewport.y() - DreamTableLayout.HEADER);
 		return new ScreenGeometry(mode, panel, header, tabs, toolbar, viewport,
 				new UiPoint(columns.get(0).x(), viewport.y()), columns, slotRegion, slotOrigin);
+	}
+
+	/**
+	 * The width of each tab: what its label needs plus an equal share of the room left, so no label is cut while the
+	 * others have room. When the needs do not fit, the tabs are equal.
+	 */
+	public static int[] tabWidths(int total, int[] needed) {
+		int spare = total - Arrays.stream(needed).sum();
+		int[] widths = spare < 0 ? new int[needed.length] : needed.clone();
+		int share = spare < 0 ? total : spare;
+		for (int index = 0; index < widths.length; index++) {
+			widths[index] += share / widths.length + (index < share % widths.length ? 1 : 0);
+		}
+		return widths;
 	}
 
 	private static UiRect column(int x, UiRect viewport) {
