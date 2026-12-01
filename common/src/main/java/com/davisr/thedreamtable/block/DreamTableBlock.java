@@ -16,6 +16,8 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityTicker;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -89,6 +91,15 @@ public class DreamTableBlock extends BlockWithEntity {
 	@Override
 	protected VoxelShape getSidesShape(BlockState state, BlockView world, BlockPos pos) {
 		return SIDES_SHAPE;
+	}
+
+	/** Runs on the client of the player who placed the table too: that copy knows its table is new, so it can show the idle hologram before the server's answer arrives. */
+	@Override
+	public void onPlaced(World world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+		super.onPlaced(world, pos, state, placer, stack);
+		if (world.isClient() && world.getBlockEntity(pos) instanceof DreamTableBlockEntity table) {
+			table.markPlacedHere();
+		}
 	}
 
 	@Override
