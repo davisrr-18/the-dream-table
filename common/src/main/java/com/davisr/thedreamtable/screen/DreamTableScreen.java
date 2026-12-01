@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.screen;
 
+import com.davisr.thedreamtable.client.map.MapMode;
 import com.davisr.thedreamtable.client.DreamTableHologram;
 import com.davisr.thedreamtable.client.DreamTableKeys;
 import com.davisr.thedreamtable.screen.page.MaterialsPage;
@@ -39,6 +40,7 @@ import com.davisr.thedreamtable.screen.ui.Viewport;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 import com.davisr.thedreamtable.screen.ui.layout.LayoutMode;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
@@ -395,6 +397,16 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		page().flush();
 		if (this.client != null) {
 			this.client.setScreen(null);
+		}
+	}
+
+	@Override
+	public void capture() {
+		MinecraftClient game = this.client;
+		page().flush();
+		if (game != null && game.player != null) {
+			game.player.closeHandledScreen();
+			MapMode.openCapture(game);
 		}
 	}
 
