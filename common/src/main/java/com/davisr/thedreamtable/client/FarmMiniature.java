@@ -52,6 +52,7 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 		if (player == null || table.getWorld() == null || table.isRemoved()) {
 			return;
 		}
+		TableHologram.crystals(matrices, consumers, table.getWorld().getTime() + tickDelta, LightmapTextureManager.MAX_LIGHT_COORDINATE);
 		// Until the server sent it, this copy can't tell an idle table from one whose farm it hasn't heard of.
 		if (!table.hasOwnSession()) {
 			OwnSessions.want(table.getPos());
