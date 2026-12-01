@@ -3,6 +3,7 @@ package com.davisr.thedreamtable.farm;
 import com.davisr.thedreamtable.GameSetup;
 import com.davisr.thedreamtable.farm.schematic.SchematicReader;
 import net.minecraft.block.Blocks;
+import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
@@ -20,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Reads every bundled farm schematic and checks what the build relies on. */
 class BuiltInFarmsTest {
-	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm"};
+	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm"};
 
 	@BeforeAll
 	static void setUp() {
@@ -127,6 +128,24 @@ class BuiltInFarmsTest {
 		assertTrue(farm.steps().stream().noneMatch(FarmStep::isEntity), "the table places no animals");
 		List<FarmStep> dispensers = farm.steps().stream().filter(step -> step.state() != null && step.state().isOf(Blocks.DISPENSER)).toList();
 		assertEquals(5, dispensers.size());
+	}
+
+	@Test
+	void chickenFarmMatchesTheTutorialMaterials() throws IOException {
+		FarmTemplate farm = read("chicken_farm");
+		java.util.Map<net.minecraft.item.Item, Integer> materials = farm.materials().stream()
+				.collect(java.util.stream.Collectors.toMap(MaterialSpec::item, MaterialSpec::count));
+		// The video's list, plus nine smooth stone under the redstone because the table builds on the ground.
+		assertEquals(java.util.Map.of(Items.CHEST, 2, Items.HOPPER, 4, Items.DISPENSER, 1, Items.COMPARATOR, 1, Items.REPEATER, 2,
+				Items.REDSTONE, 6, Items.SMOOTH_STONE, 14, Items.GLASS, 10, Items.SMOOTH_STONE_SLAB, 9, Items.LAVA_BUCKET, 1), materials);
+		assertTrue(farm.steps().stream().noneMatch(FarmStep::isEntity), "the table places no animals");
+		java.util.Set<BlockPos> solid = new java.util.HashSet<>();
+		farm.steps().stream().filter(step -> step.state().isOf(Blocks.SMOOTH_STONE)).forEach(step -> solid.add(new BlockPos(step.x(), step.y(), step.z())));
+		for (FarmStep step : farm.steps()) {
+			if (step.state().isOf(Blocks.REDSTONE_WIRE) || step.state().isOf(Blocks.REPEATER) || step.state().isOf(Blocks.COMPARATOR)) {
+				assertTrue(solid.contains(new BlockPos(step.x(), step.y() - 1, step.z())), "no support under " + step.x() + "," + step.y() + "," + step.z());
+			}
+		}
 	}
 
 	@Test
