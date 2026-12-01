@@ -13,7 +13,6 @@ configurations {
 		canBeConsumed = false
 	}
 	compileClasspath.extendsFrom common
-	runtimeClasspath.extendsFrom common
 	developmentForge.extendsFrom common
 
 	// Common classes are bundled into the loader jar after remapping.
