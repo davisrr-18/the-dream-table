@@ -268,13 +268,12 @@ public final class Painter {
 		context.fill(x1, y1 + 2, x2, y2, color);
 	}
 
+	private static final Identifier MARK = Identifier.of(TheDreamTableMod.MOD_ID, "icon.png");
+
+	/** The mod's table picture in the header's top left corner, framed like the old square. */
 	private void mark(DrawContext context, int x, int y) {
 		context.fill(x + 1, y + 1, x + 19, y + 19, 0xFF1F5489);
 		context.fill(x, y, x + 18, y + 18, 0xFFF4FBFF);
-		context.fill(x + 2, y + 2, x + 16, y + 16, 0xFF245C98);
-		context.fill(x + 6, y + 2, x + 7, y + 16, 0xFF4E92D4);
-		context.fill(x + 11, y + 2, x + 12, y + 16, 0xFF4E92D4);
-		context.fill(x + 2, y + 6, x + 16, y + 7, 0xFF4E92D4);
-		context.fill(x + 2, y + 11, x + 16, y + 12, 0xFF4E92D4);
+		context.drawTexture(MARK, x + 1, y + 1, 16, 16, 0.0F, 0.0F, 256, 256, 256, 256);
 	}
 }

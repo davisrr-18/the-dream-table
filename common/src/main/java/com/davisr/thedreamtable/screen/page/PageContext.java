@@ -207,8 +207,11 @@ public final class PageContext {
 	 * state.
 	 */
 	public void buttonAt(String stableKey, DrawContext context, Text label, Text detail, int x, int y, int mouseX, int mouseY, boolean enabled, boolean primary) {
-		int width = spanWidth(x);
-		x = spanX(x);
+		buttonAt(stableKey, context, label, detail, spanX(x), y, spanWidth(x), mouseX, mouseY, enabled, primary);
+	}
+
+	/** The same detail button at a given width, for a page that places buttons side by side in wide mode. */
+	public void buttonAt(String stableKey, DrawContext context, Text label, Text detail, int x, int y, int width, int mouseX, int mouseY, boolean enabled, boolean primary) {
 		ControlId id = enabled ? register(stableKey, label, detail, Text.empty(), x, y, width, BUTTON_HEIGHT, false, true)
 				: register(stableKey, label, Text.empty(), detail, x, y, width, BUTTON_HEIGHT, false, false);
 		boolean hit = view.hit(mouseX, mouseY, x, y, width, BUTTON_HEIGHT);
