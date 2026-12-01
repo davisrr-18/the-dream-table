@@ -8,7 +8,7 @@ An update for Minecraft 1.20.1.
 
 - Chicken Farm, a new built-in farm under Mob farms. Chickens on hoppers lay eggs, a redstone clock fires the eggs under a lava block, and a hopper minecart collects the cooked chicken and feathers for a double chest. You bring the chickens; a ladder helps you lure them up to the open top.
 - Lava Farm, a new built-in farm under Resources. Pointed dripstone drips lava into four cauldrons for you to scoop with buckets, with chests around them to store them. It fills while you are near or while Keep Loaded is on.
-- Farm icons show what you are farming: a zombie head for the Mob Farm, a creeper head for the Creeper Farm, a piglin head for the Gold Farm, a carved pumpkin for the Iron Farm and a bee nest for the Honey Farm.
+- New menu icons: a zombie head for the Mob Farm and a creeper head for the Creeper Farm.
 
 ## Fixes
 

@@ -45,11 +45,11 @@ public final class FarmOptions {
 	public static final FarmOption BAMBOO = new FarmOption("bamboo", Items.BAMBOO, "farm.the_dream_table.bamboo");
 	public static final FarmOption CACTUS = new FarmOption("cactus", Items.CACTUS, "farm.the_dream_table.cactus");
 	public static final FarmOption CROP = new FarmOption("crop", Items.WHEAT, "farm.the_dream_table.crop");
-	public static final FarmOption HONEY = new FarmOption("honey", Items.BEE_NEST, "farm.the_dream_table.honey");
+	public static final FarmOption HONEY = new FarmOption("honey", Items.HONEY_BOTTLE, "farm.the_dream_table.honey");
 	public static final FarmOption MOB_DARK_ROOM = new FarmOption("mob_dark_room", Items.ZOMBIE_HEAD, "farm.the_dream_table.mob_dark_room");
 	public static final FarmOption CREEPER = new FarmOption("creeper", Items.CREEPER_HEAD, "farm.the_dream_table.creeper");
-	public static final FarmOption GOLD = new FarmOption("gold", Items.PIGLIN_HEAD, "farm.the_dream_table.gold").intendedIn(World.NETHER);
-	public static final FarmOption IRON_GOLEM = new FarmOption("iron_golem", Items.CARVED_PUMPKIN, "farm.the_dream_table.iron_golem");
+	public static final FarmOption GOLD = new FarmOption("gold", Items.GOLD_INGOT, "farm.the_dream_table.gold").intendedIn(World.NETHER);
+	public static final FarmOption IRON_GOLEM = new FarmOption("iron_golem", Items.IRON_INGOT, "farm.the_dream_table.iron_golem");
 	public static final FarmOption ANIMAL = new FarmOption("animal", Items.BEEF, "farm.the_dream_table.animal");
 	public static final FarmOption CHICKEN = new FarmOption("chicken", Items.COOKED_CHICKEN, "farm.the_dream_table.chicken");
 	public static final FarmOption LAVA = new FarmOption("lava", Items.LAVA_BUCKET, "farm.the_dream_table.lava");
