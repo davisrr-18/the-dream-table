@@ -46,6 +46,16 @@ class FarmPageLayoutTest {
 		assertEquals(4, FarmPage.backRow(farm));
 	}
 
+	/** How It Works sits under Back, so its text can open below it without moving the other buttons; saved designs use their farm's help. */
+	@Test
+	void howItWorksFollowsBackAndUsesTheBaseFarmsHelp() {
+		FarmLoader.Entry farm = new FarmLoader.Entry("overworld|farm", "saved:iron_golem#1a", "", "", "minecraft:overworld", BlockPos.ORIGIN,
+				false, false, false, false, FarmStorage.RUNNING, 0, true, 0);
+
+		assertEquals(FarmPage.backRow(farm) + 1, FarmPage.infoRow(farm));
+		assertEquals("iron_golem", FarmPage.infoId(farm));
+	}
+
 	@Test
 	void farmSummaryNamesItsOperatingState() throws ReflectiveOperationException {
 		FarmLoader.Entry farm = new FarmLoader.Entry("overworld|farm", "farm", "", "", "minecraft:overworld", new BlockPos(10, 64, 20),
