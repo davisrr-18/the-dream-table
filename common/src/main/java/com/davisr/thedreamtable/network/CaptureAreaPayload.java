@@ -14,6 +14,9 @@ import com.davisr.thedreamtable.farm.capture.CaptureProblem;
 import com.davisr.thedreamtable.farm.capture.CaptureTables;
 import com.davisr.thedreamtable.platform.Platform;
 import net.minecraft.command.DefaultPermissions;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.util.math.Box;
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.codec.PacketCodecs;
@@ -93,6 +96,8 @@ public record CaptureAreaPayload(BlockPos table, BlockPos from, BlockPos to, Str
 					WorldChunk chunk = chunks.getWorldChunk(chunkX, chunkZ);
 					return chunk == null ? null : chunk::getBlockState;
 				},
+				() -> world.getEntitiesByType(EntityType.HOPPER_MINECART, Box.enclosing(box.min(), box.max()), Entity::isAlive)
+						.stream().map(Entity::getEntityPos).toList(),
 				ImportedStructures.ownFolder(Platform.paths().gameDir()),
 				ImportedStructures.folders(Platform.paths().gameDir(), server.getSavePath(WorldSavePath.ROOT)));
 		if (saved.problem() != null) {

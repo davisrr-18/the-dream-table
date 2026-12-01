@@ -13,6 +13,9 @@ import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.entity.EntityType;
+import net.minecraft.item.Items;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtSizeTracker;
@@ -25,6 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +52,7 @@ class AreaCaptureTest {
 
 	private final Map<BlockPos, BlockState> world = new HashMap<>();
 	private final AtomicInteger reads = new AtomicInteger();
+	private final List<Vec3d> carts = new ArrayList<>();
 
 	@BeforeAll
 	static void bootstrap() {
@@ -62,7 +67,7 @@ class AreaCaptureTest {
 	}
 
 	private CaptureFiles.Saved capture(CaptureBox box, String name) {
-		return AreaCapture.run(box, name, BOTTOM, TOP, DATA_VERSION, (chunkX, chunkZ) -> states(), folder, List.of());
+		return AreaCapture.run(box, name, BOTTOM, TOP, DATA_VERSION, (chunkX, chunkZ) -> states(), () -> carts, folder, List.of());
 	}
 
 	@Test
@@ -104,7 +109,7 @@ class AreaCaptureTest {
 		Files.writeString(other.resolve("taken.nbt"), "theirs");
 		world.put(new BlockPos(0, 64, 0), Blocks.STONE.getDefaultState());
 		CaptureFiles.Saved saved = AreaCapture.run(CaptureBox.of(new BlockPos(0, 64, 0), new BlockPos(0, 64, 0)), "Taken", BOTTOM, TOP, DATA_VERSION,
-				(chunkX, chunkZ) -> states(), folder.resolve("own"), List.of(other));
+				(chunkX, chunkZ) -> states(), List::of, folder.resolve("own"), List.of(other));
 		assertEquals(CaptureProblem.Kind.EXISTS, saved.problem().kind());
 		assertFalse(Files.exists(folder.resolve("own").resolve("taken.nbt")));
 	}
@@ -157,6 +162,25 @@ class AreaCaptureTest {
 	}
 
 	@Test
+	void hopperMinecartsInTheBoxAreCapturedOncePerCell() {
+		world.put(new BlockPos(0, 64, 0), Blocks.STONE.getDefaultState());
+		world.put(new BlockPos(1, 64, 0), Blocks.RAIL.getDefaultState());
+		carts.add(new Vec3d(1.5, 64.0625, 0.5));
+		carts.add(new Vec3d(1.2, 64.0625, 0.8));
+		carts.add(new Vec3d(2.1, 64.0, 0.5));
+
+		assertNull(capture(CaptureBox.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0)), "cart").problem());
+
+		List<FarmStep> steps = SchematicReader.read("nbt:cart", folder.resolve("cart.nbt")).template().steps();
+		List<FarmStep> entities = steps.stream().filter(FarmStep::isEntity).toList();
+		assertEquals(1, entities.size(), "one cart per cell, and the cart outside the box is left out");
+		FarmStep cart = entities.getFirst();
+		assertEquals(EntityType.HOPPER_MINECART, cart.entity());
+		assertEquals(Items.HOPPER_MINECART, cart.item());
+		assertEquals(new BlockPos(1, 0, 0), new BlockPos(cart.x(), cart.y(), cart.z()));
+	}
+
+	@Test
 	void moreThanTheBlockLimitIsRefusedAndWritesNothing() throws IOException {
 		CaptureBox box = CaptureBox.of(new BlockPos(0, 64, 0), new BlockPos(29, 93, 29));
 		fill(box, Blocks.STONE.getDefaultState());
@@ -193,7 +217,7 @@ class AreaCaptureTest {
 	void aBoxWithAnUnloadedChunkReadsNoBlock() {
 		world.put(new BlockPos(0, 64, 0), Blocks.STONE.getDefaultState());
 		CaptureFiles.Saved saved = AreaCapture.run(CaptureBox.of(new BlockPos(0, 64, 0), new BlockPos(40, 66, 3)), "x", BOTTOM, TOP, DATA_VERSION,
-				(chunkX, chunkZ) -> chunkX < 1 ? states() : null, folder, List.of());
+				(chunkX, chunkZ) -> chunkX < 1 ? states() : null, List::of, folder, List.of());
 		assertEquals(CaptureProblem.Kind.UNLOADED, saved.problem().kind());
 		assertEquals(0, reads.get(), "a block is never asked for before every chunk of the box is known to be loaded");
 		assertFalse(Files.exists(folder.resolve("x.nbt")));
