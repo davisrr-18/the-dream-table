@@ -14,7 +14,7 @@ An update for Minecraft 1.20.1.
 - Take Down is now a single button: the first click turns it into Confirm Take Down for five seconds, then it goes back. The page no longer keeps an empty space for a second button. Discard on the build screen works the same way.
 - Reordered buttons: on the build screen How It Works, Materials, Requirements, Build, Add to Queue, Discard and Back; on a farm's page How It Works, Keep Loaded, Repair, Track, Favorite, Take Down and Back.
 - The first menu page is split into two groups, Farms and Utilities, and the Farms tab and My Farms are now called My Builds, since they hold machines too. The first page now asks you to Choose What To Build, and each category page shows its name above its cards.
-- While the table holds a project, the first page starts with a card naming it; click it to go straight back, without browsing its category again. The Build tab now always opens this first page.
+- While the table holds a project, the first page starts with a Current Project card naming it; click it to go straight back, without browsing its category again. The Build tab now always opens this first page.
 
 ## Fixes
 

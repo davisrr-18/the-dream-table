@@ -51,13 +51,18 @@ public final class SelectionPage implements TablePage {
 	}
 
 	private void drawCurrent(DrawContext context, FarmOption option, int mouseX, int mouseY) {
+		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.group_current"), ui.view().collectionX(), ui.view().cardY(0) + 3, ACCENT, false);
 		ui.cardAt("current", context, option.icon().getDefaultStack(), option.title(),
-				Text.translatable("gui.the_dream_table.current_open"), ui.view().collectionX(), ui.view().cardY(0), ui.view().flowWidth(), mouseX, mouseY, true, true);
+				Text.translatable("gui.the_dream_table.current_open"), ui.view().collectionX(), currentY(), ui.view().flowWidth(), mouseX, mouseY, true, true);
 	}
 
-	/** The room the current project's card takes at the top. */
+	/** The room the current project takes at the top: its heading and its card. */
 	static int currentRoom(boolean current) {
-		return current ? CARD_HEIGHT + CARD_GAP : 0;
+		return current ? HEADING + CARD_HEIGHT + CARD_GAP : 0;
+	}
+
+	private int currentY() {
+		return ui.view().cardY(0) + HEADING;
 	}
 
 	private int currentRoom() {
@@ -122,7 +127,7 @@ public final class SelectionPage implements TablePage {
 
 	@Override
 	public boolean click(double mouseX, double mouseY) {
-		if (currentRoom() > 0 && ui.cardHit(mouseX, mouseY, ui.view().collectionX(), ui.view().cardY(0), ui.view().flowWidth())) {
+		if (currentRoom() > 0 && ui.cardHit(mouseX, mouseY, ui.view().collectionX(), currentY(), ui.view().flowWidth())) {
 			ui.go(DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_BACK);
 			return true;
 		}

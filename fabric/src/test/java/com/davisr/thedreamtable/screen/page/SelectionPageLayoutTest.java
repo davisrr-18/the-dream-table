@@ -1,7 +1,9 @@
 package com.davisr.thedreamtable.screen.page;
 
+import com.davisr.thedreamtable.GameSetup;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_GAP;
@@ -14,6 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The Build Queue and Clear Queue buttons are standard full-width buttons, stacked above the category cards. */
 class SelectionPageLayoutTest {
+	@BeforeAll
+	static void bootstrap() {
+		GameSetup.bootstrap();
+	}
+
 	private static Viewport view(int width) {
 		Viewport view = new Viewport();
 		view.layout(ScreenGeometry.calculate(width, 240, 0, false), 0, 300);
@@ -44,7 +51,7 @@ class SelectionPageLayoutTest {
 	@Test
 	void theCurrentProjectsCardTakesTheTop() {
 		assertEquals(0, SelectionPage.currentRoom(false));
-		assertEquals(CARD_HEIGHT + CARD_GAP, SelectionPage.currentRoom(true));
+		assertEquals(SelectionPage.HEADING + CARD_HEIGHT + CARD_GAP, SelectionPage.currentRoom(true), "its heading and its card");
 	}
 
 	/** Farms (plants, mobs, resources) and Utilities (smelters) are two groups, each under its own heading. */
