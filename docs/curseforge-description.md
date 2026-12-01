@@ -6,22 +6,33 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 ![How It Works](../curseforge/how-it-works.gif)
 
-1. **Craft** the table: lapis lazuli on the top row and in the center, paper on the sides, oak planks along the bottom.
-2. **Choose** what to build in the menu.
-3. **Place** the hologram: right-click the ground. **R** rotates, **M** mirrors, **G** opens a top-down map.
-4. **Deliver** the materials, by hand, from your inventory or from nearby chests.
-5. **Build.** If a material runs out, the table waits for it.
+**1. Craft** the table: lapis lazuli on the top row and in the center, paper on the sides, oak planks along the bottom.
+
+**2. Choose** what to build in the menu.
+
+**3. Place** the hologram: right-click the ground. **R** rotates, **M** mirrors, **G** opens a top-down map.
+
+**4. Deliver** the materials, by hand, from your inventory or from nearby chests.
+
+**5. Build.** If a material runs out, the table waits for it.
 
 ![Features](../curseforge/features.gif)
 
-- **Farms:** sugar cane, bamboo, cactus, crops, honey, animals, chickens, mobs, creepers, gold (Nether), iron and lava.
-- **Utilities:** auto smelter and auto blast smelter.
-- **My Schematics:** build any structure from your `.nbt`, `.schem` and `.litematic` files.
-- **Capture Area:** save a piece of your world as a structure and build it again (operators and world hosts).
-- **Build queue:** line up to 8 builds and let them run one after another.
-- **My Builds:** track, repair, take down and protect everything you finished, and keep it loaded.
-- **Your way:** swap materials, change the build speed, pause at any time.
-- **Multiplayer:** each player has their own project, even at the same table.
+**Farms:** sugar cane, bamboo, cactus, crops, honey, animals, chickens, mobs, creepers, gold (Nether), iron and lava.
+
+**Utilities:** auto smelter and auto blast smelter.
+
+**My Schematics:** build any structure from your `.nbt`, `.schem` and `.litematic` files.
+
+**Capture Area:** save a piece of your world as a structure and build it again (operators and world hosts).
+
+**Build queue:** line up to 8 builds and let them run one after another.
+
+**My Builds:** track, repair, take down and protect everything you finished, and keep it loaded.
+
+**Your way:** swap materials, change the build speed, pause at any time.
+
+**Multiplayer:** each player has their own project, even at the same table.
 
 ![FAQ](../curseforge/faq.gif)
 
