@@ -41,7 +41,11 @@ public final class OwnSessions {
 	}
 
 	private static void requestMissing(MinecraftClient client) {
-		if (client.world == null || client.player == null || cooldown-- > 0) {
+		if (client.world == null || client.player == null) {
+			WANTED.clear();
+			return;
+		}
+		if (cooldown-- > 0) {
 			return;
 		}
 		cooldown = RETRY_TICKS;

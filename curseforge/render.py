@@ -7,7 +7,9 @@ from functools import lru_cache
 from pathlib import Path
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent
+_PARENT = Path(__file__).resolve().parent.parent
+_MARKER = Path("common/src/main/resources/assets/the_dream_table/textures/block/dream_table")
+ROOT = _PARENT if (_PARENT / _MARKER).is_dir() else _PARENT / "v1.21.1"
 MODEL = ROOT / "common/src/main/resources/assets/the_dream_table/models/block/dream_table.json"
 ASSETS = ROOT / "common/src/main/resources/assets"
 GAME_JAR = Path.home() / ".gradle/caches/fabric-loom/1.21.1/minecraft-client.jar"

@@ -10,8 +10,8 @@ The table is in the Redstone creative tab, or craft it with this recipe:
 
 ```
 LLL
-PLP
-OOO
+OAO
+LOL
 ```
 
 Lapis lazuli on the top row and in the bottom corners, an amethyst shard in the center, and oak planks on its sides and below it.
