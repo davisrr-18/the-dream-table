@@ -30,7 +30,6 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
  */
 public final class LoadedFarmsPage implements TablePage {
 	private static final int NOTE_HEIGHT = 36;
-	private static final int EMPTY_TOP = 60;
 	private static final int CHIP_HEIGHT = 14;
 	private static final int CHIP_GAP = 3;
 	private static final int CHIPS = 4;
@@ -66,11 +65,6 @@ public final class LoadedFarmsPage implements TablePage {
 		return received && farms > 0;
 	}
 
-	/** The server answered and this player has no finished farm: there is nothing to search or filter. */
-	public static boolean empty() {
-		return LoadedFarmsView.received() && LoadedFarmsView.farms().isEmpty();
-	}
-
 	private List<Integer> shown() {
 		if (!listing()) {
 			return List.of();
@@ -100,22 +94,18 @@ public final class LoadedFarmsPage implements TablePage {
 		List<FarmLoader.Entry> farms = LoadedFarmsView.farms();
 		if (!listing()) {
 			String key = !LoadedFarmsView.received() ? "gui.the_dream_table.loaded_waiting" : "gui.the_dream_table.loaded_empty";
-			// One notice in the middle of the empty page; the Keep Loaded hint only matters once there is a farm.
-			int y = ui.collectionNote(context, Text.translatable(key), ui.view().cardY(0) + EMPTY_TOP, HINT);
-			if (LoadedFarmsView.received() && LoadedFarmsView.limit() <= 0) {
-				ui.collectionNote(context, Text.translatable("gui.the_dream_table.loaded_off"), y + CARD_GAP, HINT);
+			ui.collectionNote(context, Text.translatable(key), chipY(0), HINT);
+		} else {
+			List<Integer> shown = shown();
+			drawControls(context, mouseX, mouseY, shown.size(), farms.size());
+			if (shown.isEmpty()) {
+				ui.collectionNote(context, Text.translatable("gui.the_dream_table.farms_none_match"), cardY(0), HINT);
 			}
-			return;
-		}
-		List<Integer> shown = shown();
-		drawControls(context, mouseX, mouseY, shown.size(), farms.size());
-		if (shown.isEmpty()) {
-			ui.collectionNote(context, Text.translatable("gui.the_dream_table.farms_none_match"), cardY(0), HINT);
-		}
-		FarmListing.Viewer viewer = LoadedFarmsView.viewer();
-		for (int place = 0; place < shown.size(); place++) {
-			FarmLoader.Entry farm = farms.get(shown.get(place));
-			card(ui, context, farm, detail(farm, viewer), cardX(place), cardY(place), mouseX, mouseY);
+			FarmListing.Viewer viewer = LoadedFarmsView.viewer();
+			for (int place = 0; place < shown.size(); place++) {
+				FarmLoader.Entry farm = farms.get(shown.get(place));
+				card(ui, context, farm, detail(farm, viewer), cardX(place), cardY(place), mouseX, mouseY);
+			}
 		}
 		boolean keepingOff = LoadedFarmsView.received() && LoadedFarmsView.limit() <= 0;
 		ui.collectionNote(context, Text.translatable(keepingOff ? "gui.the_dream_table.loaded_off" : "gui.the_dream_table.loaded_hint"), noteY(), HINT);
@@ -248,7 +238,7 @@ public final class LoadedFarmsPage implements TablePage {
 
 	@Override
 	public int contentHeight() {
-		return listing() ? PAD + listHeight() + 6 + NOTE_HEIGHT + 4 : PAD + EMPTY_TOP + NOTE_HEIGHT;
+		return PAD + listHeight() + 6 + NOTE_HEIGHT + 4;
 	}
 
 	@Override
@@ -265,6 +255,9 @@ public final class LoadedFarmsPage implements TablePage {
 	}
 
 	private int listHeight() {
+		if (!listing()) {
+			return NOTE_HEIGHT;
+		}
 		return listHeight(ui.view(), shown().size());
 	}
 

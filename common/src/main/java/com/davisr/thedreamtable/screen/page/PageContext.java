@@ -155,23 +155,6 @@ public final class PageContext {
 		focusRing(context, id, x, y, width, CARD_HEIGHT);
 	}
 
-	public void tileAt(String stableKey, DrawContext context, ItemStack icon, Text label, Text detail, int x, int y, int width, int height, int mouseX, int mouseY, boolean selected) {
-		ControlId id = register(stableKey, label, detail, Text.empty(), x, y, width, height, selected, true);
-		painter.tile(context, icon, label, detail, x, y, width, height, view.hit(mouseX, mouseY, x, y, width, height), selected, true);
-		focusRing(context, id, x, y, width, height);
-	}
-
-	/** A setting across the collection width; its height is {@link Painter#rowHeight} of the same detail. */
-	public void settingAt(String stableKey, DrawContext context, ItemStack icon, Text label, Text detail, Text state, boolean on, int y, int mouseX, int mouseY, boolean enabled) {
-		int x = view.flowX();
-		int width = view.flowWidth();
-		int height = painter.rowHeight(detail, width);
-		Text narrated = detail.getString().isEmpty() ? state : Text.translatable("gui.the_dream_table.joined", state, detail);
-		ControlId id = register(stableKey, label, enabled ? narrated : Text.empty(), enabled ? Text.empty() : detail, x, y, width, height, false, enabled);
-		painter.settingRow(context, icon, label, detail, state, on, x, y, width, height, view.hit(mouseX, mouseY, x, y, width, height), enabled);
-		focusRing(context, id, x, y, width, height);
-	}
-
 	public void button(DrawContext context, Text label, int y, int mouseX, int mouseY, boolean enabled, boolean primary) {
 		button(null, context, label, y, mouseX, mouseY, enabled, primary);
 	}

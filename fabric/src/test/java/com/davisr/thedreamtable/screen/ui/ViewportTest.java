@@ -190,7 +190,7 @@ class ViewportTest {
 
 		Method maxScroll = Viewport.class.getDeclaredMethod("maxScroll");
 		maxScroll.setAccessible(true);
-		assertEquals(203 + Viewport.BOTTOM_INSET, maxScroll.invoke(viewport));
+		assertEquals(217 + Viewport.BOTTOM_INSET, maxScroll.invoke(viewport));
 	}
 
 	@Test

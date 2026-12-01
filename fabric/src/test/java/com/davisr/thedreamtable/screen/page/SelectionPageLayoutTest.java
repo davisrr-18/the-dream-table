@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The first menu page: the current queue with its buttons, then the category cards. */
+/** The first menu page: the current queue with its buttons, then the category cards in their groups. */
 class SelectionPageLayoutTest {
 	@BeforeAll
 	static void bootstrap() {
@@ -61,19 +61,19 @@ class SelectionPageLayoutTest {
 		assertEquals(SelectionPage.HEADING + CARD_HEIGHT + CARD_GAP, SelectionPage.currentRoom(true), "its heading and its card");
 	}
 
-	/** The categories fill a grid: 2x2 tall cards on wide screens, one standard card per row on compact ones. */
+	/** Farms (plants, mobs, resources) and Utilities (smelters) are two groups, each under its own heading. */
 	@Test
-	void theCategoryCardsFillAGrid() {
-		Viewport wide = view(420);
-		assertEquals(SelectionPage.cardY(wide, 0, 0), SelectionPage.cardY(wide, 1, 0));
-		assertEquals(SelectionPage.TILE_HEIGHT + CARD_GAP, SelectionPage.cardY(wide, 2, 0) - SelectionPage.cardY(wide, 0, 0));
-		Viewport compact = view(416);
-		assertEquals(CARD_HEIGHT + CARD_GAP, SelectionPage.cardY(compact, 1, 0) - SelectionPage.cardY(compact, 0, 0));
-		for (Viewport view : new Viewport[] {wide, compact}) {
-			int bottom = SelectionPage.cardY(view, 3, 0) + SelectionPage.cardHeight(view) - view.contentTop();
-			assertTrue(SelectionPage.contentHeight(view, 4, 0) >= bottom);
-			assertEquals(SelectionPage.queueRoom(2), SelectionPage.cardY(view, 3, 2) - SelectionPage.cardY(view, 3, 0));
-			assertEquals(SelectionPage.queueRoom(2), SelectionPage.contentHeight(view, 4, 2) - SelectionPage.contentHeight(view, 4, 0));
+	void theCardsSitInTwoGroupsUnderTheirHeadings() {
+		for (int width : new int[] {416, 420}) {
+			Viewport view = view(width);
+			int farms = SelectionPage.FARM_CARDS;
+			assertEquals(view.gridCardY(0) + SelectionPage.HEADING, SelectionPage.cardY(view, 0, 0));
+			int lastFarm = SelectionPage.cardY(view, farms - 1, 0);
+			assertTrue(SelectionPage.cardY(view, farms, 0) >= lastFarm + CARD_HEIGHT + SelectionPage.HEADING, "room for the Utilities heading");
+			assertEquals(view.gridCardX(0), SelectionPage.cardX(view, farms), "the second group starts on the first column");
+			assertTrue(SelectionPage.contentHeight(view, farms + 1, 0) >= SelectionPage.cardY(view, farms, 0) + CARD_HEIGHT - view.contentTop());
+			assertEquals(SelectionPage.queueRoom(2), SelectionPage.cardY(view, farms, 2) - SelectionPage.cardY(view, farms, 0));
+			assertEquals(SelectionPage.queueRoom(2), SelectionPage.contentHeight(view, farms + 1, 2) - SelectionPage.contentHeight(view, farms + 1, 0));
 		}
 	}
 }

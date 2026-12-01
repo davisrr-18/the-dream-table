@@ -53,13 +53,11 @@ public final class SearchBox {
 	}
 
 	/**
-	 * Shows the box while a page searches and clears it each time one is entered, unless {@code keep} says to keep the
+	 * Shows the box on pages that search and clears it each time one is entered, unless {@code keep} says to keep the
 	 * text from the page before. Returns true when it should take focus.
 	 */
 	public boolean sync(int currentPage, boolean shown, BiPredicate<Integer, Integer> keep) {
 		if (currentPage == page) {
-			// A page can learn only after it opened that it has nothing to search, such as an empty list from the server.
-			field.setVisible(shown);
 			return false;
 		}
 		if (page >= 0 && shown && !keep.test(page, currentPage)) {

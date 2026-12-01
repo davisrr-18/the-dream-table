@@ -190,7 +190,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
 		TablePage page = page();
 		painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(),
-				Text.translatable("gui.the_dream_table.title"), headerSubtitle(page));
+				Text.translatable("gui.the_dream_table.title"), page.subtitle());
 		drawTabs(context, mouseX, mouseY);
 		view.drawScrollbar(context, painter, mouseX, mouseY);
 		search.draw(context, painter, searchX(), geometry.toolbar().y() + 4, searchWidth());
@@ -425,8 +425,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 
 	private void layout() {
 		int current = this.handler.getPage();
-		boolean searches = current == DreamTableScreenHandler.PAGE_SWAP
-				|| current == DreamTableScreenHandler.PAGE_LOADED && !LoadedFarmsPage.empty();
+		boolean searches = current == DreamTableScreenHandler.PAGE_SWAP || current == DreamTableScreenHandler.PAGE_LOADED;
 		search.setHint(Text.translatable("gui.the_dream_table.search"));
 		if (search.sync(current, searches, (from, to) -> false)
 				&& pendingFocusRestore == null) {
@@ -647,12 +646,6 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 				this.y = view.slotOriginY();
 			}
 		});
-	}
-
-	/** A tab's first page is already named by its tab; only My Builds adds something there, its loaded count. */
-	private Text headerSubtitle(TablePage page) {
-		int current = this.handler.getPage();
-		return PageRoutes.isRoot(current) && current != DreamTableScreenHandler.PAGE_LOADED ? Text.empty() : page.subtitle();
 	}
 
 	private static Text tabLabel(PrimaryTab tab) {

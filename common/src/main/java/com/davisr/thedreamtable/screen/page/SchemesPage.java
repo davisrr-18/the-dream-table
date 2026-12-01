@@ -27,7 +27,7 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
  * Folder button next to it opens the mod's structures folder (made if missing) in the system's file browser.
  */
 public final class SchemesPage implements TablePage {
-	private static final int EMPTY_HEIGHT = 60 + BUTTON_HEIGHT;
+	private static final int EMPTY_HEIGHT = 48;
 	private static final int REJECTED_NOTE = 24;
 	/** The How It Works button above the cards, and the gap under it. */
 	static final int HELP_ROW = BUTTON_HEIGHT + CARD_GAP;
@@ -48,21 +48,15 @@ public final class SchemesPage implements TablePage {
 		List<FarmOption> schemes = schemes();
 		List<ImportedStructures.Rejected> rejected = FarmTemplates.rejected();
 		Text help = Text.translatable("gui.the_dream_table.info_button");
-		if (schemes.isEmpty() && rejected.isEmpty()) {
-			// Nothing to list: say so in the middle, with the way to add a file as the main button.
-			ui.collectionNote(context, Text.translatable("gui.the_dream_table.schemes_empty"), emptyNoteY(ui.view()), HINT);
-			if (localWorld()) {
-				ui.buttonAt("open_folder", context, Text.translatable("gui.the_dream_table.open_folder"), ui.view().collectionX(), emptyFolderY(ui.view()), mouseX, mouseY, true, true);
-			}
-			ui.segmentAt("help", context, help, emptyHelpX(ui.view()), emptyHelpY(ui.view()), CARD_WIDTH, mouseX, mouseY, false, true);
-			return;
-		}
 		if (localWorld()) {
 			int width = halfWidth();
 			ui.segmentAt("help", context, help, ui.view().collectionX(), helpY(ui.view()), width, mouseX, mouseY, false, true);
 			ui.segmentAt("open_folder", context, Text.translatable("gui.the_dream_table.open_folder"), folderX(), helpY(ui.view()), width, mouseX, mouseY, false, true);
 		} else {
 			ui.buttonAt("help", context, help, ui.view().collectionX(), helpY(ui.view()), mouseX, mouseY, true, false);
+		}
+		if (schemes.isEmpty() && rejected.isEmpty()) {
+			ui.collectionNote(context, Text.translatable("gui.the_dream_table.schemes_empty"), firstRowY(ui.view()), HINT);
 		}
 		boolean locked = ProjectState.locked(ui.handler());
 		for (int index = 0; index < schemes.size(); index++) {
@@ -85,17 +79,6 @@ public final class SchemesPage implements TablePage {
 
 	@Override
 	public boolean click(double mouseX, double mouseY) {
-		if (schemes().isEmpty() && FarmTemplates.rejected().isEmpty()) {
-			if (localWorld() && ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), emptyFolderY(ui.view()))) {
-				openFolder();
-				return true;
-			}
-			if (ui.view().hit(mouseX, mouseY, emptyHelpX(ui.view()), emptyHelpY(ui.view()), CARD_WIDTH, BUTTON_HEIGHT)) {
-				openHelp();
-				return true;
-			}
-			return false;
-		}
 		if (localWorld() && ui.view().hit(mouseX, mouseY, folderX(), helpY(ui.view()), halfWidth(), BUTTON_HEIGHT)) {
 			openFolder();
 			return true;
@@ -104,7 +87,7 @@ public final class SchemesPage implements TablePage {
 				? ui.view().hit(mouseX, mouseY, ui.view().collectionX(), helpY(ui.view()), halfWidth(), BUTTON_HEIGHT)
 				: ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), helpY(ui.view()));
 		if (helpHit) {
-			openHelp();
+			ui.go(DreamTableScreenHandler.PAGE_SCHEMES_HELP, DreamTableScreenHandler.BUTTON_SCHEMES_HELP);
 			return true;
 		}
 		List<FarmOption> schemes = schemes();
@@ -152,26 +135,6 @@ public final class SchemesPage implements TablePage {
 
 	static int folderX(com.davisr.thedreamtable.screen.ui.Viewport view) {
 		return view.collectionX() + halfWidth(view) + CARD_GAP;
-	}
-
-	private void openHelp() {
-		ui.go(DreamTableScreenHandler.PAGE_SCHEMES_HELP, DreamTableScreenHandler.BUTTON_SCHEMES_HELP);
-	}
-
-	static int emptyNoteY(com.davisr.thedreamtable.screen.ui.Viewport view) {
-		return view.cardY(0) + 30;
-	}
-
-	static int emptyFolderY(com.davisr.thedreamtable.screen.ui.Viewport view) {
-		return emptyNoteY(view) + 30;
-	}
-
-	static int emptyHelpY(com.davisr.thedreamtable.screen.ui.Viewport view) {
-		return emptyFolderY(view) + BUTTON_HEIGHT + CARD_GAP;
-	}
-
-	static int emptyHelpX(com.davisr.thedreamtable.screen.ui.Viewport view) {
-		return view.flowCenterX() - CARD_WIDTH / 2;
 	}
 
 	private void openFolder() {

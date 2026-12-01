@@ -21,7 +21,7 @@ import java.util.Optional;
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /**
- * The feedback section on Settings: a switch row that says what is sent, and while the switch is on, the text box, the category row and
+ * The feedback card on Settings: a switch, what is sent, and while the switch is on, the text box, the category row and
  * Send. Send names why it is off on its second line; clicking it while feedback is not available says so as well.
  */
 public final class FeedbackSection {
@@ -30,6 +30,8 @@ public final class FeedbackSection {
 	private static final String CARD_KEY = "feedback";
 	private static final String FIELD_KEY = "feedback.text";
 	private static final String SEND_KEY = "feedback.send";
+	private static final String ON = "gui.the_dream_table.feedback_on";
+	private static final String OFF = "gui.the_dream_table.feedback_off";
 	private static final String EXPLAIN = "gui.the_dream_table.feedback.explain";
 	private static final int CATEGORIES = FeedbackCategory.values().length;
 
@@ -51,9 +53,9 @@ public final class FeedbackSection {
 		FeedbackLayout rows = layout(top);
 		int x = ui.view().flowX();
 		int width = ui.view().flowWidth();
-		ui.settingAt(CARD_KEY, context, new ItemStack(Items.WRITABLE_BOOK), Text.translatable("gui.the_dream_table.feedback"),
-				Text.translatable(EXPLAIN), Text.translatable(on ? "gui.the_dream_table.on" : "gui.the_dream_table.off"), on,
-				rows.card(), mouseX, mouseY, true);
+		ui.cardAt(CARD_KEY, context, new ItemStack(Items.WRITABLE_BOOK), Text.translatable(on ? ON : OFF),
+				x, rows.card(), width, mouseX, mouseY, on, true);
+		ui.flowNote(context, Text.translatable(EXPLAIN), rows.explanation(), HINT);
 		if (on) {
 			drawForm(context, mouseX, mouseY, rows, x, width);
 		}
@@ -64,7 +66,7 @@ public final class FeedbackSection {
 		FeedbackLayout rows = layout(top);
 		int x = ui.view().flowX();
 		int width = ui.view().flowWidth();
-		if (ui.view().hit(mouseX, mouseY, x, rows.card(), width, rows.field() - CARD_GAP - rows.card())) {
+		if (ui.cardHit(mouseX, mouseY, x, rows.card(), width)) {
 			ClientSettings.setFeedbackEnabled(!ClientSettings.feedbackEnabled());
 			ui.actions().click();
 			return true;
@@ -87,7 +89,7 @@ public final class FeedbackSection {
 	}
 
 	private FeedbackLayout layout(int top) {
-		return FeedbackLayout.of(top, ui.painter().rowHeight(Text.translatable(EXPLAIN), ui.view().flowWidth()),
+		return FeedbackLayout.of(top, ui.painter().text().wrapLines(Text.translatable(EXPLAIN), ui.view().flowWidth()).size(),
 				ClientSettings.feedbackEnabled());
 	}
 

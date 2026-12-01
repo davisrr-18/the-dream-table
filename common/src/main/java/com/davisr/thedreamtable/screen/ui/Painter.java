@@ -50,15 +50,10 @@ public final class Painter {
 		context.fill(x, y + height - 1, x + w, y + height, 0xFF948877);
 		context.drawBorder(x + 3, y + header + 3, w - 6, height - header - 7, 0xFFE3D8C6);
 
-		// One line: the mod's name on the left and, when the page adds something, its subtitle on the right.
-		boolean alone = subtitle.getString().isEmpty();
-		int titleWidth = alone ? w - 20 : Math.min(this.text.getWidth(title), (w - 28) / 2);
-		fitted(context, title, x + 10, y + 7, titleWidth, TITLE, false);
-		if (!alone) {
-			int room = w - 28 - titleWidth;
-			int width = Math.min(this.text.getWidth(subtitle), room);
-			fitted(context, subtitle, x + w - 10 - width, y + 7, width, SUBTITLE, false);
-		}
+		mark(context, x + 12, y + 14);
+		int textLimit = w - 46;
+		fitted(context, title, x + 34, y + 10, textLimit, TITLE, false);
+		fitted(context, subtitle, x + 34, y + 24, textLimit, SUBTITLE, false);
 	}
 
 	/** A wide tab's room around its label: the icon on the left and the border on the right. */
@@ -82,7 +77,18 @@ public final class Painter {
 	}
 
 	public void card(DrawContext context, ItemStack icon, Text label, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
-		cardFrame(context, x, y, w, CARD_HEIGHT, hovered, selected, enabled);
+		boolean hover = enabled && hovered;
+		if (!enabled) {
+			disabledFrame(context, x, y, w, CARD_HEIGHT);
+		} else if (selected) {
+			ring(context, x, y, w, CARD_HEIGHT, 0xFF1772B9);
+			ring(context, x + 1, y + 1, w - 2, CARD_HEIGHT - 2, CYAN);
+			ring(context, x + 2, y + 2, w - 4, CARD_HEIGHT - 4, 0xFF2A9AE0);
+			context.fill(x + 3, y + 3, x + w - 3, y + CARD_HEIGHT - 3, 0xFFFFFFFF);
+			context.fill(x + 4, y + 4, x + w - 4, y + CARD_HEIGHT - 4, CARD_FILL_SELECTED);
+		} else {
+			frame(context, x, y, w, CARD_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
+		}
 		iconBox(context, x + 7, y + 6);
 		context.drawItem(icon, x + 9, y + 8);
 		fitted(context, label, x + 34, y + 12, w - (CARD_WIDTH - CARD_TEXT_WIDTH), enabled ? NAME : MUTED, false);
@@ -98,64 +104,6 @@ public final class Painter {
 		int textWidth = w - (CARD_WIDTH - CARD_TEXT_WIDTH);
 		fitted(context, label, x + 34, y + 7, textWidth, enabled ? NAME : MUTED, false);
 		fitted(context, detail, x + 34, y + 19, textWidth, HINT, false);
-	}
-
-	/** Room a setting row keeps on the right for its state chip. */
-	public static final int CHIP_WIDTH = 40;
-
-	/** A card of any height with its icon above its centered name and detail. */
-	public void tile(DrawContext context, ItemStack icon, Text label, Text detail, int x, int y, int w, int h, boolean hovered, boolean selected, boolean enabled) {
-		cardFrame(context, x, y, w, h, hovered, selected, enabled);
-		iconBox(context, x + (w - 20) / 2, y + 8);
-		context.drawItem(icon, x + (w - 20) / 2 + 2, y + 10);
-		fitted(context, label, x + 8, y + 33, w - 16, enabled ? NAME : MUTED, true);
-		fitted(context, detail, x + 8, y + 45, w - 16, HINT, true);
-	}
-
-	/** A setting: icon, name, the whole description wrapped under it, and its state on a chip at the right. */
-	public void settingRow(DrawContext context, ItemStack icon, Text label, Text detail, Text state, boolean on, int x, int y, int w, int h, boolean hovered, boolean enabled) {
-		cardFrame(context, x, y, w, h, hovered, false, enabled);
-		iconBox(context, x + 7, y + 6);
-		context.drawItem(icon, x + 9, y + 8);
-		boolean described = !detail.getString().isEmpty();
-		fitted(context, label, x + 34, y + (described ? 8 : 12), w - 34 - CHIP_WIDTH - 14, enabled ? NAME : MUTED, false);
-		int line = y + 24;
-		if (described) {
-			for (OrderedText wrapped : text.wrapLines(detail, rowTextWidth(w))) {
-				context.drawText(text, wrapped, x + 34, line, HINT, false);
-				line += 10;
-			}
-		}
-		int chipX = x + w - CHIP_WIDTH - 8;
-		// Beside the name, so the description keeps the whole width and a narrow row stays short enough to see.
-		int chipY = y + (described ? 4 : (h - 16) / 2);
-		ring(context, chipX, chipY, CHIP_WIDTH, 16, enabled ? NAVY : MUTED);
-		context.fill(chipX + 1, chipY + 1, chipX + CHIP_WIDTH - 1, chipY + 15, on ? ACCENT : 0xFFFFFFFF);
-		fitted(context, state, chipX + 3, chipY + 4, CHIP_WIDTH - 6, on ? TITLE : enabled ? NAME : MUTED, true);
-	}
-
-	public int rowHeight(Text detail, int w) {
-		int lines = detail.getString().isEmpty() ? 0 : text.wrapLines(detail, rowTextWidth(w)).size();
-		return Math.max(CARD_HEIGHT, 24 + lines * 10 + 5);
-	}
-
-	private static int rowTextWidth(int w) {
-		return w - 34 - 8;
-	}
-
-	private void cardFrame(DrawContext context, int x, int y, int w, int h, boolean hovered, boolean selected, boolean enabled) {
-		boolean hover = enabled && hovered;
-		if (!enabled) {
-			disabledFrame(context, x, y, w, h);
-		} else if (selected) {
-			ring(context, x, y, w, h, 0xFF1772B9);
-			ring(context, x + 1, y + 1, w - 2, h - 2, CYAN);
-			ring(context, x + 2, y + 2, w - 4, h - 4, 0xFF2A9AE0);
-			context.fill(x + 3, y + 3, x + w - 3, y + h - 3, 0xFFFFFFFF);
-			context.fill(x + 4, y + 4, x + w - 4, y + h - 4, CARD_FILL_SELECTED);
-		} else {
-			frame(context, x, y, w, h, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
-		}
 	}
 
 	public void button(DrawContext context, Text label, int x, int y, boolean hovered, boolean enabled, boolean primary) {
@@ -309,5 +257,15 @@ public final class Painter {
 		context.fill(x1 + 2, y1, x2 - 2, y1 + 1, color);
 		context.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, color);
 		context.fill(x1, y1 + 2, x2, y2, color);
+	}
+
+	private void mark(DrawContext context, int x, int y) {
+		context.fill(x + 1, y + 1, x + 19, y + 19, 0xFF1F5489);
+		context.fill(x, y, x + 18, y + 18, 0xFFF4FBFF);
+		context.fill(x + 2, y + 2, x + 16, y + 16, 0xFF245C98);
+		context.fill(x + 6, y + 2, x + 7, y + 16, 0xFF4E92D4);
+		context.fill(x + 11, y + 2, x + 12, y + 16, 0xFF4E92D4);
+		context.fill(x + 2, y + 6, x + 16, y + 7, 0xFF4E92D4);
+		context.fill(x + 2, y + 11, x + 16, y + 12, 0xFF4E92D4);
 	}
 }
