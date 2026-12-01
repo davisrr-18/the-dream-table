@@ -1,92 +1,78 @@
 # The Dream Table
 
-The Dream Table is a block that builds vanilla farms for you. Choose a farm, place its hologram where you want it, deliver the required materials, and let the table build it block by block.
+**Pick a build. Place the hologram. Watch it build itself.**
 
-## How It Works
+The Dream Table is a block that builds for you, block by block, using real materials: vanilla farms, utility machines and your own structures.
 
-1. Craft the table using lapis lazuli, paper, and oak planks. You can also find it in the Redstone tab in Creative mode.
-2. Choose a farm from the menu. A small preview appears above the table.
-3. Aim at your desired location and right-click to place the hologram. The farm and its whole footprint are shown on the ground: green when the spot is valid, red when it is refused (and why), amber while the server checks it.
-   - **R** rotates the farm and **M** mirrors it, for eight orientations.
-   - **H** switches between the full farm and the current build layer.
-   - **J** hides the farm's blocks, keeping only its outline, then only the aim marker, then shows everything again.
-   - **G** opens the map placement mode (see below).
-   - **P** stops placing, so right-click works normally again (open a chest, use an item) while your farm stays chosen, with its spot and the materials you delivered. Press it again to keep placing.
-4. Deliver the required materials. **Requirements**, on the farm screen, lists every block needed and has a slot for each. **Deliver All** moves everything the farm still needs from your inventory in one click, and **Deliver From Nearby** also takes it from chests, barrels and placed shulker boxes within 6 blocks.
-5. Press Build to start construction. The table places blocks one by one and waits if materials are missing, automatically resuming when you deliver them.
+![How It Works](../curseforge/how-it-works.gif)
 
-All keys can be changed in Controls.
+**1. Craft** the table: lapis lazuli on the top row and in the center, paper on the sides, oak planks along the bottom.
 
-## Map Placement Mode
+**2. Choose** what to build in the menu.
 
-Press G with a farm chosen to lift off into a free camera and place the farm from above. The edge of the table's reach is marked with corner brackets on the ground, the crosshair aims the farm, and a left click places it. Fly with WASD, Space and Shift, hold Ctrl to go faster, scroll to move forward or back, and turn or mirror the farm with R and M. The camera stays inside the table's reach, cannot pass through solid ground, and your character stays where it is.
+**3. Place** the hologram: right-click the ground. **R** rotates, **M** mirrors, **G** opens a top-down map.
 
-## Available Farms
-- Sugar Cane Farm
-- Bamboo Farm
-- Cactus Farm
-- Crop Farm
-- Honey Farm
-- Mob Farm
-- Creeper Farm (gunpowder)
-- Gold Farm (Nether only)
-- Iron Farm
-- Animal Farm
+**4. Deliver** the materials, by hand, from your inventory or from nearby chests.
 
-Each built-in farm has a **How It Works** page: how it works, what it needs to run, what it produces, and tips. More farms will be added over time.
+**5. Build.** If a material runs out, the table waits for it.
 
-## Your Own Schematics
-Import your own structures using .nbt, .schem, or .litematic files of up to 512 blocks on any side and 16,384 blocks in total.
-Place your files in the appropriate schematics folders, and they will appear under My Schematics. They can be built just like the included farms.
-Files that cannot be used are listed with an explanation. Warnings about missing mod blocks or Creative-only blocks appear before construction begins.
-On servers, players can access the server's schematics without needing the files on their own computers.
+![Features](../curseforge/features.gif)
 
-## Building Options
-- **Build Speed:** Choose Slow, Normal, Fast, or a custom speed (the slider also works from the keyboard).
-- **Material Swapping:** Replace blocks with alternatives of the same shape, such as spruce planks instead of oak planks.
-- **Pause and Resume:** Stop and continue construction at any time.
-- **Discard Unfinished Builds:** Take apart an unfinished build and recover the materials you delivered.
-- **Build Error Messages:** If construction stops, the menu explains which block caused the problem and why.
-- **Live Progress:** A line at the top of the screen counts up your build while you are nearby.
-- **Creative Mode:** Build farms without supplying materials.
+**Farms:** ready-made automatic designs that produce crops, animal and mob drops and other resources for you.
 
-## My Farms
-My Farms lists all your completed farms and lets you manage them from one place.
-- View farm locations and sort or filter your list.
-- Mark farms as favorites.
-- Track farms using a HUD that displays their direction and distance.
-- Keep farms loaded while you play, keeping their chunks active within the supported limits of up to 64 chunks per farm.
-- Repair farms by replacing missing or damaged blocks. Repairs and take-downs keep a farm's rotation and mirror.
-- Take farms down and recover the blocks placed by the table.
-- Receive alerts about full storage, missing blocks, and completed or failed operations. A farm with an alert is marked with a red warning sign.
-- Turn on **Protect My Farms** so other players cannot break the structure of your finished farms, while crops and other produce stay harvestable.
+**Utilities:** machines that take care of chores, such as processing your items while you do something else.
 
-## Safety
-- The build clears everything inside the farm's area layer by layer, without drops: plants, water, lava and unused blocks. Chests and other containers, spawners, redstone parts, pistons, rails, blocks containing data, other farms, and blocks you are not allowed to break are never removed.
-- Farms cannot be built on top of one another, and cannot cover a Dream Table.
-- Spawn protection and supported land-claim systems are respected.
-- A Dream Table holding another player's materials or build cannot be broken by someone else.
-- Items with custom data (renamed, enchanted, or shulker boxes with contents) are never taken as materials.
-- If your inventory is full, returned items are dropped at your feet.
-- Builds, repairs, and take-down operations persist across server restarts.
+**My Schematics:** build any structure from your `.nbt`, `.schem` and `.litematic` files.
 
-## Multiplayer
-Each player has their own session at the same table, including their selected farm, materials, and build progress. Players can use the same table without interfering with one another.
-Repeated actions are rate-limited to help prevent spam from affecting server performance.
+**Capture Area:** save a piece of your world as a structure and build it again (operators and world hosts).
 
-## For Server Owners
-The config/the_dream_table.properties file contains Keep Loaded settings, per-player limits, and switches for Deliver From Nearby, Protect My Farms, Show Other Farms and the table break guard.
-Operators (permission level 2) get `/dreamtable reload` to reload the config and schematics without a restart, and `/dreamtable status` for diagnostics.
-The mod also provides a block tag for blocks that should never be cleared during construction.
+**Build queue:** line up to 8 builds and let them run one after another.
 
-## Languages
+**My Builds:** track, repair, take down and protect everything you finished, and keep it loaded.
+
+**Your way:** swap materials, change the build speed, pause at any time.
+
+**Multiplayer:** each player has their own project, even at the same table.
+
+![FAQ](../curseforge/faq.gif)
+
+### Is it free building?
+No. In Survival you deliver every block. Creative needs no materials.
+
+### Do I need it on the server too?
+Yes. Install it on the client and the server, with the same version.
+
+### Can I use my own builds?
+Yes. Put the file in your `schematics` folder and open **My Schematics**. Limits: 16,384 blocks and 512 blocks per side.
+
+### Will it destroy my base?
+It clears plants, fluids and ordinary blocks inside the build area, without drops, so check the hologram first. Containers, spawners, redstone parts, rails and blocks holding data are never removed.
+
+### Does it respect claims?
+It respects spawn protection and claim mods that use the Fabric, NeoForge or Forge block events. Claim mods that use other hooks are not seen.
+
+### Can I get my materials back?
+Yes. **Discard** takes apart an unfinished build, and **Take Down** removes a finished build and returns its blocks. Builds made in Creative give no blocks back.
+
+### Do farms and machines work while I am away?
+**Keep Loaded** keeps them loaded while you play (3 per player by default). Mobs still only spawn near a player.
+
+### Can I use it in a modpack?
+Yes. The mod is under the MIT license.
+
+### Which languages are supported?
 English and Brazilian Portuguese.
 
-## Requirements
-Minecraft 1.21.1 with either of the following:
-- Fabric: Fabric Loader 0.16 or newer and Fabric API.
-- NeoForge: NeoForge 21.1.
+![Requirements](../curseforge/requirements.gif)
 
-Install the mod on both the client and the server, and make sure both run the same version.
+| Minecraft | Loaders | Java |
+| --- | --- | --- |
+| 1.21.11 | Fabric, NeoForge, Forge | 21 |
+| 1.21.1 | Fabric, NeoForge, Forge | 21 |
+| 1.20.1 | Fabric, Forge | 17 |
 
-Bug reports and suggestions are welcome!
+Fabric also needs [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api).
+
+---
+
+Found a bug or have an idea? Use **Feedback** in the table's Settings, or leave a comment.
