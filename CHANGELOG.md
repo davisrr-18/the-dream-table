@@ -4,6 +4,8 @@ Release date: not released yet
 
 An update for Minecraft 1.20.1.
 
+The Dream Table is no longer focused only on farms. From now on its content will expand to new features, such as automations, utility structures and more.
+
 ## New
 
 - Chicken Farm, a new built-in farm under Mob farms. Chickens on hoppers lay eggs, a redstone clock fires the eggs under a lava block, and a hopper minecart collects the cooked chicken and feathers for a double chest. You bring the chickens; a ladder helps you lure them up to the open top.
