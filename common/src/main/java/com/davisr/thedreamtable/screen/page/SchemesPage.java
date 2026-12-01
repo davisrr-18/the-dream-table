@@ -7,7 +7,6 @@ import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.farm.ImportedStructures;
 import com.davisr.thedreamtable.platform.Platform;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
-import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
@@ -50,27 +49,20 @@ public final class SchemesPage implements TablePage {
 		List<FarmOption> schemes = schemes();
 		List<ImportedStructures.Rejected> rejected = FarmTemplates.rejected();
 		Text help = Text.translatable("gui.the_dream_table.info_button");
-		Viewport view = ui.view();
-		Text folder = Text.translatable("gui.the_dream_table.open_folder");
-		if (paired(view)) {
-			ui.buttonAt("help", context, help, view.collectionX(), helpY(view), view.flowWidth(), mouseX, mouseY, true, false);
-		} else if (localWorld()) {
+		if (localWorld()) {
 			int width = halfWidth();
-			ui.segmentAt("help", context, help, view.collectionX(), helpY(view), width, mouseX, mouseY, false, true);
-			ui.segmentAt("open_folder", context, folder, folderX(), helpY(view), width, mouseX, mouseY, false, true);
+			ui.segmentAt("help", context, help, ui.view().collectionX(), helpY(ui.view()), width, mouseX, mouseY, false, true);
+			ui.segmentAt("open_folder", context, Text.translatable("gui.the_dream_table.open_folder"), folderX(), helpY(ui.view()), width, mouseX, mouseY, false, true);
 		} else {
-			ui.buttonAt("help", context, help, view.collectionX(), helpY(view), mouseX, mouseY, true, false);
-		}
-		if (paired(view) && localWorld()) {
-			ui.segmentAt("open_folder", context, folder, view.collectionX(), captureY(view), halfWidth(), mouseX, mouseY, false, true);
+			ui.buttonAt("help", context, help, ui.view().collectionX(), helpY(ui.view()), mouseX, mouseY, true, false);
 		}
 		boolean capture = MapMode.captureAllowed(MinecraftClient.getInstance());
 		Text captureLabel = Text.translatable("key.the_dream_table.capture");
-		Text reason = capture ? Text.empty() : Text.translatable("gui.the_dream_table.capture_problem.not_allowed");
 		if (capture) {
-			ui.buttonAt("capture", context, captureLabel, captureX(view, localWorld()), captureY(view), captureWidth(view, localWorld()), mouseX, mouseY, true, false);
+			ui.buttonAt("capture", context, captureLabel, ui.view().collectionX(), captureY(ui.view()), mouseX, mouseY, true, false);
 		} else {
-			ui.buttonAt("capture", context, captureLabel, reason, captureX(view, localWorld()), captureY(view), captureWidth(view, localWorld()), mouseX, mouseY, false, false);
+			ui.buttonAt("capture", context, captureLabel, Text.translatable("gui.the_dream_table.capture_problem.not_allowed"),
+					ui.view().collectionX(), captureY(ui.view()), mouseX, mouseY, false, false);
 		}
 		if (schemes.isEmpty() && rejected.isEmpty()) {
 			ui.collectionNote(context, Text.translatable("gui.the_dream_table.schemes_empty"), firstRowY(ui.view()), HINT);
@@ -96,22 +88,18 @@ public final class SchemesPage implements TablePage {
 
 	@Override
 	public boolean click(double mouseX, double mouseY) {
-		Viewport view = ui.view();
-		boolean paired = paired(view);
-		if (localWorld() && view.hit(mouseX, mouseY, paired ? view.collectionX() : folderX(), paired ? captureY(view) : helpY(view), halfWidth(), BUTTON_HEIGHT)) {
+		if (localWorld() && ui.view().hit(mouseX, mouseY, folderX(), helpY(ui.view()), halfWidth(), BUTTON_HEIGHT)) {
 			openFolder();
 			return true;
 		}
-		boolean helpHit = paired
-				? view.hit(mouseX, mouseY, view.collectionX(), helpY(view), view.flowWidth(), BUTTON_HEIGHT)
-				: localWorld()
-				? view.hit(mouseX, mouseY, view.collectionX(), helpY(view), halfWidth(), BUTTON_HEIGHT)
-				: ui.buttonHit(mouseX, mouseY, view.collectionX(), helpY(view));
+		boolean helpHit = localWorld()
+				? ui.view().hit(mouseX, mouseY, ui.view().collectionX(), helpY(ui.view()), halfWidth(), BUTTON_HEIGHT)
+				: ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), helpY(ui.view()));
 		if (helpHit) {
 			ui.go(DreamTableScreenHandler.PAGE_SCHEMES_HELP, DreamTableScreenHandler.BUTTON_SCHEMES_HELP);
 			return true;
 		}
-		if (view.hit(mouseX, mouseY, captureX(view, localWorld()), captureY(view), captureWidth(view, localWorld()), BUTTON_HEIGHT)) {
+		if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), captureY(ui.view()))) {
 			if (MapMode.captureAllowed(MinecraftClient.getInstance())) {
 				ui.actions().click();
 				ui.actions().capture();
@@ -218,19 +206,6 @@ public final class SchemesPage implements TablePage {
 
 	static int captureY(com.davisr.thedreamtable.screen.ui.Viewport view) {
 		return helpY(view) + BUTTON_HEIGHT + CARD_GAP;
-	}
-
-	/** In wide mode How It Works spans the row and Open Folder pairs with Capture Area under it, like the work page's actions. */
-	static boolean paired(com.davisr.thedreamtable.screen.ui.Viewport view) {
-		return view.columnCount() > 1;
-	}
-
-	static int captureX(com.davisr.thedreamtable.screen.ui.Viewport view, boolean local) {
-		return paired(view) && local ? folderX(view) : view.collectionX();
-	}
-
-	static int captureWidth(com.davisr.thedreamtable.screen.ui.Viewport view, boolean local) {
-		return paired(view) && local ? halfWidth(view) : view.flowWidth();
 	}
 
 	/** The top of the first row of cards, under the How It Works button. */
