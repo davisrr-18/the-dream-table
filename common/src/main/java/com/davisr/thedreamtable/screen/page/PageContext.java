@@ -180,6 +180,16 @@ public final class PageContext {
 		focusRing(context, id, x, y, width, BUTTON_HEIGHT);
 	}
 
+	/** A clickable part the page draws itself; Enter on it clicks its middle. */
+	public void region(String stableKey, Text label, UiRect bounds, boolean enabled) {
+		register(stableKey, label, Text.empty(), Text.empty(), bounds.x(), bounds.y(), bounds.width(), bounds.height(), false, enabled);
+	}
+
+	/** Whether the control registered under {@code stableKey} should draw a focus ring. */
+	public boolean focused(String stableKey) {
+		return idOf(stableKey).equals(focusedControl);
+	}
+
 	/** A text box the keyboard reaches in page order; the screen gives the box itself the focus when this control is focused. */
 	public void fieldAt(String stableKey, Text label, int x, int y, int width, int height, boolean enabled) {
 		register(stableKey, label, Text.empty(), Text.empty(), x, y, width, height, false, enabled);

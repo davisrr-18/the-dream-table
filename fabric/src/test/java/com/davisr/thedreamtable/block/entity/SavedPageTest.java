@@ -28,11 +28,19 @@ class SavedPageTest {
 		assertEquals(DreamTableScreenHandler.PAGE_FARM, TableSession.savedPage(DreamTableScreenHandler.PAGE_MY_FARM_INFO));
 	}
 
+	/** An older version knows neither page, so a save must not name them. */
+	@Test
+	void theHomePagesOwnPagesAreSavedAsHome() {
+		assertEquals(DreamTableScreenHandler.PAGE_SELECT, TableSession.savedPage(DreamTableScreenHandler.PAGE_FARMS_HUB));
+		assertEquals(DreamTableScreenHandler.PAGE_SELECT, TableSession.savedPage(DreamTableScreenHandler.PAGE_QUEUE));
+	}
+
 	@Test
 	void everyOtherPageIsSavedAsItIs() {
 		IntStream.rangeClosed(0, 40)
 				.filter(page -> page != DreamTableScreenHandler.PAGE_FARM_INFO && page != DreamTableScreenHandler.PAGE_SCHEMES_HELP
-						&& page != DreamTableScreenHandler.PAGE_MY_FARM_INFO)
+						&& page != DreamTableScreenHandler.PAGE_MY_FARM_INFO && page != DreamTableScreenHandler.PAGE_FARMS_HUB
+						&& page != DreamTableScreenHandler.PAGE_QUEUE)
 				.forEach(page -> assertEquals(page, TableSession.savedPage(page), "page " + page));
 	}
 }

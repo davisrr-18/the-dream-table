@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_GAP;
 import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_HEIGHT;
-import static com.davisr.thedreamtable.screen.ui.Theme.CARD_HEIGHT;
 import static com.davisr.thedreamtable.screen.ui.Theme.CARD_WIDTH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,14 +50,6 @@ class SelectionPageLayoutTest {
 		assertTrue(SelectionPage.categoryY(view, 0, true, 3) >= clear + BUTTON_HEIGHT, "the categories start under the queue");
 		assertEquals(0, SelectionPage.queueRoom(0), "no queue, no room");
 		assertEquals(0, SelectionPage.projectRoom(false, 1));
-	}
-
-	@Test
-	void aProjectFitsTheSideMenuLayoutWithoutScrolling() {
-		Viewport view = view(480, 270);
-		assertTrue(SelectionPage.contentHeight(view, true, 0) <= view.contentBottom() - view.contentTop());
-		int last = SelectionPage.categoryY(view, 3, true, 0) + CARD_HEIGHT;
-		assertTrue(last <= view.contentBottom());
 	}
 
 	@Test

@@ -47,6 +47,8 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	/** How It Works opened from a finished farm's page in My Farms. */
 	public static final int PAGE_MY_FARM_INFO = 23;
 	/** Plus the category index, so a reopened menu returns to the same category. */
+	public static final int PAGE_FARMS_HUB = 24;
+	public static final int PAGE_QUEUE = 25;
 	public static final int PAGE_CATEGORY = 10;
 
 	public static final int BUTTON_REQUIREMENTS = 100;
@@ -68,6 +70,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int BUTTON_QUEUE_START = 116;
 	public static final int BUTTON_QUEUE_CLEAR = 117;
 	public static final int BUTTON_MY_FARM_INFO = 118;
+	public static final int BUTTON_FARMS_HUB = 119;
 	public static final int BUTTON_OPTIONS = 120;
 	public static final int BUTTON_OPTIONS_BACK = 121;
 	public static final int BUTTON_SPEED_OPEN = 140;
@@ -95,6 +98,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int BUTTON_TAB_FARMS = 3301;
 	public static final int BUTTON_TAB_SCHEMATICS = 3302;
 	public static final int BUTTON_TAB_SETTINGS = 3303;
+	public static final int BUTTON_TAB_QUEUE = 3304;
 
 	/** The schematics My Schematics lists and can press: the first MAX_SCHEMES, since a longer list would read its ids as swaps. */
 	public static <T> List<T> firstSchemes(List<T> schemes) {

@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -30,7 +32,11 @@ class RoundedTest {
 
 	@Test
 	void everyFontNamesAShippedFileAndFallsBackToTheGames() throws IOException {
-		for (String name : new String[] {"inter", "inter_bold"}) {
+		List<String> names = new ArrayList<>(List.of("inter", "inter_bold"));
+		for (Canvas.Face face : Canvas.Face.values()) {
+			names.add(face.font().getPath());
+		}
+		for (String name : names) {
 			try (var stream = RoundedTest.class.getResourceAsStream("/assets/the_dream_table/font/" + name + ".json")) {
 				assertNotNull(stream, name);
 				var providers = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("providers");

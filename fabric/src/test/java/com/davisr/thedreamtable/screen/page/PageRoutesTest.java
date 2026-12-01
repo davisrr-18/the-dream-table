@@ -37,6 +37,11 @@ class PageRoutesTest {
 		assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_FARM_INFO));
 		assertEquals(PrimaryTab.FARMS, PageRoutes.tabFor(PAGE_MY_FARM_INFO));
 		assertEquals(PrimaryTab.SCHEMATICS, PageRoutes.tabFor(PAGE_SCHEMES_HELP));
+		assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_FARMS_HUB));
+		assertEquals(PrimaryTab.QUEUE, PageRoutes.tabFor(PAGE_QUEUE));
+		assertEquals(PAGE_QUEUE, PageRoutes.rootFor(PrimaryTab.QUEUE));
+		assertEquals(PAGE_SELECT, PageRoutes.parentOf(PAGE_FARMS_HUB));
+		assertEquals(PAGE_SELECT, PageRoutes.parentOf(PAGE_QUEUE));
 		for (int index = 0; index < PageRoutes.CATEGORY_PAGE_COUNT; index++) {
 			assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_CATEGORY + index));
 		}
@@ -65,6 +70,16 @@ class PageRoutesTest {
 		for (int index = 0; index < PageRoutes.CATEGORY_PAGE_COUNT; index++) {
 			assertEquals(PAGE_SELECT, PageRoutes.parentOf(PAGE_CATEGORY + index));
 		}
+	}
+
+	@Test
+	void theSideMenusFarmCategoriesGoBackToTheFarmsPage() {
+		int smelters = PAGE_CATEGORY + FarmOptions.Category.SMELTERS.ordinal();
+		assertEquals(PAGE_FARMS_HUB, PageRoutes.parentOf(PAGE_CATEGORY, true));
+		assertEquals(PAGE_SELECT, PageRoutes.parentOf(PAGE_CATEGORY, false), "the top layouts have no Farms page");
+		assertEquals(PAGE_SELECT, PageRoutes.parentOf(smelters, true), "Utilities opens Smelters from home");
+		assertEquals(BUTTON_FARMS_HUB, CategoryPage.backButton(PAGE_FARMS_HUB));
+		assertEquals(BUTTON_CATEGORY_BACK, CategoryPage.backButton(PAGE_SELECT));
 	}
 
 	@Test

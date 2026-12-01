@@ -11,10 +11,8 @@ import net.minecraft.util.Util;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
-import com.davisr.thedreamtable.screen.ui.layout.LayoutMode;
 
 import java.util.List;
-import java.util.Locale;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
@@ -58,45 +56,23 @@ public final class Painter {
 		line(context, bold(label), x, y, width, NAME, false);
 	}
 
-	/**
-	 * The window: its body, the table's picture and the mod's name. With the side menu the name takes two lines over it,
-	 * the page's subtitle stands over the content and the version sits at the foot of the menu.
-	 */
-	public void panel(DrawContext context, ScreenGeometry geometry, ItemStack logo, Text title, Text subtitle, Text version) {
+	/** The window of the top-tab layouts: its body, the table's picture, the mod's name and the page's subtitle. */
+	public void panel(DrawContext context, ScreenGeometry geometry, ItemStack logo, Text title, Text subtitle) {
 		UiRect panel = geometry.panel();
 		Rounded.shadow(context, panel.x(), panel.y(), panel.width(), panel.height(), 8);
 		Rounded.box(context, panel.x(), panel.y(), panel.width(), panel.height(), 8, PANEL, PANEL_EDGE);
-		boolean menu = geometry.mode() == LayoutMode.MENU;
 		context.getMatrices().push();
-		context.getMatrices().translate(panel.x() + 5, panel.y() + 7, 0);
+		context.getMatrices().translate(panel.x() + 7, panel.y() + 7, 0);
 		context.getMatrices().scale(1.5F, 1.5F, 1.0F);
 		context.drawItem(logo, 0, 0);
 		context.getMatrices().pop();
-		int textX = panel.x() + 35;
-		if (menu) {
-			// The mod's name is not translated, so it always splits after "The".
-			String[] words = title.getString().split(" ", 2);
-			// "DREAM TABLE" is about 61 px in the bold font, so the name starts right after the picture.
-			textX = panel.x() + 30;
-			int room = ScreenGeometry.SIDEBAR_WIDTH - 30;
-			heading(context, Text.literal(words[0].toUpperCase(Locale.ROOT)), textX, panel.y() + 10, room);
-			if (words.length > 1) {
-				heading(context, Text.literal(words[1].toUpperCase(Locale.ROOT)), textX, panel.y() + 21, room);
-			}
-			int contentX = geometry.viewport().x() + ScreenGeometry.CONTENT_INSET;
-			fitted(context, subtitle, contentX, panel.y() + 15, panel.right() - 8 - contentX, HINT, false);
-			int top = geometry.tabs().y();
-			Rounded.box(context, panel.x() + 3, top, ScreenGeometry.SIDEBAR_WIDTH - 6, panel.bottom() - top - 16, 5, CARD_FILL, EDGE);
-			fitted(context, version, panel.x() + 8, panel.bottom() - 12, ScreenGeometry.SIDEBAR_WIDTH - 16, MUTED, false);
-		} else {
-			int room = panel.width() - 43;
-			heading(context, title, textX, panel.y() + 9, room);
-			fitted(context, subtitle, textX, panel.y() + 22, room, HINT, false);
-		}
+		int room = panel.width() - 43;
+		heading(context, title, panel.x() + 35, panel.y() + 9, room);
+		fitted(context, subtitle, panel.x() + 35, panel.y() + 22, room, HINT, false);
 	}
 
 	/** The Settings tab's icon, since the game has no gear item; drawn where a tab gets no item. */
-	private static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
+	static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
 
 	/** A top tab's room around its label: the icon on the left and the border on the right. */
 	public static final int TAB_CHROME = 29;

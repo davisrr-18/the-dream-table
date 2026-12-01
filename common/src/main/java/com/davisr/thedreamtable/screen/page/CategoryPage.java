@@ -26,6 +26,11 @@ public final class CategoryPage implements TablePage {
 		return Category.byIndex(page - DreamTableScreenHandler.PAGE_CATEGORY).isPresent();
 	}
 
+	/** The button that takes a category back to {@code parent}. */
+	public static int backButton(int parent) {
+		return parent == DreamTableScreenHandler.PAGE_FARMS_HUB ? DreamTableScreenHandler.BUTTON_FARMS_HUB : DreamTableScreenHandler.BUTTON_CATEGORY_BACK;
+	}
+
 	private Category category() {
 		return Category.byIndex(ui.handler().getPage() - DreamTableScreenHandler.PAGE_CATEGORY).orElse(Category.PLANTS);
 	}
@@ -58,7 +63,8 @@ public final class CategoryPage implements TablePage {
 			}
 		}
 		if (ui.backHit(mouseX, mouseY, backY())) {
-			ui.go(DreamTableScreenHandler.PAGE_SELECT, DreamTableScreenHandler.BUTTON_CATEGORY_BACK);
+			int parent = PageRoutes.parentOf(ui.handler().getPage(), ui.view().menu() != null);
+			ui.go(parent, backButton(parent));
 			return true;
 		}
 		return false;

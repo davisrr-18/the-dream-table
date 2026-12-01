@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.screen.ui;
 
 import com.davisr.thedreamtable.screen.ui.layout.LayoutMode;
+import com.davisr.thedreamtable.screen.ui.layout.MenuLayout;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
@@ -33,18 +34,18 @@ class ScreenGeometryTest {
 	void centersTheChosenPanelAndCapsItsHeight() {
 		assertEquals(new UiRect(62, 4, 196, 232), ScreenGeometry.calculate(320, 240, 0, false).panel());
 		assertEquals(new UiRect(18, 4, 384, 232), ScreenGeometry.calculate(420, 240, 0, false).panel());
-		assertEquals(new UiRect(82, 49, 476, 262), ScreenGeometry.calculate(640, 360, 0, false).panel());
-		assertEquals(new UiRect(189, 109, 476, 262), ScreenGeometry.calculate(854, 480, 0, false).panel());
+		assertEquals(new UiRect(39, 31, 561, 297), ScreenGeometry.calculate(640, 360, 0, false).panel());
+		assertEquals(new UiRect(53, 41, 748, 397), ScreenGeometry.calculate(854, 480, 0, false).panel());
 	}
 
 	@Test
 	void keepsAFixedPanelSizeOnScreensWhereItFits() {
 		for (int[] screen : new int[][] {{480, 270}, {640, 360}, {854, 480}, {1920, 1080}}) {
 			UiRect panel = ScreenGeometry.calculate(screen[0], screen[1], 0, false).panel();
-			assertEquals(LayoutMode.MENU.panelWidth(), panel.width());
-			assertEquals(ScreenGeometry.PANEL_HEIGHT, panel.height());
+			assertEquals(MenuLayout.of(screen[0], screen[1]).size(MenuLayout.WIDTH), panel.width());
+			assertEquals(MenuLayout.of(screen[0], screen[1]).size(MenuLayout.HEIGHT), panel.height());
 		}
-		assertEquals(ScreenGeometry.PANEL_HEIGHT - 6, ScreenGeometry.calculate(455, 264, 0, false).panel().height());
+		assertEquals(ScreenGeometry.PANEL_HEIGHT - 6, ScreenGeometry.calculate(455, 258, 0, false).panel().height());
 	}
 
 	@Test
@@ -62,20 +63,19 @@ class ScreenGeometryTest {
 	}
 
 	@Test
-	void theSideMenuStandsLeftOfTheWideContent() {
-		ScreenGeometry geometry = ScreenGeometry.calculate(480, 270, 26, true);
-
-		assertEquals(geometry.panel().x(), geometry.tabs().x());
-		assertEquals(ScreenGeometry.SIDEBAR_WIDTH, geometry.tabs().width());
-		assertEquals(geometry.header().bottom(), geometry.tabs().y());
-		assertEquals(geometry.tabs().right(), geometry.viewport().x());
-		assertEquals(geometry.header().bottom(), geometry.toolbar().y());
-		assertEquals(384, geometry.viewport().width());
-		assertEquals(geometry.viewport().x(), geometry.slotOrigin().x());
-		assertEquals(384, geometry.slotRegion().width());
-		assertEquals(geometry.viewport().x() + ScreenGeometry.CONTENT_INSET, geometry.columns().getFirst().x());
-		assertTrue(geometry.columns().getLast().right() <= geometry.panel().right());
-		assertTrue(geometry.panel().x() >= 0);
+	void theSideMenuWindowKeepsItsPagesInsideAndRightOfTheMenu() {
+		for (int[] screen : new int[][] {{480, 270}, {576, 320}, {640, 360}, {854, 480}, {1920, 1080}}) {
+			ScreenGeometry geometry = ScreenGeometry.calculate(screen[0], screen[1], 26, true);
+			assertEquals(LayoutMode.MENU, geometry.mode());
+			assertTrue(geometry.panel().x() >= 0 && geometry.panel().right() <= screen[0]);
+			assertTrue(geometry.panel().y() >= 0 && geometry.panel().bottom() <= screen[1]);
+			assertEquals(384, geometry.viewport().width());
+			assertEquals(geometry.viewport().x(), geometry.slotOrigin().x());
+			assertEquals(384, geometry.slotRegion().width());
+			assertTrue(geometry.columns().getFirst().x() >= geometry.tabs().right(), "pages start right of the menu");
+			assertTrue(geometry.columns().getLast().right() <= geometry.panel().right());
+		}
+		assertEquals(LayoutMode.WIDE, ScreenGeometry.calculate(640, 240, 0, false).mode(), "too low for the window");
 	}
 
 	@Test

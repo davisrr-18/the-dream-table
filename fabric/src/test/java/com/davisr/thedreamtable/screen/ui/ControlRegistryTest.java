@@ -40,6 +40,16 @@ class ControlRegistryTest {
 	}
 
 	@Test
+	void horizontalMovementOnContentStaysOnItsRow() {
+		ControlRegistry registry = registry(item(FIRST, 0, 0), item(SECOND, 0, 5), item(THIRD, 1, 9));
+		registry.focus(FIRST);
+
+		assertEquals(SECOND, registry.moveHorizontal(1).orElseThrow());
+		assertTrue(registry.moveHorizontal(1).isEmpty(), "the row ends");
+		assertEquals(FIRST, registry.moveHorizontal(-1).orElseThrow());
+	}
+
+	@Test
 	void verticalMovementUsesRowsAndNearestColumnWithinAGroup() {
 		ControlRegistry registry = registry(
 				item(FIRST, 0, 0), item(SECOND, 0, 1), item(THIRD, 1, 1)

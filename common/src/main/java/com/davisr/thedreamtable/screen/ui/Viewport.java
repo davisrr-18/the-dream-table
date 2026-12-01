@@ -2,6 +2,7 @@ package com.davisr.thedreamtable.screen.ui;
 
 import net.minecraft.client.gui.DrawContext;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
+import com.davisr.thedreamtable.screen.ui.layout.MenuLayout;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
@@ -107,6 +108,11 @@ public final class Viewport {
 
 	public void endDrag() {
 		dragging = false;
+	}
+
+	/** The side menu window, or null in the layouts with tabs on top. */
+	public MenuLayout menu() {
+		return geometry == null ? null : geometry.menu();
 	}
 
 	public int originX() {

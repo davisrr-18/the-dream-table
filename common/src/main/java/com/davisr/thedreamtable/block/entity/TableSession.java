@@ -1065,6 +1065,7 @@ public final class TableSession {
 	static int savedPage(int page) {
 		return switch (page) {
 			case DreamTableScreenHandler.PAGE_FARM_INFO -> DreamTableScreenHandler.PAGE_WORK;
+			case DreamTableScreenHandler.PAGE_FARMS_HUB, DreamTableScreenHandler.PAGE_QUEUE -> DreamTableScreenHandler.PAGE_SELECT;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> DreamTableScreenHandler.PAGE_SCHEMES;
 			case DreamTableScreenHandler.PAGE_MY_FARM_INFO -> DreamTableScreenHandler.PAGE_FARM;
 			default -> page;

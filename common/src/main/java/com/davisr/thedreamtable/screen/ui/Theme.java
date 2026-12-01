@@ -30,6 +30,9 @@ public final class Theme {
 	public static final int TRACK = 0xFFDCD3C1;
 	public static final int NAVY = 0xFF14213D;
 	public static final int BLUE = 0xFF2B6DA7;
+	public static final int BLUE_DEEP = 0xFF1D4F82;
+	/** The sheet behind the side menu window. */
+	public static final int SHEET = 0xFFC9DAEB;
 	public static final int BLUE_HOVER = 0xFF3A86C4;
 	public static final int CYAN = 0xFF38BEFB;
 	public static final int ACCENT = 0xFF2B6DA7;
