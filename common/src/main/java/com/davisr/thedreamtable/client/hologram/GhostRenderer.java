@@ -16,7 +16,6 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.model.BakedQuad;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
@@ -90,19 +89,14 @@ public final class GhostRenderer {
 	}
 
 	/**
-	 * The farm's footprint as a frame of camera-facing ribbons and a translucent floor, coloured by what the server said about the spot, and the
+	 * The farm's footprint as a frame of camera-facing ribbons, coloured by what the server said about the spot, and the
 	 * aimed block marked with L-shaped corner brackets on its edges and a short fading beam above it when the player is still aiming (a null footprint draws only that mark). Ribbons keep one width on screen, so the frame reads the same near and far.
+	 * There is no filled floor: under a farm with gaps in its lowest layer it looked like extra blocks.
 	 */
-	public static void drawOutline(MatrixStack matrices, Box footprint, BlockPos anchor, PlacementOutline.Status status, Vec3d camera, Vec3d forward, float wave) {
-		drawOutline(matrices, footprint, anchor, status, camera, forward, wave, true);
-	}
-
-	/** As above; without {@code floor} the footprint is only its frame, with no translucent floor over the ground. */
-	public static void drawOutline(MatrixStack matrices, Box footprint, BlockPos anchor, PlacementOutline.Status status, Vec3d camera, Vec3d forward, float wave,
-			boolean floor) {
+	public static void drawOutline(MatrixStack matrices, Box footprint, BlockPos anchor, PlacementOutline.Status status, Vec3d camera, Vec3d forward) {
 		float[] rgb = status.rgb();
 		// The frame is drawn as ribbons that face the camera and widen with distance, so it keeps one width on screen
-		// and never splits or stretches; the aimed block gets corner brackets and a short beam that fades upward, and only the floor and the beam are translucent.
+		// and never splits or stretches; the aimed block gets corner brackets and a short beam that fades upward, and only the beam is translucent.
 		RenderSystem.enableDepthTest();
 		RenderSystem.disableCull();
 		RenderSystem.setShader(GameRenderer::getPositionColorProgram);
@@ -112,11 +106,6 @@ public final class GhostRenderer {
 			BufferBuilder frame = begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 			emit(frame, matrix, PlacementOutline.ribbons(footprint.expand(OUTLINE_GROW), camera, forward, RIBBON_NEAR, RIBBON_HALF_WIDTH), rgb);
 			drawPass(frame, false);
-			if (floor) {
-				BufferBuilder ground = begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-				fill(matrices, ground, new Box(footprint.minX, footprint.minY, footprint.minZ, footprint.maxX, footprint.minY + 0.04, footprint.maxZ), rgb, 0.2F + 0.1F * wave);
-				drawPass(ground, true);
-			}
 		}
 		if (anchor != null) {
 			// The block's corners are bracketed right on its edges, and a beam fading upward finds the spot from far away.
@@ -190,10 +179,6 @@ public final class GhostRenderer {
 				buffer.vertex(matrix, (float) corner.x, (float) corner.y, (float) corner.z).color(rgb[0], rgb[1], rgb[2], 1.0F).next();
 			}
 		}
-	}
-
-	private static void fill(MatrixStack matrices, BufferBuilder buffer, Box box, float[] rgb, float alpha) {
-		WorldRenderer.renderFilledBox(matrices, buffer, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, rgb[0], rgb[1], rgb[2], alpha);
 	}
 
 	/**

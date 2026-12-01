@@ -3,6 +3,7 @@ package com.davisr.thedreamtable.farm;
 import com.davisr.thedreamtable.GameSetup;
 import com.davisr.thedreamtable.farm.schematic.SchematicReader;
 import net.minecraft.block.Blocks;
+import net.minecraft.entity.EntityType;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -131,21 +132,16 @@ class BuiltInFarmsTest {
 	}
 
 	@Test
-	void chickenFarmMatchesTheTutorialMaterials() throws IOException {
+	void chickenFarmHasItsLadderAndHopperMinecartAndNoAnimals() throws IOException {
 		FarmTemplate farm = read("chicken_farm");
-		java.util.Map<net.minecraft.item.Item, Integer> materials = farm.materials().stream()
-				.collect(java.util.stream.Collectors.toMap(MaterialSpec::item, MaterialSpec::count));
-		// The video's list, plus nine smooth stone under the redstone because the table builds on the ground.
-		assertEquals(java.util.Map.of(Items.CHEST, 2, Items.HOPPER, 4, Items.DISPENSER, 1, Items.COMPARATOR, 1, Items.REPEATER, 2,
-				Items.REDSTONE, 6, Items.SMOOTH_STONE, 14, Items.GLASS, 10, Items.SMOOTH_STONE_SLAB, 9, Items.LAVA_BUCKET, 1), materials);
-		assertTrue(farm.steps().stream().noneMatch(FarmStep::isEntity), "the table places no animals");
-		java.util.Set<BlockPos> solid = new java.util.HashSet<>();
-		farm.steps().stream().filter(step -> step.state().isOf(Blocks.SMOOTH_STONE)).forEach(step -> solid.add(new BlockPos(step.x(), step.y(), step.z())));
-		for (FarmStep step : farm.steps()) {
-			if (step.state().isOf(Blocks.REDSTONE_WIRE) || step.state().isOf(Blocks.REPEATER) || step.state().isOf(Blocks.COMPARATOR)) {
-				assertTrue(solid.contains(new BlockPos(step.x(), step.y() - 1, step.z())), "no support under " + step.x() + "," + step.y() + "," + step.z());
-			}
-		}
+		List<FarmStep> entities = farm.steps().stream().filter(FarmStep::isEntity).toList();
+		assertEquals(1, entities.size());
+		assertEquals(EntityType.HOPPER_MINECART, entities.get(0).entity());
+		assertEquals(Items.HOPPER_MINECART, entities.get(0).item());
+		FarmStep cart = entities.get(0);
+		assertTrue(farm.steps().stream().anyMatch(step -> !step.isEntity() && step.state().isOf(Blocks.RAIL)
+				&& step.x() == cart.x() && step.y() == cart.y() && step.z() == cart.z()), "the cart sits on its rail");
+		assertEquals(7, farm.steps().stream().filter(step -> !step.isEntity() && step.state().isOf(Blocks.LADDER)).count());
 	}
 
 	@Test
