@@ -54,8 +54,8 @@ On servers, players can access the server's schematics without needing the files
 - **Live Progress:** A line at the top of the screen counts up your build while you are nearby.
 - **Creative Mode:** Build farms without supplying materials.
 
-## My Farms
-My Farms lists all your completed farms and lets you manage them from one place.
+## My Builds
+My Builds lists all your completed farms and lets you manage them from one place.
 - View farm locations and sort or filter your list.
 - Mark farms as favorites.
 - Track farms using a HUD that displays their direction and distance.
@@ -63,7 +63,7 @@ My Farms lists all your completed farms and lets you manage them from one place.
 - Repair farms by replacing missing or damaged blocks. Repairs and take-downs keep a farm's rotation and mirror.
 - Take farms down and recover the blocks placed by the table.
 - Receive alerts about full storage, missing blocks, and completed or failed operations. A farm with an alert is marked with a red warning sign.
-- Turn on **Protect My Farms** so other players cannot break the structure of your finished farms, while crops and other produce stay harvestable.
+- Turn on **Protect My Builds** so other players cannot break the structure of your finished farms, while crops and other produce stay harvestable.
 
 ## Safety
 - The build clears everything inside the farm's area layer by layer, without drops: plants, water, lava and unused blocks. Chests and other containers, spawners, redstone parts, pistons, rails, blocks containing data, other farms, and blocks you are not allowed to break are never removed.
@@ -79,7 +79,7 @@ Each player has their own session at the same table, including their selected fa
 Repeated actions are rate-limited to help prevent spam from affecting server performance.
 
 ## For Server Owners
-The config/the_dream_table.properties file contains Keep Loaded settings, per-player limits, and switches for Deliver From Nearby, Protect My Farms, Show Other Farms and the table break guard.
+The config/the_dream_table.properties file contains Keep Loaded settings, per-player limits, and switches for Deliver From Nearby, Protect My Builds, Show Other Farms and the table break guard.
 Operators (permission level 2) get `/dreamtable reload` to reload the config and schematics without a restart, and `/dreamtable status` for diagnostics.
 The mod also provides a block tag for blocks that should never be cleared during construction.
 
