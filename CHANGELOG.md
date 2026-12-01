@@ -10,7 +10,7 @@ An update for Minecraft 1.21.1.
 - **New recipe:** lapis lazuli on the top row and in the bottom corners, an amethyst shard in the center, and oak planks on its sides and below it. Tables you already have stay as they are.
 - **New utility: Auto Smoker Smelter.** Like the other two smelters, but with six smokers, for cooking food twice as fast as furnaces. It is under Utilities.
 - **Icons:** the build speeds use leather, iron and diamond boots.
-- **Menu:** each tab is as wide as its name needs, so "My Schematics" fits, and a card alone on its row of the Build page now spans both columns. The Settings tab has a gray gear. Shorter notes on the Settings cards and the delivery buttons, so they fit instead of scrolling. My Schematics has a Capture Area button.
+- **Menu:** each tab is as wide as its name needs, so "My Schematics" fits, and a card alone on its row of the Build or category pages now spans both columns. On wide screens, the work page pairs its action buttons in two columns to cut scrolling. The Settings tab has a gray gear. Shorter notes on the Settings cards and the delivery buttons, so they fit instead of scrolling. My Schematics has a Capture Area button.
 
 ## Fixes
 

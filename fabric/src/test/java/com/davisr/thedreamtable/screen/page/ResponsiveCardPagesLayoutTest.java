@@ -67,4 +67,18 @@ class ResponsiveCardPagesLayoutTest {
 			assertEquals(CARD_WIDTH, SelectionPage.cardWidth(compact, index));
 		}
 	}
+
+	@Test
+	void loneFarmCardInCategorySpansBothColumns() {
+		Viewport wide = new Viewport();
+		wide.layout(ScreenGeometry.calculate(420, 240, 0, false), 0, 300);
+		assertEquals(CARD_WIDTH, CategoryPage.cardWidth(wide, 0, 3));
+		assertEquals(CARD_WIDTH, CategoryPage.cardWidth(wide, 1, 3));
+		assertEquals(wide.flowWidth(), CategoryPage.cardWidth(wide, 2, 3));
+		assertEquals(CARD_WIDTH, CategoryPage.cardWidth(wide, 3, 4));
+
+		Viewport compact = new Viewport();
+		compact.layout(ScreenGeometry.calculate(416, 240, 0, false), 0, 300);
+		assertEquals(CARD_WIDTH, CategoryPage.cardWidth(compact, 2, 3));
+	}
 }
