@@ -57,11 +57,11 @@ Server owners can change these in `config/the_dream_table.properties`, which is 
 | `max_loaded_farms_per_player` | 3 | Farms each player may keep loaded, 0 to 16. |
 | `load_farms_while_offline` | false | Keep loaded farms loaded after their player logs off. |
 | `deliver_from_nearby_enabled` | true | Allow Deliver From Nearby for every player. |
-| `farm_protection_enabled` | true | Allow players to turn on Protect My Farms. |
+| `farm_protection_enabled` | true | Allow players to turn on Protect My Builds. |
 
 The true or false keys accept only `true` or `false`; anything else is logged and the default is used.
 
-**My Farms**, in Options, lists every farm you finished, in every dimension. Each card shows whether the farm is running and how full its storage is, whether its storage is full or it is not loaded, how many blocks are missing, and how far away it is (or its dimension). Highlighted cards are the farms kept loaded. Type in the search box to find a farm by name, and use the filters above the list to show only farms that need attention (full storage, missing blocks, or a lost design), running, not loaded or full ones, or one dimension, and to sort by newest, name, attention first, fullest storage or nearest. Click one to open it:
+**My Builds**, in Options, lists every farm you finished, in every dimension. Each card shows whether the farm is running and how full its storage is, whether its storage is full or it is not loaded, how many blocks are missing, and how far away it is (or its dimension). Highlighted cards are the farms kept loaded. Type in the search box to find a farm by name, and use the filters above the list to show only farms that need attention (full storage, missing blocks, or a lost design), running, not loaded or full ones, or one dimension, and to sort by newest, name, attention first, fullest storage or nearest. Click one to open it:
 
 - Its page shows the storage in use, the items held, the farm's block count, and its production per hour: how many of each item (up to eight) its chests and barrels gain, measured by the server over the last couple of hours while the farm is loaded. It says it is still measuring for the first ten minutes. Items you put into the farm's chests count as production, and a full chest, or anything that empties the chests as they fill (a hopper chain, a sorter, a player), hides production.
 - Each farm keeps the exact design it was built with, so Repair and Take Down keep working after an update changes or removes that farm.
@@ -72,9 +72,9 @@ The true or false keys accept only `true` or `false`; anything else is logged an
 - If you log off during a build or while a farm is being removed, it waits and tells you when it continues after you return. An unexpected error stops only that operation, with a message, and its details go to the game log.
 - Items handed back never get lost: when your inventory is full, the rest drops at your feet and you get a message. Set `load_farms_while_offline=true` to keep them loaded after you log off. Mob farms are the exception: the game only spawns mobs within 128 blocks of a player, loaded or not. Build them above sea level and away from caves; the table reminds you when you place one lower.
 
-**Protect My Farms**, in Settings (off by default), stops other players from breaking the structure of your finished farms by hand, and stops explosions (creepers, TNT and the like) and endermen from damaging it; they see who protects it. You and server operators can still break it by hand, and an explosion you cause yourself, like your own TNT, is not stopped. Endermen near a protected farm don't pick up blocks at all. Crops, sugar cane, cactus, bamboo, kelp, pumpkins, melons and other produce stay harvestable for everyone, and only the farm's own blocks are protected. Pistons, other mobs, fluids, fire and other mods that remove blocks are not blocked.
+**Protect My Builds**, in Settings (off by default), stops other players from breaking the structure of your finished farms by hand, and stops explosions (creepers, TNT and the like) and endermen from damaging it; they see who protects it. You and server operators can still break it by hand, and an explosion you cause yourself, like your own TNT, is not stopped. Endermen near a protected farm don't pick up blocks at all. Crops, sugar cane, cactus, bamboo, kelp, pumpkins, melons and other produce stay harvestable for everyone, and only the farm's own blocks are protected. Pistons, other mobs, fluids, fire and other mods that remove blocks are not blocked.
 
-A finished farm has a permanent identity, so its saved design and alerts survive Repair and world restarts. Favorite or track a farm from its page: My Farms can show only favorites or sort them first, and tracked farms show a direction and distance HUD. For a built-in farm, **How It Works**, the first button, opens its help page. The selected farm page shows its operating state, Keep Loaded state, distance or dimension, storage, condition, and repair needs. Alerts report missing blocks, full storage, unavailable designs, and Repair problems: a farm with an active alert is marked with a warning sign in My Farms and its page ends with a red "Alert" line for each one.
+A finished farm has a permanent identity, so its saved design and alerts survive Repair and world restarts. Favorite or track a farm from its page: My Builds can show only favorites or sort them first, and tracked farms show a direction and distance HUD. For a built-in farm, **How It Works**, the first button, opens its help page. The selected farm page shows its operating state, Keep Loaded state, distance or dimension, storage, condition, and repair needs. Alerts report missing blocks, full storage, unavailable designs, and Repair problems: a farm with an active alert is marked with a warning sign in My Builds and its page ends with a red "Alert" line for each one.
 
 On a server, My Schematics lists the server's files, and players see the hologram and miniature of those farms without having the files themselves.
 
@@ -110,7 +110,7 @@ Worlds, finished farms and builds in progress from 1.0.0 carry over to 1.6.1. A 
 - Claim mods are respected through Fabric API's block break event on Fabric and through block break and place events on NeoForge and Forge. Claim mods that use other hooks are not seen.
 - Keep Loaded can't hold a farm that spans more than 64 chunks.
 - Text is available in English and Brazilian Portuguese only.
-- Protect My Farms stops players breaking blocks by hand, explosions and endermen only; pistons, other mobs, fluids and fire can still change a protected farm.
+- Protect My Builds stops players breaking blocks by hand, explosions and endermen only; pistons, other mobs, fluids and fire can still change a protected farm.
 - On Forge, the hologram draws after clouds, weather and particles, so rain can draw over a ghost block.
 
 ## Build

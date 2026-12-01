@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_GAP;
 import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_HEIGHT;
+import static com.davisr.thedreamtable.screen.ui.Theme.CARD_HEIGHT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,12 +39,19 @@ class SelectionPageLayoutTest {
 		}
 	}
 
+	/** Farms (plants, mobs, resources) and Utilities (smelters) are two groups, each under its own heading. */
 	@Test
-	void withoutAQueueTheCardsAndHeightAreUnchanged() {
-		Viewport view = view(416);
-		assertEquals(view.gridCardY(3), SelectionPage.cardY(view, 3, false));
-		assertEquals(view.gridContentHeight(6), SelectionPage.contentHeight(view, 6, false));
-		assertEquals(view.gridContentHeight(6) + SelectionPage.QUEUE_ROWS, SelectionPage.contentHeight(view, 6, true));
-		assertEquals(SelectionPage.QUEUE_ROWS, SelectionPage.cardY(view, 3, true) - view.gridCardY(3));
+	void theCardsSitInTwoGroupsUnderTheirHeadings() {
+		for (int width : new int[] {416, 420}) {
+			Viewport view = view(width);
+			int farms = SelectionPage.FARM_CARDS;
+			assertEquals(view.gridCardY(0) + SelectionPage.HEADING, SelectionPage.cardY(view, 0, false));
+			int lastFarm = SelectionPage.cardY(view, farms - 1, false);
+			assertTrue(SelectionPage.cardY(view, farms, false) >= lastFarm + CARD_HEIGHT + SelectionPage.HEADING, "room for the Utilities heading");
+			assertEquals(view.gridCardX(0), SelectionPage.cardX(view, farms), "the second group starts on the first column");
+			assertTrue(SelectionPage.contentHeight(view, farms + 1, false) >= SelectionPage.cardY(view, farms, false) + CARD_HEIGHT - view.contentTop());
+			assertEquals(SelectionPage.QUEUE_ROWS, SelectionPage.cardY(view, farms, true) - SelectionPage.cardY(view, farms, false));
+			assertEquals(SelectionPage.QUEUE_ROWS, SelectionPage.contentHeight(view, farms + 1, true) - SelectionPage.contentHeight(view, farms + 1, false));
+		}
 	}
 }
