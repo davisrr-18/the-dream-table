@@ -5,6 +5,13 @@ import com.davisr.thedreamtable.farm.schematic.SchematicReader;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.Items;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.registry.Registries;
+import net.minecraft.state.property.Property;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
@@ -199,6 +206,44 @@ class BuiltInFarmsTest {
 		assertFalse(blocks.containsKey(dispensers.get(0).offset(front)));
 		assertEquals(7, blocks.values().stream().filter(state -> state.isOf(Blocks.PISTON)).count());
 		assertTrue(FarmOptions.Category.PLANTS.farms().contains(FarmOptions.byId("tree").orElseThrow()));
+	}
+
+	/**
+	 * The schematics were saved on 1.21.1 and the reader silently keeps the default for a property or value it doesn't
+	 * know, so every palette entry and entity is checked against this game.
+	 */
+	@Test
+	void everyStateAndEntityExistsInThisGame() throws IOException {
+		for (String file : FILES) {
+			NbtCompound root;
+			try (InputStream stream = BuiltInFarmsTest.class.getResourceAsStream("/data/the_dream_table/structures/" + file + ".schem")) {
+				root = NbtIo.readCompressed(stream);
+			}
+			if (root.contains("Schematic")) {
+				root = root.getCompound("Schematic");
+			}
+			NbtCompound blocks = root.contains("Blocks", NbtElement.COMPOUND_TYPE) ? root.getCompound("Blocks") : root;
+			NbtCompound palette = blocks.getCompound("Palette");
+			assertFalse(palette.getKeys().isEmpty(), file);
+			for (String key : palette.getKeys()) {
+				String[] parts = key.split("[\\[\\],]");
+				Identifier id = new Identifier(parts[0]);
+				// shortcut: 1.20.1 has no copper bulb, so the honey farm loads without it; drop this when it gets a 1.20.1 design.
+				if (file.equals("honey_farm") && id.getPath().equals("oxidized_copper_bulb")) {
+					continue;
+				}
+				assertTrue(Registries.BLOCK.containsId(id), file + ": " + key);
+				for (int index = 1; index < parts.length; index++) {
+					String[] pair = parts[index].split("=");
+					Property<?> property = Registries.BLOCK.get(id).getStateManager().getProperty(pair[0]);
+					assertTrue(property != null && property.parse(pair[1]).isPresent(), file + ": " + key + " has no " + parts[index]);
+				}
+			}
+			NbtList entities = root.getList("Entities", NbtElement.COMPOUND_TYPE);
+			List<FarmStep> placed = read(file).steps().stream().filter(FarmStep::isEntity).toList();
+			assertEquals(entities.size(), placed.size(), file);
+			assertTrue(placed.stream().allMatch(step -> step.item() != null), file);
+		}
 	}
 
 	@Test
