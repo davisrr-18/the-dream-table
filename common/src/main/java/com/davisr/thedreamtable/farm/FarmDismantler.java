@@ -24,6 +24,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
@@ -313,7 +314,8 @@ public final class FarmDismantler {
 			for (int z = (int) area.minZ >> 4; z <= ((int) area.maxZ - 1) >> 4; z++) {
 				BlockPos spot = new BlockPos(x << 4, (int) area.minY, z << 4);
 				ChunkKeeper.keepSpot(world, spot);
-				if (!world.isChunkLoaded(spot)) {
+				// Entities load after the blocks: without both, a cart still on its way would count as gone.
+				if (!world.isChunkLoaded(spot) || !world.isChunkLoaded(ChunkPos.toLong(x, z))) {
 					return false;
 				}
 			}
