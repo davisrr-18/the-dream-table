@@ -16,6 +16,8 @@ An update for Minecraft 1.21.11.
 
 ## Fixes
 
+- Take Down now removes the minecarts the table placed, such as the hopper minecarts of the Chicken Farm and the smelters, and gives them back with their contents. Farms built before this version keep their carts.
+- A finished farm or repair now leaves the table by itself, so you can pick the next one without pressing Discard. It stays listed in My Farms, and a build queue still goes on to the next farm.
 - The placement hologram no longer draws a green, amber or red floor under the farm, which looked like extra blocks under farms with gaps at the bottom. The coloured frame still shows whether the spot is accepted.
 - Capturing an area now saves its hopper minecarts too, so the captured structure builds them. Their contents are not saved, and other entities are still left out.
 

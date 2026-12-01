@@ -239,6 +239,7 @@ public final class DreamTableHologram {
 		String nextFarm = farm == null ? "" : farm;
 		// Another farm or another table starts over: a placement made for one table means nothing at the next.
 		if (!nextFarm.equals(farmId) || (tablePos != null && !tablePos.equals(pos))) {
+			followed = false;
 			hoverChecked = null;
 			hoverProblem = "";
 			aimed = null;
@@ -366,7 +367,11 @@ public final class DreamTableHologram {
 		return tablePos;
 	}
 
+	/** Whether the table's session has held the followed farm, so an empty session afterwards means it let the farm go. */
+	private static boolean followed;
+
 	public static void clear() {
+		followed = false;
 		tablePos = null;
 		farmId = "";
 		placed = 0;
@@ -408,6 +413,12 @@ public final class DreamTableHologram {
 		BlockEntity tableEntity = context.world().getBlockEntity(tablePos);
 		TableSession table = localSession(tableEntity);
 		boolean synced = table != null && !table.getSelectedFarm().isEmpty();
+		if (followed && table != null && !synced && !awaitingSession(tableEntity)) {
+			// The table let this farm go by itself, as after finishing it, so nothing is left to show or place.
+			clear();
+			return;
+		}
+		followed |= synced && farmId.equals(table.getSelectedFarm());
 		FarmTemplate template = FarmTemplates.get(synced ? table.getSelectedFarm() : farmId);
 		if (template == null) {
 			return;

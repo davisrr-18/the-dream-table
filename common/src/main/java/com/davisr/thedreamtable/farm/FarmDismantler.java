@@ -8,7 +8,9 @@ import com.davisr.thedreamtable.farm.alert.FarmAlerts;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.vehicle.AbstractMinecartEntity;
 import net.minecraft.fluid.FluidState;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
@@ -22,11 +24,14 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -246,7 +251,14 @@ public final class FarmDismantler {
 	/** Returns false when the step's chunk isn't loaded, so the job waits there instead of skipping it. */
 	private boolean removeStep(ServerWorld world, PlayerEntity player, FarmTemplate template, int index, Batch batch) {
 		FarmStep step = template.steps().get(index);
-		if (step.isEntity() || step.state() == null || !placed.get(index)) {
+		if (!placed.get(index)) {
+			return true;
+		}
+		if (step.isEntity()) {
+			// A mob riding in a cart is left alone; only carts the table placed on their own come down.
+			return step.minecart() || removeCart(world, player, template, index, batch);
+		}
+		if (step.state() == null) {
 			return true;
 		}
 		BlockPos pos = site.target(template, step);
@@ -287,6 +299,46 @@ public final class FarmDismantler {
 					world.spawnParticles(ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.25, 0.25, 0.25, 0.01);
 				}
 			}
+		}
+		return true;
+	}
+
+	/**
+	 * Removes one minecart for this step: of its type, the nearest to its spot inside the farm, since carts on rails move.
+	 * Other entities stay. Returns false while part of the farm isn't loaded.
+	 */
+	private boolean removeCart(ServerWorld world, PlayerEntity player, FarmTemplate template, int index, Batch batch) {
+		FarmStep step = template.steps().get(index);
+		Box area = site.footprint(template);
+		for (int x = (int) area.minX >> 4; x <= ((int) area.maxX - 1) >> 4; x++) {
+			for (int z = (int) area.minZ >> 4; z <= ((int) area.maxZ - 1) >> 4; z++) {
+				BlockPos spot = new BlockPos(x << 4, (int) area.minY, z << 4);
+				ChunkKeeper.keepSpot(world, spot);
+				if (!world.isChunkLoaded(spot)) {
+					return false;
+				}
+			}
+		}
+		Vec3d from = site.target(template, step).toCenterPos();
+		List<Entity> carts = new ArrayList<>(world.getEntitiesByType(step.entity(), area.expand(0.5),
+				entity -> entity.isAlive() && entity instanceof AbstractMinecartEntity));
+		Entity cart = carts.stream().min(Comparator.comparingDouble(entity -> entity.squaredDistanceTo(from))).orElse(null);
+		if (cart == null) {
+			return true;
+		}
+		BlockPos at = cart.getBlockPos();
+		if (!BuildPermission.canBreak(world, player, at, world.getBlockState(at))) {
+			standing.set(index);
+			return true;
+		}
+		// Emptied before it goes: a discarded storage cart would otherwise scatter its items on the ground.
+		if (cart instanceof Inventory inventory) {
+			takeContents(inventory, batch.contents);
+		}
+		cart.discard();
+		batch.removed++;
+		if (FarmSpawns.refundsOnTakeDown(step.item(), paid.get(index))) {
+			batch.refunds.computeIfAbsent(refundTo(), ignored -> new LinkedHashMap<>()).merge(step.item(), 1, Integer::sum);
 		}
 		return true;
 	}
@@ -400,9 +452,12 @@ public final class FarmDismantler {
 
 	/** Empties a chest, hopper or similar first, so its items go to the player instead of spilling. */
 	private static void takeContents(ServerWorld world, BlockPos pos, List<ItemStack> contents) {
-		if (!(world.getBlockEntity(pos) instanceof Inventory inventory)) {
-			return;
+		if (world.getBlockEntity(pos) instanceof Inventory inventory) {
+			takeContents(inventory, contents);
 		}
+	}
+
+	private static void takeContents(Inventory inventory, List<ItemStack> contents) {
 		// Copied in full before anything is emptied, so a failure while reading leaves both sides as they were.
 		List<ItemStack> taken = new ArrayList<>();
 		for (int slot = 0; slot < inventory.size(); slot++) {
