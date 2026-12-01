@@ -5,9 +5,14 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
+import com.davisr.thedreamtable.TheDreamTableMod;
+import com.davisr.thedreamtable.registry.ModItems;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
+
+import java.util.Locale;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
@@ -30,43 +35,53 @@ public final class Painter {
 		int header = ScreenGeometry.HEADER_HEIGHT;
 		context.fill(x + 3, y + 4, x + w + 3, y + height + 4, 0x30000000);
 
-		fillTop(context, x - 1, y - 1, x + w + 1, y + header, 0xFF0A2A4E);
-		fillTop(context, x, y, x + w, y + header - 1, HEADER_COLOR);
-		context.fill(x + 2, y, x + w - 2, y + 1, 0xFF7FEBFD);
-		context.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFF3FA6E0);
-		context.fill(x, y + 2, x + 1, y + header - 4, 0xFF4FB8F0);
-		context.fill(x + 1, y + 2, x + 2, y + header - 4, 0xFF3A8ED0);
-		context.fill(x + w - 2, y + 2, x + w - 1, y + header - 4, 0xFF2160A0);
-		context.fill(x + w - 1, y + 2, x + w, y + header - 1, 0xFF1D4F85);
-		context.fill(x + 2, y + header - 5, x + w - 2, y + header - 4, 0xFF3C88C8);
-		context.fill(x, y + header - 4, x + w, y + header - 1, 0xFF1B4E86);
-		context.fill(x, y + header - 1, x + w, y + header, 0xFF0A2A4E);
+		fillTop(context, x - 1, y - 1, x + w + 1, y + height + 1, 0xFF0A2A4E);
+		fillTop(context, x, y, x + w, y + height, HEADER_COLOR);
+		context.fill(x + 2, y, x + w - 2, y + 1, 0xFF3FA6E0);
+		// The tabs stand on the blue; the cream page starts under them.
+		int page = y + Math.min(height - FRAME, header + ScreenGeometry.TABS_HEIGHT);
+		context.fill(x + FRAME, page, x + w - FRAME, y + height - FRAME, PANEL);
 
-		context.fill(x, y + header, x + w, y + height, PANEL);
-		context.fill(x, y + header, x + 1, y + height, 0xFFFFFAF0);
-		context.fill(x + w - 2, y + header, x + w - 1, y + height, 0xFFE6DCC9);
-		context.fill(x + w - 1, y + header, x + w, y + height, 0xFFC8BBA3);
-		context.fill(x, y + height - 2, x + w, y + height - 1, 0xFFC9BDA8);
-		context.fill(x, y + height - 1, x + w, y + height, 0xFF948877);
-		context.drawBorder(x + 3, y + header + 3, w - 6, height - header - 7, 0xFFE3D8C6);
+		var matrices = context.getMatrices();
+		matrices.push();
+		matrices.translate(x + 9, y + 7, 0);
+		matrices.scale(1.5F, 1.5F, 1.0F);
+		context.drawItem(new ItemStack(ModItems.DREAM_TABLE.get()), 0, 0);
+		matrices.pop();
+		int textLimit = w - 52;
+		fitted(context, title, x + 40, y + 10, textLimit, TITLE, false);
+		fitted(context, subtitle, x + 40, y + 24, textLimit, SUBTITLE, false);
+	}
 
-		mark(context, x + 12, y + 14);
-		int textLimit = w - 46;
-		fitted(context, title, x + 34, y + 10, textLimit, TITLE, false);
-		fitted(context, subtitle, x + 34, y + 24, textLimit, SUBTITLE, false);
+	/** The panel's blue border. */
+	private static final int FRAME = 3;
+	/** The Settings tab's icon, since the game has no gear item; drawn where a tab gets no item. */
+	private static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
+
+	/** A group's name in capitals, with a line from it to {@code right}. */
+	public void heading(DrawContext context, Text name, int x, int y, int right) {
+		Text capitals = Text.literal(name.getString().toUpperCase(Locale.ROOT));
+		context.drawText(text, capitals, x, y, ACCENT, false);
+		context.fill(Math.min(right, x + text.getWidth(capitals) + 6), y + 3, right, y + 4, BLUE);
 	}
 
 	/** A wide tab's room around its label: the icon on the left and the border on the right. */
 	public static final int TAB_CHROME = 31;
 
 	public void tab(DrawContext context, ItemStack icon, Text label, UiRect bounds, boolean hovered, boolean selected, boolean compact) {
-		int fill = selected ? CARD_FILL_SELECTED : hovered ? CARD_FILL_HOVER : CARD_FILL;
-		int edge = selected ? CYAN : BLUE;
-		ring(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), NAVY);
-		ring(context, bounds.x() + 1, bounds.y() + 1, bounds.width() - 2, bounds.height() - 2, edge);
-		context.fill(bounds.x() + 2, bounds.y() + 2, bounds.right() - 2, bounds.bottom() - 2, fill);
+		// A folder tab: the selected one stands taller, in the page's color, and runs into the page.
+		int fill = selected ? PANEL : hovered ? CARD_FILL_HOVER : CARD_SHADE;
+		int left = bounds.x() + 3;
+		int right = bounds.right() - 3;
+		int top = bounds.y() + (selected ? 0 : 2);
+		int bottom = bounds.bottom() - (selected ? 0 : 2);
+		fillTop(context, left, top, right, bottom, fill);
 		int iconX = compact ? bounds.x() + (bounds.width() - 16) / 2 : bounds.x() + 7;
-		context.drawItem(icon, iconX, bounds.y() + 7);
+		if (icon.isEmpty()) {
+			context.drawTexture(GEAR, iconX, bounds.y() + 7, 0.0F, 0.0F, 16, 16, 16, 16);
+		} else {
+			context.drawItem(icon, iconX, bounds.y() + 7);
+		}
 		if (!compact) {
 			fitted(context, label, bounds.x() + 27, bounds.y() + 11, bounds.width() - TAB_CHROME, NAME, false);
 		}
@@ -87,9 +102,8 @@ public final class Painter {
 			context.fill(x + 3, y + 3, x + w - 3, y + CARD_HEIGHT - 3, 0xFFFFFFFF);
 			context.fill(x + 4, y + 4, x + w - 4, y + CARD_HEIGHT - 4, CARD_FILL_SELECTED);
 		} else {
-			frame(context, x, y, w, CARD_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
+			frame(context, x, y, w, CARD_HEIGHT, hover ? BLUE_HOVER : BLUE, hover ? CARD_FILL_HOVER : CARD_FILL);
 		}
-		iconBox(context, x + 7, y + 6);
 		context.drawItem(icon, x + 9, y + 8);
 		fitted(context, label, x + 34, y + 12, w - (CARD_WIDTH - CARD_TEXT_WIDTH), enabled ? NAME : MUTED, false);
 	}
@@ -117,10 +131,10 @@ public final class Painter {
 			disabledFrame(context, x, y, w, BUTTON_HEIGHT);
 			color = MUTED;
 		} else if (primary) {
-			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? 0xFF5BB8F0 : 0xFF3FA6E0, NAVY, hover ? 0xFF3B82BE : ACCENT, 0xFF1F5E98, 0xFF63A8E0);
+			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? 0xFF3B82BE : ACCENT);
 			color = TITLE;
 		} else {
-			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
+			frame(context, x, y, w, BUTTON_HEIGHT, hover ? BLUE_HOVER : BLUE, hover ? CARD_FILL_HOVER : CARD_FILL);
 			color = NAME;
 		}
 		fitted(context, label, x + 8, y + 10, w - 16, color, true);
@@ -147,15 +161,14 @@ public final class Painter {
 		if (!enabled) {
 			disabledFrame(context, x, y, w, BUTTON_HEIGHT);
 		} else {
-			frame(context, x, y, w, BUTTON_HEIGHT, 0xFF5B1714, hovered ? 0xFFD65A52 : ERROR,
-					0xFF5B1714, hovered ? 0xFFC64A43 : 0xFFA8322D, 0xFF76221E, 0xFFE97B74);
+			frame(context, x, y, w, BUTTON_HEIGHT, 0xFF5B1714, hovered ? 0xFFC64A43 : 0xFFA8322D);
 		}
 		fitted(context, label, x + 8, y + 10, w - 16, color, true);
 	}
 
 	/** A small button, {@code height} pixels tall, for filters and sorting. */
 	public void chip(DrawContext context, Text label, int x, int y, int width, int height, boolean hovered) {
-		frame(context, x, y, width, height, NAVY, hovered ? BLUE_HOVER : BLUE, NAVY, hovered ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
+		frame(context, x, y, width, height, hovered ? BLUE_HOVER : BLUE, hovered ? CARD_FILL_HOVER : CARD_FILL);
 		fitted(context, label, x + 6, y + (height - 8) / 2, width - 12, NAME, true);
 	}
 
@@ -170,9 +183,7 @@ public final class Painter {
 	}
 
 	public void field(DrawContext context, int x, int y, int width, int height, boolean focused) {
-		ring(context, x, y, width, height, NAVY);
-		ring(context, x + 1, y + 1, width - 2, height - 2, focused ? CYAN : BLUE);
-		context.fill(x + 2, y + 2, x + width - 2, y + height - 2, CARD_FILL);
+		frame(context, x, y, width, height, focused ? CYAN : BLUE, CARD_FILL);
 	}
 
 	public void progress(DrawContext context, int x, int y, int width, int done, int total) {
@@ -235,37 +246,18 @@ public final class Painter {
 	}
 
 	private void disabledFrame(DrawContext context, int x, int y, int w, int h) {
-		frame(context, x, y, w, h, 0xFF7C8794, 0xFFA9B3BE, 0xFF7C8794, 0xFFE4DDCF, 0xFFD3CBBB, 0xFFEFE9DD);
+		frame(context, x, y, w, h, 0xFFA9B3BE, 0xFFE4DDCF);
 	}
 
-	private void frame(DrawContext context, int x, int y, int w, int h, int outer, int middle, int inner, int fill, int shade, int highlight) {
-		ring(context, x, y, w, h, outer);
-		ring(context, x + 1, y + 1, w - 2, h - 2, middle);
-		ring(context, x + 2, y + 2, w - 4, h - 4, inner);
-		context.fill(x + 3, y + 3, x + w - 3, y + h - 3, fill);
-		context.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, shade);
-		context.fill(x + w - 4, y + 3, x + w - 3, y + h - 3, shade);
-		context.fill(x + 3, y + 3, x + w - 4, y + 4, highlight);
-	}
-
-	private void iconBox(DrawContext context, int x, int y) {
-		context.fill(x, y, x + 20, y + 20, 0xFF6F95BA);
-		context.fill(x + 1, y + 1, x + 19, y + 19, 0xFFF3EEE4);
+	/** A thin outline with notched corners around a flat fill. */
+	private void frame(DrawContext context, int x, int y, int w, int h, int edge, int fill) {
+		context.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
+		ring(context, x, y, w, h, edge);
 	}
 
 	private void fillTop(DrawContext context, int x1, int y1, int x2, int y2, int color) {
 		context.fill(x1 + 2, y1, x2 - 2, y1 + 1, color);
 		context.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, color);
 		context.fill(x1, y1 + 2, x2, y2, color);
-	}
-
-	private void mark(DrawContext context, int x, int y) {
-		context.fill(x + 1, y + 1, x + 19, y + 19, 0xFF1F5489);
-		context.fill(x, y, x + 18, y + 18, 0xFFF4FBFF);
-		context.fill(x + 2, y + 2, x + 16, y + 16, 0xFF245C98);
-		context.fill(x + 6, y + 2, x + 7, y + 16, 0xFF4E92D4);
-		context.fill(x + 11, y + 2, x + 12, y + 16, 0xFF4E92D4);
-		context.fill(x + 2, y + 6, x + 16, y + 7, 0xFF4E92D4);
-		context.fill(x + 2, y + 11, x + 16, y + 12, 0xFF4E92D4);
 	}
 }

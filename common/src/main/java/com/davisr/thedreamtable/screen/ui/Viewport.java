@@ -337,7 +337,8 @@ public final class Viewport {
 	}
 
 	private int trackX() {
-		return contentRight() + 2;
+		// Left of the panel's blue border.
+		return contentRight() + (geometry == null ? 2 : 0);
 	}
 
 	/** The track starts under the tabs on every page, also alongside a toolbar, which never reaches the gutter. */

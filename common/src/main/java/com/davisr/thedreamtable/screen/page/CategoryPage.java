@@ -34,7 +34,8 @@ public final class CategoryPage implements TablePage {
 	public void draw(DrawContext context, int mouseX, int mouseY) {
 		List<FarmOption> farms = category().farms();
 		boolean locked = ProjectState.locked(ui.handler());
-		context.drawText(ui.painter().text(), category().title(), ui.view().collectionX(), cardY(ui.view(), 0) - SelectionPage.HEADING + 3, ACCENT, false);
+		ui.painter().heading(context, category().title(), ui.view().collectionX(), cardY(ui.view(), 0) - SelectionPage.HEADING + 3,
+				ui.view().collectionX() + ui.view().collectionWidth());
 		for (int index = 0; index < farms.size(); index++) {
 			FarmOption option = farms.get(index);
 			boolean selected = option.id().equals(ui.farm());
