@@ -75,8 +75,4 @@ Fabric also needs [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabr
 
 ---
 
-Inspired by a Minecraft Bedrock idea by [minestone-br](https://www.curseforge.com/minestone-br). The Dream Table is an independent Java Edition mod.
-
-Found a bug or have an idea? Use **Feedback** in the table's Settings, or leave a comment.
-
 Full gameplay, server config and build notes: [docs/guide.md](docs/guide.md).
