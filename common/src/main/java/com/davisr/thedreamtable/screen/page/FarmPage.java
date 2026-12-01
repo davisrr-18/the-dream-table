@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.screen.page;
 
 import com.davisr.thedreamtable.client.LoadedFarmsView;
+import com.davisr.thedreamtable.farm.FarmInfo;
 import com.davisr.thedreamtable.farm.FarmListing;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmTemplates;
@@ -27,7 +28,7 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
  * One finished farm from My Farms: where it is, whether it is running, its storage, and its condition. Keep Loaded
  * switches it on or off, Repair rebuilds only what is missing at this table, showing first what that takes, and Take
  * Down, after a second click that names the farm, removes it and hands the blocks back. A farm the mod no longer has
- * can only be forgotten.
+ * can only be forgotten. How It Works, under Back, opens the farm's help text below itself.
  */
 public final class FarmPage implements TablePage {
 	private static final int FAVORITE = 0;
@@ -49,6 +50,11 @@ public final class FarmPage implements TablePage {
 	private long confirmUntil;
 	private String acknowledged = "";
 	private Layout layout;
+	/** The key of the farm whose help is open; empty when none is, so choosing another farm starts closed. */
+	private String infoOpen = "";
+	private String infoLaidOut = "";
+	private int infoWidth;
+	private FarmInfoText.Layout info = FarmInfoText.Layout.EMPTY;
 
 	public FarmPage(PageContext ui) {
 		this.ui = ui;
@@ -100,6 +106,50 @@ public final class FarmPage implements TablePage {
 			ui.destructiveButtonAt("forget", context, Text.translatable("gui.the_dream_table.forget"), flowX(), rowY(takeDownRow(farm)), mouseX, mouseY, true);
 		}
 		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), flowX(), rowY(backRow(farm)), mouseX, mouseY, true, false);
+		drawInfo(context, farm, mouseX, mouseY);
+	}
+
+	private void drawInfo(DrawContext context, FarmLoader.Entry farm, int mouseX, int mouseY) {
+		if (!FarmInfo.hasInfo(infoId(farm))) {
+			return;
+		}
+		ui.buttonAt("info", context, Text.translatable("gui.the_dream_table.info_button"), flowX(), rowY(infoRow(farm)), mouseX, mouseY, true, infoShown(farm));
+		if (!infoShown(farm)) {
+			return;
+		}
+		for (FarmInfoText.Row row : info(farm).rows()) {
+			int y = infoTextY(farm) + row.top();
+			if (row.bullet()) {
+				context.drawText(ui.painter().text(), "•", flowX(), y, HINT, false);
+			}
+			context.drawText(ui.painter().text(), row.text(), flowX() + row.indent(), y, row.color(), false);
+		}
+	}
+
+	private boolean infoShown(FarmLoader.Entry farm) {
+		return farm != null && farm.key().equals(infoOpen);
+	}
+
+	private int infoTextY(FarmLoader.Entry farm) {
+		return rowY(infoRow(farm)) + BUTTON_HEIGHT + BUTTON_GAP;
+	}
+
+	/** Wrapped once per farm and width, like the Work page's help. */
+	private FarmInfoText.Layout info(FarmLoader.Entry farm) {
+		String id = infoId(farm);
+		int width = ui.view().flowWidth();
+		if (!id.equals(infoLaidOut) || width != infoWidth) {
+			info = FarmInfoText.layout(FarmInfo.sections(id).stream().map(block -> new FarmInfoText.Heading(block.section().titleKey(), block.bullets())).toList(),
+					width, (text, wrapWidth) -> ui.painter().text().wrapLines(text, wrapWidth));
+			infoLaidOut = id;
+			infoWidth = width;
+		}
+		return info;
+	}
+
+	/** The built-in farm whose help a finished farm shows; a farm kept on its own saved design has its original farm's. */
+	static String infoId(FarmLoader.Entry farm) {
+		return FarmTemplates.baseId(farm.farmId());
 	}
 
 	@Override
@@ -112,6 +162,11 @@ public final class FarmPage implements TablePage {
 		}
 		if (farm == null) {
 			return false;
+		}
+		if (FarmInfo.hasInfo(infoId(farm)) && ui.buttonHit(mouseX, mouseY, flowX(), rowY(infoRow(farm)))) {
+			infoOpen = infoShown(farm) ? "" : farm.key();
+			ui.actions().click();
+			return true;
 		}
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(FAVORITE))) {
 			LoadedFarmsView.preference(farm.key(), farm.favorite() ? FarmPreferencePayload.Operation.UNFAVORITE : FarmPreferencePayload.Operation.FAVORITE);
@@ -421,7 +476,12 @@ public final class FarmPage implements TablePage {
 
 	@Override
 	public int contentHeight() {
-		return rowY(backRow(farm())) - ui.view().cardY(0) + PAD + BUTTON_HEIGHT + 8;
+		FarmLoader.Entry farm = farm();
+		int last = rowY(backRow(farm));
+		if (farm != null && FarmInfo.hasInfo(infoId(farm))) {
+			last = infoShown(farm) ? infoTextY(farm) + info(farm).height() - BUTTON_HEIGHT : rowY(infoRow(farm));
+		}
+		return last - ui.view().cardY(0) + PAD + BUTTON_HEIGHT + 8;
 	}
 
 	@Override
@@ -560,6 +620,10 @@ public final class FarmPage implements TablePage {
 	/** Back follows Take Down, after the confirm row's room when the farm can be taken down, or right under Forget. */
 	static int backRow(FarmLoader.Entry farm) {
 		return farm != null && !farm.available() ? REPAIR + 1 : TAKE_DOWN + 2;
+	}
+
+	static int infoRow(FarmLoader.Entry farm) {
+		return backRow(farm) + 1;
 	}
 
 }

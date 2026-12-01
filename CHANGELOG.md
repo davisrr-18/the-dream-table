@@ -10,6 +10,7 @@ An update for Minecraft 1.21.11.
 - Lava Farm, a new built-in farm under Resources. Pointed dripstone drips lava into four cauldrons for you to scoop with buckets, with chests around them to store them. It fills while you are near or while Keep Loaded is on.
 - Auto Smelter and Auto Blast Smelter, two new built-in designs under a new Utilities category. Six furnaces or blast furnaces are fed by two hopper minecarts, one with your items and one with fuel, and the results go to a double chest.
 - New menu icons: a zombie head for the Mob Farm and a creeper head for the Creeper Farm.
+- A farm's page in My Farms has a How It Works button that opens the farm's help below it.
 
 ## Fixes
 
