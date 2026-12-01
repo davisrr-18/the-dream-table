@@ -97,9 +97,20 @@ public final class Painter {
 		} else {
 			frame(context, x, y, w, CARD_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
 		}
-		iconBox(context, x + 7, y + 6);
-		context.drawItem(icon, x + 9, y + 8);
-		fitted(context, label, x + 34, y + 12, w - (CARD_WIDTH - CARD_TEXT_WIDTH), enabled ? NAME : MUTED, false);
+		if (!icon.isEmpty()) {
+			iconBox(context, x + 7, y + 6);
+			context.drawItem(icon, x + 9, y + 8);
+		}
+		fitted(context, label, textX(icon, x), y + 12, textWidth(icon, w), enabled ? NAME : MUTED, false);
+	}
+
+	/** A card with no icon, like the settings, starts its text at the left edge and uses the room the icon would take. */
+	private static int textX(ItemStack icon, int x) {
+		return icon.isEmpty() ? x + 12 : x + 34;
+	}
+
+	private static int textWidth(ItemStack icon, int w) {
+		return w - (CARD_WIDTH - CARD_TEXT_WIDTH) + (icon.isEmpty() ? 22 : 0);
 	}
 
 	/** A card with a second, smaller line under the name, such as what an option does. */
@@ -109,9 +120,9 @@ public final class Painter {
 
 	public void card(DrawContext context, ItemStack icon, Text label, Text detail, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
 		card(context, icon, Text.empty(), x, y, w, hovered, selected, enabled);
-		int textWidth = w - (CARD_WIDTH - CARD_TEXT_WIDTH);
-		fitted(context, label, x + 34, y + 7, textWidth, enabled ? NAME : MUTED, false);
-		fitted(context, detail, x + 34, y + 19, textWidth, HINT, false);
+		int textWidth = textWidth(icon, w);
+		fitted(context, label, textX(icon, x), y + 7, textWidth, enabled ? NAME : MUTED, false);
+		fitted(context, detail, textX(icon, x), y + 19, textWidth, HINT, false);
 	}
 
 	public void button(DrawContext context, Text label, int x, int y, boolean hovered, boolean enabled, boolean primary) {
