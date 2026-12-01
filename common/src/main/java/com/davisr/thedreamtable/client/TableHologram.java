@@ -38,8 +38,9 @@ final class TableHologram {
 	static void draw(MatrixStack matrices, VertexConsumerProvider consumers, float time) {
 		VertexConsumer buffer = consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE));
 		matrices.push();
-		matrices.translate(0.5F, 0.0F, 0.5F);
-		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(45.0F));
+		// the cube turns slowly and bobs, and the crystal inside follows it
+		matrices.translate(0.5F, 0.04F * (float) Math.sin(time * 0.06F), 0.5F);
+		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(45.0F + time * 1.5F % 360.0F));
 		cube(matrices.peek(), buffer, sprite("cube"), 16.5F, 5.0F);
 		// the crystal inside the cube turns on its own axis and bobs a little
 		matrices.push();
