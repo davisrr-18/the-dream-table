@@ -20,7 +20,7 @@ public record ScreenGeometry(
 	public static final int SCREEN_MARGIN = 4;
 	/** Fixed panel height in GUI pixels, so the panel only scales with the GUI scale; shorter screens cap it. */
 	public static final int PANEL_HEIGHT = 256;
-	public static final int HEADER_HEIGHT = 38;
+	public static final int HEADER_HEIGHT = 24;
 	public static final int TABS_HEIGHT = 30;
 	public static final int CONTENT_INSET = 14;
 	public static final int COLUMN_WIDTH = 168;

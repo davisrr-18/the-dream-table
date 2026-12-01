@@ -19,14 +19,15 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
 /**
  * The first menu page. While the table holds a project, a card at the top names it and goes straight back to it. Below,
  * while farms are queued, they are listed in the order they will be built, followed by the buttons that start or drop the
- * queue. Then the category cards in two groups, Farms and Utilities; the project's category is highlighted.
+ * queue. Then the category cards in a grid,
+ * taller on wide screens; the project's category is highlighted.
  */
 public final class SelectionPage implements TablePage {
 	private static final Category[] CATEGORIES = Category.values();
 
-	/** The categories before this one are farms; it and what follows are utilities. */
-	static final int FARM_CARDS = Category.SMELTERS.ordinal();
-	/** Room a group's heading takes above its cards. */
+	/** A category card's height in the two-column grid; a single column keeps the standard card, so less scrolls. */
+	static final int TILE_HEIGHT = 60;
+	/** Room a heading takes above its cards. */
 	static final int HEADING = 14;
 
 	private final PageContext ui;
@@ -40,12 +41,16 @@ public final class SelectionPage implements TablePage {
 		Category current = Category.of(ui.farm()).orElse(null);
 		FarmOptions.byId(ui.farm()).ifPresent(option -> drawCurrent(context, option, mouseX, mouseY));
 		drawQueue(context, mouseX, mouseY);
-		heading(context, "gui.the_dream_table.group_farms", 0);
-		heading(context, "gui.the_dream_table.group_utilities", FARM_CARDS);
 		for (int index = 0; index < CATEGORIES.length; index++) {
 			Category category = CATEGORIES[index];
-			ui.cardAt("category." + category.name().toLowerCase(Locale.ROOT), context, category.icon().getDefaultStack(), category.title(), count(category),
-					cardX(ui.view(), index), cardY(index), cardWidth(ui.view(), index), mouseX, mouseY, category == current, true);
+			String key = "category." + category.name().toLowerCase(Locale.ROOT);
+			if (ui.view().columnCount() > 1) {
+				ui.tileAt(key, context, category.icon().getDefaultStack(), category.title(), count(category),
+						cardX(ui.view(), index), cardY(index), CARD_WIDTH, TILE_HEIGHT, mouseX, mouseY, category == current);
+			} else {
+				ui.cardAt(key, context, category.icon().getDefaultStack(), category.title(), count(category),
+						cardX(ui.view(), index), cardY(index), mouseX, mouseY, category == current, true);
+			}
 		}
 	}
 
@@ -110,37 +115,22 @@ public final class SelectionPage implements TablePage {
 		return queued == 0 ? 0 : HEADING + queued * (CARD_HEIGHT + CARD_GAP) + 2 * BUTTON_HEIGHT + BUTTON_GAP + CARD_GAP;
 	}
 
-	/** A card's column, counted within its group, so each group starts on the left. */
 	static int cardX(Viewport view, int index) {
-		return view.gridCardX(index < FARM_CARDS ? index : index - FARM_CARDS);
+		return view.gridCardX(index);
 	}
 
-	/** A card left alone on its row spans both columns, so no group ends beside a hole. */
-	static int cardWidth(Viewport view, int index) {
-		int position = index < FARM_CARDS ? index : index - FARM_CARDS;
-		int size = index < FARM_CARDS ? FARM_CARDS : CATEGORIES.length - FARM_CARDS;
-		return position == size - 1 && position % view.columnCount() == 0 ? view.flowWidth() : CARD_WIDTH;
+	static int cardHeight(Viewport view) {
+		return view.columnCount() > 1 ? TILE_HEIGHT : CARD_HEIGHT;
 	}
 
-	/** Each group sits under its heading, and both sit under the queue while one exists. */
+	/** The grid sits under the queue while one exists. */
 	static int cardY(Viewport view, int index, int queued) {
-		int y = index < FARM_CARDS ? view.gridCardY(index) + HEADING
-				: view.cardY(rows(view, FARM_CARDS) + (index - FARM_CARDS) / view.columnCount()) + 2 * HEADING;
-		return y + queueRoom(queued);
+		return view.cardY(0) + index / view.columnCount() * (cardHeight(view) + CARD_GAP) + queueRoom(queued);
 	}
 
 	static int contentHeight(Viewport view, int count, int queued) {
-		int rows = rows(view, Math.min(count, FARM_CARDS)) + rows(view, Math.max(0, count - FARM_CARDS));
-		return view.gridContentHeight(rows * view.columnCount()) + 2 * HEADING + queueRoom(queued);
-	}
-
-	private static int rows(Viewport view, int count) {
-		return (count + view.columnCount() - 1) / view.columnCount();
-	}
-
-	/** The group's name, just above its first card. */
-	private void heading(DrawContext context, String key, int firstCard) {
-		context.drawText(ui.painter().text(), Text.translatable(key), ui.view().collectionX(), cardY(firstCard) - HEADING + 3, ACCENT, false);
+		int rows = (count + view.columnCount() - 1) / view.columnCount();
+		return PAD + rows * (cardHeight(view) + CARD_GAP) + 1 + queueRoom(queued);
 	}
 
 	private int cardY(int index) {
@@ -175,7 +165,7 @@ public final class SelectionPage implements TablePage {
 			}
 		}
 		for (int index = 0; index < CATEGORIES.length; index++) {
-			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(index), cardWidth(ui.view(), index))) {
+			if (ui.view().hit(mouseX, mouseY, cardX(ui.view(), index), cardY(index), CARD_WIDTH, cardHeight(ui.view()))) {
 				ui.go(DreamTableScreenHandler.PAGE_CATEGORY + index, DreamTableScreenHandler.BUTTON_CATEGORY + index);
 				return true;
 			}
