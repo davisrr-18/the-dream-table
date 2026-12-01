@@ -25,7 +25,8 @@ public final class OptionsPage implements TablePage {
 	private static final int TRACKER = 2;
 	private static final int NEARBY = 3;
 	private static final int PROTECT = 4;
-	private static final int CARDS = 5;
+	private static final int HOLOGRAM = 5;
+	private static final int CARDS = 6;
 
 	private final PageContext ui;
 	private final FeedbackSection feedback;
@@ -70,6 +71,10 @@ public final class OptionsPage implements TablePage {
 				Text.translatable(protecting ? "gui.the_dream_table.protect_farms_on" : "gui.the_dream_table.protect_farms_off"),
 				Text.translatable(protectionAllowed ? "gui.the_dream_table.protect_farms_hint" : "gui.the_dream_table.protect_farms_off_server"),
 				ui.view().gridCardX(PROTECT), ui.view().gridCardY(PROTECT), mouseX, mouseY, protecting, protectionAllowed);
+		int level = ClientSettings.hologramLevel();
+		ui.cardAt("hologram_level", context, new ItemStack(Items.GLASS), Text.translatable("gui.the_dream_table.hologram_level_" + level),
+				Text.translatable("gui.the_dream_table.hologram_level_hint"),
+				ui.view().gridCardX(HOLOGRAM), ui.view().gridCardY(HOLOGRAM), mouseX, mouseY, level == 0, true);
 		feedback.draw(context, mouseX, mouseY, sectionTop());
 	}
 
@@ -108,6 +113,11 @@ public final class OptionsPage implements TablePage {
 				return true;
 			}
 			ui.actions().press(DreamTableScreenHandler.BUTTON_PROTECT_FARMS);
+			return true;
+		}
+		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(HOLOGRAM), ui.view().gridCardY(HOLOGRAM))) {
+			ClientSettings.setHologramLevel(ClientSettings.hologramLevel() + 1);
+			ui.actions().click();
 			return true;
 		}
 		return feedback.click(mouseX, mouseY, sectionTop());

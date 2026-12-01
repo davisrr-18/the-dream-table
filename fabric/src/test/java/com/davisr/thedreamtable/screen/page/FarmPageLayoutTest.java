@@ -53,8 +53,10 @@ class FarmPageLayoutTest {
 		FarmLoader.Entry farm = new FarmLoader.Entry("overworld|farm", "saved:iron_golem#1a", "", "", "minecraft:overworld", BlockPos.ORIGIN,
 				false, false, false, false, FarmStorage.RUNNING, 0, true, 0);
 
-		assertEquals(1, FarmPage.slot(0, true), "Favorite moves under How It Works");
-		assertEquals(0, FarmPage.slot(0, false), "no gap for a farm without help");
+		Viewport compact = new Viewport();
+		compact.layout(ScreenGeometry.calculate(416, 240, 0, false), 0, 300);
+		assertEquals(1, FarmPage.slot(compact, 0, true), "Favorite moves under How It Works");
+		assertEquals(0, FarmPage.slot(compact, 0, false), "no gap for a farm without help");
 		assertEquals("iron_golem", FarmPage.infoId(farm));
 	}
 
@@ -77,6 +79,23 @@ class FarmPageLayoutTest {
 				false, false, false, false, FarmStorage.UNLOADED, 0, false, 0);
 		assertEquals(1, FarmPage.row(missing, FarmPage.TRACK), "no Repair row on a missing farm");
 		assertEquals(2, FarmPage.row(missing, FarmPage.FAVORITE));
+	}
+
+	/** Wide mode pairs the farm's actions like the work page: Take Down beside Back, and a lone last button spans both columns. */
+	@Test
+	void farmPagePairsActionButtonsInWideModeAndStacksInCompactMode() {
+		Viewport wide = new Viewport();
+		wide.layout(ScreenGeometry.calculate(420, 240, 0, false), 0, 300);
+		Viewport compact = new Viewport();
+		compact.layout(ScreenGeometry.calculate(416, 240, 0, false), 0, 300);
+
+		assertEquals(0, FarmPage.slot(wide, 1, false));
+		assertEquals(2, FarmPage.slot(wide, 5, false));
+		assertEquals(5, FarmPage.slot(compact, 5, false));
+		assertEquals(wide.gridCardX(1), FarmPage.buttonX(wide, 1, 6));
+		assertEquals(wide.flowX(), FarmPage.buttonX(wide, 4, 5));
+		assertEquals(wide.flowWidth(), FarmPage.buttonWidth(wide, 4, 5));
+		assertEquals(compact.flowWidth(), FarmPage.buttonWidth(compact, 1, 6));
 	}
 
 	@Test

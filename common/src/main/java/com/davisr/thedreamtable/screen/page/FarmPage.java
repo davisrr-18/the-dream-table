@@ -10,6 +10,7 @@ import com.davisr.thedreamtable.network.FarmCarePayload;
 import com.davisr.thedreamtable.network.FarmDetailsPayload;
 import com.davisr.thedreamtable.network.FarmPreferencePayload;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
+import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
@@ -76,7 +77,7 @@ public final class FarmPage implements TablePage {
 		if (farm == null) {
 			ui.flowNote(context, Text.translatable(LoadedFarmsView.received() ? "gui.the_dream_table.farm_gone" : "gui.the_dream_table.loaded_waiting"),
 					ui.view().cardY(0) + 8, HINT);
-			ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), flowX(), rowY(backRow(null)), mouseX, mouseY, true, false);
+			ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), buttonX(backRow(null)), rowY(backRow(null)), buttonWidth(backRow(null)), mouseX, mouseY, true, false);
 			return;
 		}
 		Text where = Text.translatable("gui.the_dream_table.farm_at", farm.where().getX(), farm.where().getY(), farm.where().getZ(),
@@ -95,16 +96,16 @@ public final class FarmPage implements TablePage {
 					repairReason(busy, farm.missing()), REPAIR, mouseX, mouseY, false);
 		}
 		ui.buttonAt("track", context, Text.translatable(farm.tracked() ? "gui.the_dream_table.untrack" : "gui.the_dream_table.track"),
-				flowX(), rowY(row(farm, TRACK)), mouseX, mouseY, true, farm.tracked());
+				buttonX(row(farm, TRACK)), rowY(row(farm, TRACK)), buttonWidth(row(farm, TRACK)), mouseX, mouseY, true, farm.tracked());
 		ui.buttonAt("favorite", context, Text.translatable(farm.favorite() ? "gui.the_dream_table.unfavorite" : "gui.the_dream_table.favorite"),
-				flowX(), rowY(row(farm, FAVORITE)), mouseX, mouseY, true, farm.favorite());
+				buttonX(row(farm, FAVORITE)), rowY(row(farm, FAVORITE)), buttonWidth(row(farm, FAVORITE)), mouseX, mouseY, true, farm.favorite());
 		if (farm.available()) {
 			ui.destructiveButtonAt("take_down", context, Text.translatable(confirming(farm) ? "gui.the_dream_table.confirm_take_down" : "gui.the_dream_table.take_down"),
-					flowX(), rowY(takeDownRow(farm)), mouseX, mouseY, true);
+					buttonX(takeDownRow(farm)), rowY(takeDownRow(farm)), buttonWidth(takeDownRow(farm)), mouseX, mouseY, true);
 		} else {
-			ui.destructiveButtonAt("forget", context, Text.translatable("gui.the_dream_table.forget"), flowX(), rowY(takeDownRow(farm)), mouseX, mouseY, true);
+			ui.destructiveButtonAt("forget", context, Text.translatable("gui.the_dream_table.forget"), buttonX(takeDownRow(farm)), rowY(takeDownRow(farm)), buttonWidth(takeDownRow(farm)), mouseX, mouseY, true);
 		}
-		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), flowX(), rowY(backRow(farm)), mouseX, mouseY, true, false);
+		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), buttonX(backRow(farm)), rowY(backRow(farm)), buttonWidth(backRow(farm)), mouseX, mouseY, true, false);
 	}
 
 	private void drawInfo(DrawContext context, FarmLoader.Entry farm, int mouseX, int mouseY) {
@@ -125,7 +126,7 @@ public final class FarmPage implements TablePage {
 	@Override
 	public boolean click(double mouseX, double mouseY) {
 		FarmLoader.Entry farm = farm();
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(backRow(farm)))) {
+		if (ui.buttonHit(mouseX, mouseY, buttonX(backRow(farm)), rowY(backRow(farm)), buttonWidth(backRow(farm)))) {
 			armedKey = "";
 			ui.go(DreamTableScreenHandler.PAGE_LOADED, DreamTableScreenHandler.BUTTON_FARM_BACK);
 			return true;
@@ -138,15 +139,15 @@ public final class FarmPage implements TablePage {
 			ui.go(DreamTableScreenHandler.PAGE_MY_FARM_INFO, DreamTableScreenHandler.BUTTON_MY_FARM_INFO);
 			return true;
 		}
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(row(farm, FAVORITE)))) {
+		if (ui.buttonHit(mouseX, mouseY, buttonX(row(farm, FAVORITE)), rowY(row(farm, FAVORITE)), buttonWidth(row(farm, FAVORITE)))) {
 			LoadedFarmsView.preference(farm.key(), farm.favorite() ? FarmPreferencePayload.Operation.UNFAVORITE : FarmPreferencePayload.Operation.FAVORITE);
 			return true;
 		}
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(row(farm, TRACK)))) {
+		if (ui.buttonHit(mouseX, mouseY, buttonX(row(farm, TRACK)), rowY(row(farm, TRACK)), buttonWidth(row(farm, TRACK)))) {
 			LoadedFarmsView.preference(farm.key(), farm.tracked() ? FarmPreferencePayload.Operation.UNTRACK : FarmPreferencePayload.Operation.TRACK);
 			return true;
 		}
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(LOADED)) && LoadedFarmsView.limit() > 0) {
+		if (ui.buttonHit(mouseX, mouseY, buttonX(LOADED), rowY(LOADED), buttonWidth(LOADED)) && LoadedFarmsView.limit() > 0) {
 			if (!canLoad(farm)) {
 				ui.actions().message(Text.translatable("gui.the_dream_table.loaded_full", LoadedFarmsView.limit()));
 				return true;
@@ -155,7 +156,7 @@ public final class FarmPage implements TablePage {
 			ui.actions().click();
 			return true;
 		}
-		if (farm.available() && ui.buttonHit(mouseX, mouseY, flowX(), rowY(REPAIR)) && farm.missing() != 0) {
+		if (farm.available() && ui.buttonHit(mouseX, mouseY, buttonX(REPAIR), rowY(REPAIR), buttonWidth(REPAIR)) && farm.missing() != 0) {
 			if (ProjectState.locked(ui.handler())) {
 				ui.message("gui.the_dream_table.repair_busy");
 				return true;
@@ -166,7 +167,7 @@ public final class FarmPage implements TablePage {
 			return true;
 		}
 		if (!farm.available()) {
-			if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(takeDownRow(farm)))) {
+			if (ui.buttonHit(mouseX, mouseY, buttonX(takeDownRow(farm)), rowY(takeDownRow(farm)), buttonWidth(takeDownRow(farm)))) {
 				LoadedFarmsView.care(ui.handler().getTablePos(), farm.key(), FarmCarePayload.Action.FORGET);
 				ui.actions().click();
 				ui.go(DreamTableScreenHandler.PAGE_LOADED, DreamTableScreenHandler.BUTTON_FARM_BACK);
@@ -174,7 +175,7 @@ public final class FarmPage implements TablePage {
 			}
 			return false;
 		}
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(takeDownRow(farm)))) {
+		if (ui.buttonHit(mouseX, mouseY, buttonX(takeDownRow(farm)), rowY(takeDownRow(farm)), buttonWidth(takeDownRow(farm)))) {
 			if (!confirming(farm)) {
 				armedKey = farm.key();
 				armedAt = Util.getMeasuringTimeMs();
@@ -392,9 +393,9 @@ public final class FarmPage implements TablePage {
 	 */
 	private void reasonButton(String key, DrawContext context, Text label, Text reason, int row, int mouseX, int mouseY, boolean active) {
 		if (reason == null) {
-			ui.buttonAt(key, context, label, flowX(), rowY(row), mouseX, mouseY, true, active);
+			ui.buttonAt(key, context, label, buttonX(row), rowY(row), buttonWidth(row), mouseX, mouseY, true, active);
 		} else {
-			ui.buttonAt(key, context, label, reason, flowX(), rowY(row), mouseX, mouseY, false, active);
+			ui.buttonAt(key, context, label, reason, buttonX(row), rowY(row), buttonWidth(row), mouseX, mouseY, false, active);
 		}
 	}
 
@@ -504,12 +505,37 @@ public final class FarmPage implements TablePage {
 	private int rowY(int row) {
 		FarmLoader.Entry farm = farm();
 		boolean help = farm != null && FarmInfo.hasInfo(infoId(farm));
-		return ui.view().cardY(0) + layout().rows + slot(row, help) * (BUTTON_HEIGHT + BUTTON_GAP);
+		return ui.view().cardY(0) + layout().rows + slot(ui.view(), row, help) * (BUTTON_HEIGHT + BUTTON_GAP);
 	}
 
-	/** Where a row sits counting How It Works, which takes the first place on farms that have help. */
-	static int slot(int row, boolean help) {
-		return help ? row + 1 : row;
+	/** Where a row sits counting How It Works, which takes the first place on farms that have help; in wide mode two rows share a line. */
+	static int slot(Viewport view, int row, boolean help) {
+		return (view.columnCount() > 1 ? row / 2 : row) + (help ? 1 : 0);
+	}
+
+	/** In wide mode the buttons after How It Works pair into the two grid columns; one left alone on the last line spans both. */
+	static int buttonX(Viewport view, int row, int count) {
+		return view.columnCount() <= 1 || alone(row, count) ? view.flowX() : view.gridCardX(row % 2);
+	}
+
+	static int buttonWidth(Viewport view, int row, int count) {
+		return view.columnCount() <= 1 || alone(row, count) ? view.flowWidth() : CARD_WIDTH;
+	}
+
+	private static boolean alone(int row, int count) {
+		return row == count - 1 && row % 2 == 0;
+	}
+
+	private int buttonX(int row) {
+		return farm() == null ? flowX() : buttonX(ui.view(), row, buttonCount());
+	}
+
+	private int buttonWidth(int row) {
+		return farm() == null ? ui.view().flowWidth() : buttonWidth(ui.view(), row, buttonCount());
+	}
+
+	private int buttonCount() {
+		return backRow(farm()) + 1;
 	}
 
 	/**

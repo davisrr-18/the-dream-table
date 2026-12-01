@@ -7,8 +7,10 @@ import com.davisr.thedreamtable.platform.Platform;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -21,6 +23,9 @@ public final class OwnSessions {
 	private static int cooldown;
 	/** Tables drawn without a session, oldest first. A drawn table adds itself again until it has one. */
 	private static final Set<BlockPos> WANTED = new LinkedHashSet<>();
+	/** When each drawn table last asked, so a table that just appeared asks at once instead of waiting for its turn in the queue. */
+	private static final Map<BlockPos, Integer> ASKED = new HashMap<>();
+	private static int now;
 
 	private OwnSessions() {
 	}
@@ -30,6 +35,7 @@ public final class OwnSessions {
 			MinecraftClient client = MinecraftClient.getInstance();
 			if (client.world != null && client.player != null && client.world.getBlockEntity(payload.table()) instanceof DreamTableBlockEntity table) {
 				table.receiveOwnSession(client.player.getUuid(), payload.session());
+				ASKED.remove(payload.table());
 				BuildProgressLine.observe(payload.table(), table.session(client.player));
 			}
 		});
@@ -37,12 +43,21 @@ public final class OwnSessions {
 	}
 
 	static void want(BlockPos table) {
-		WANTED.add(table.toImmutable());
+		BlockPos key = table.toImmutable();
+		WANTED.add(key);
+		MinecraftClient client = MinecraftClient.getInstance();
+		Integer last = ASKED.get(key);
+		if (client.world != null && client.player != null && (last == null || now - last >= RETRY_TICKS)) {
+			ASKED.put(key, now);
+			request(client, key);
+		}
 	}
 
 	private static void requestMissing(MinecraftClient client) {
+		now++;
 		if (client.world == null || client.player == null) {
 			WANTED.clear();
+			ASKED.clear();
 			return;
 		}
 		if (cooldown-- > 0) {
