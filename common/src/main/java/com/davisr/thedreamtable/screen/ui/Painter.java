@@ -52,10 +52,9 @@ public final class Painter {
 		context.fill(x, y + height - 1, x + w, y + height, 0xFF948877);
 		context.drawBorder(x + 3, y + header + 3, w - 6, height - header - 7, 0xFFE3D8C6);
 
-		mark(context, x + 12, y + 14);
-		int textLimit = w - 46;
-		fitted(context, title, x + 34, y + 10, textLimit, TITLE, false);
-		fitted(context, subtitle, x + 34, y + 24, textLimit, SUBTITLE, false);
+		int textLimit = w - 24;
+		fitted(context, title, x + 12, y + 10, textLimit, TITLE, false);
+		fitted(context, subtitle, x + 12, y + 24, textLimit, SUBTITLE, false);
 	}
 
 	/** The Settings tab's icon, since the game has no gear item; drawn where a tab gets no item. */
@@ -266,14 +265,5 @@ public final class Painter {
 		context.fill(x1 + 2, y1, x2 - 2, y1 + 1, color);
 		context.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, color);
 		context.fill(x1, y1 + 2, x2, y2, color);
-	}
-
-	private static final Identifier MARK = Identifier.of(TheDreamTableMod.MOD_ID, "icon.png");
-
-	/** The mod's table picture in the header's top left corner, framed like the old square. */
-	private void mark(DrawContext context, int x, int y) {
-		context.fill(x + 1, y + 1, x + 19, y + 19, 0xFF1F5489);
-		context.fill(x, y, x + 18, y + 18, 0xFFF4FBFF);
-		context.drawTexture(MARK, x + 1, y + 1, 16, 16, 0.0F, 0.0F, 256, 256, 256, 256);
 	}
 }

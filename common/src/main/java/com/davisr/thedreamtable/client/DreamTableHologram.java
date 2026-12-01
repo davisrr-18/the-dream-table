@@ -61,7 +61,6 @@ public final class DreamTableHologram {
 	 * What J leaves of the hologram, kept across tables: 0 everything, 1 the outline without the farm's blocks, 2 only the
 	 * aimed block's marker.
 	 */
-	private static int hiddenLevel;
 	private static Placement checked;
 	private static String problem = "";
 	private static int existing;
@@ -314,7 +313,8 @@ public final class DreamTableHologram {
 
 	/** J steps through the hologram: the whole hologram, then the outline only, then only the aimed block's marker, then back. */
 	public static void toggleGhosts() {
-		hiddenLevel = (hiddenLevel + 1) % 3;
+		ClientSettings.setHologramLevel(ClientSettings.hologramLevel() + 1);
+		int hiddenLevel = ClientSettings.hologramLevel();
 		PlayerEntity player = MinecraftClient.getInstance().player;
 		if (player != null) {
 			player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 1.2F - 0.15F * hiddenLevel);
@@ -448,11 +448,11 @@ public final class DreamTableHologram {
 		}
 		if (cursor != null && (placement == null || !cursor.equals(placement.anchor()))) {
 			// Once a spot is placed the aim is only a marker; its own outline would need checks the placed spot is using.
-			Box aimedFootprint = placement == null && !template.steps().isEmpty() && hiddenLevel < 2
+			Box aimedFootprint = placement == null && !template.steps().isEmpty() && ClientSettings.hologramLevel() < 2
 					? PlacementOutline.footprint(template, tablePos, cursor, aimFacing(), previewMirrored) : null;
 			PlacementOutline.Status aimStatus = placement == null ? hoverStatus() : PlacementOutline.Status.CHECKING;
 			GhostRenderer.drawOutline(matrices, aimedFootprint, cursor, aimStatus, camera, forward);
-			if (aimedFootprint != null && hiddenLevel == 0) {
+			if (aimedFootprint != null && ClientSettings.hologramLevel() == 0) {
 				// The farm itself follows the aim, so turning and mirroring can be judged before the click.
 				GhostRenderer.drawGhosts(matrices, template, table, cursor, aimFacing(), previewMirrored, 0, false, aimStatus == PlacementOutline.Status.REFUSED, Integer.MAX_VALUE, wave);
 			}
@@ -462,14 +462,14 @@ public final class DreamTableHologram {
 			int topLayer = topLayer(template, shownPlaced, idle);
 			if (idle && !template.steps().isEmpty()) {
 				PlacementOutline.Status status = checkedNow() ? PlacementOutline.status(true, placementProblem()) : PlacementOutline.Status.CHECKING;
-				if (hiddenLevel < 2) {
+				if (ClientSettings.hologramLevel() < 2) {
 					Box footprint = PlacementOutline.footprint(template, tablePos, placement.anchor(), placement.facing(), placement.mirrored());
-					GhostRenderer.drawOutline(matrices, footprint, hiddenLevel == 0 ? null : placement.anchor(), status, camera, forward);
+					GhostRenderer.drawOutline(matrices, footprint, ClientSettings.hologramLevel() == 0 ? null : placement.anchor(), status, camera, forward);
 				} else {
 					GhostRenderer.drawOutline(matrices, null, placement.anchor(), status, camera, forward);
 				}
 			}
-			if (hiddenLevel == 0) {
+			if (ClientSettings.hologramLevel() == 0) {
 				GhostRenderer.drawGhosts(matrices, template, table, placement.anchor(), placement.facing(), placement.mirrored(), shownPlaced, shownBlocked, refused, topLayer, wave);
 			}
 		}
