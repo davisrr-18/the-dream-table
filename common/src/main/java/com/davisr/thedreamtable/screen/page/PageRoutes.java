@@ -22,9 +22,10 @@ public final class PageRoutes {
 		};
 	}
 
-	public static int rootFor(PrimaryTab tab, boolean activeWork) {
+	/** The page a tab opens. Build always opens the first page, whose top card goes back to the table's project. */
+	public static int rootFor(PrimaryTab tab) {
 		return switch (tab) {
-			case BUILD -> activeWork ? PAGE_WORK : PAGE_SELECT;
+			case BUILD -> PAGE_SELECT;
 			case FARMS -> PAGE_LOADED;
 			case SCHEMATICS -> PAGE_SCHEMES;
 			case SETTINGS -> PAGE_OPTIONS;
