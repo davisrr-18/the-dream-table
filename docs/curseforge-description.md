@@ -20,7 +20,7 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 **Farms:** sugar cane, bamboo, cactus, crops, honey, animals, chickens, mobs, creepers, gold (Nether), iron and lava.
 
-**Utilities:** auto smelter and auto blast smelter.
+**Utilities:** auto furnace smelter and auto blast furnace smelter.
 
 **My Schematics:** build any structure from your `.nbt`, `.schem` and `.litematic` files.
 
