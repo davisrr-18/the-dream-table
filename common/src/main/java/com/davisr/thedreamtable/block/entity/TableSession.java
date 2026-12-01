@@ -1033,12 +1033,14 @@ public final class TableSession {
 
 	/**
 	 * Help pages are not saved as themselves. Farm Info saves as the work page: its id is the removed Alerts page, which
-	 * reads back as My Farms. How It Works on My Schematics saves as My Schematics.
+	 * reads back as My Farms. How It Works on My Schematics saves as My Schematics, and How It Works on a finished farm as
+	 * that farm's page.
 	 */
 	static int savedPage(int page) {
 		return switch (page) {
 			case DreamTableScreenHandler.PAGE_FARM_INFO -> DreamTableScreenHandler.PAGE_WORK;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> DreamTableScreenHandler.PAGE_SCHEMES;
+			case DreamTableScreenHandler.PAGE_MY_FARM_INFO -> DreamTableScreenHandler.PAGE_FARM;
 			default -> page;
 		};
 	}

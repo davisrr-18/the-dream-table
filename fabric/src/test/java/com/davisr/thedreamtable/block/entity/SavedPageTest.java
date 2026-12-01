@@ -9,7 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Farm Info shares id 21 with the removed Alerts page, so it is saved as My Farms' work page. How It Works on My
- * Schematics is saved as My Schematics. Every other page saves as it is.
+ * Schematics is saved as My Schematics, and How It Works on a finished farm as that farm's page. Every other page saves
+ * as it is.
  */
 class SavedPageTest {
 	@Test
@@ -23,9 +24,15 @@ class SavedPageTest {
 	}
 
 	@Test
+	void aFinishedFarmsHelpIsSavedAsTheFarmPage() {
+		assertEquals(DreamTableScreenHandler.PAGE_FARM, TableSession.savedPage(DreamTableScreenHandler.PAGE_MY_FARM_INFO));
+	}
+
+	@Test
 	void everyOtherPageIsSavedAsItIs() {
 		IntStream.rangeClosed(0, 40)
-				.filter(page -> page != DreamTableScreenHandler.PAGE_FARM_INFO && page != DreamTableScreenHandler.PAGE_SCHEMES_HELP)
+				.filter(page -> page != DreamTableScreenHandler.PAGE_FARM_INFO && page != DreamTableScreenHandler.PAGE_SCHEMES_HELP
+						&& page != DreamTableScreenHandler.PAGE_MY_FARM_INFO)
 				.forEach(page -> assertEquals(page, TableSession.savedPage(page), "page " + page));
 	}
 }
