@@ -67,7 +67,9 @@ public final class SelectionPage implements TablePage {
 
 	private static Text count(Category category) {
 		int farms = category.farms().size();
-		return farms == 1 ? Text.translatable("gui.the_dream_table.farm_count_one") : Text.translatable("gui.the_dream_table.farm_count", farms);
+		// Utilities holds machines that process the player's items, not farms.
+		String key = category == Category.UTILITIES ? "gui.the_dream_table.machine_count" : "gui.the_dream_table.farm_count";
+		return farms == 1 ? Text.translatable(key + "_one") : Text.translatable(key, farms);
 	}
 
 	@Override
