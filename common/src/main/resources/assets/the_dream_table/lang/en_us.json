@@ -331,6 +331,7 @@
 	"category.the_dream_table.mobs": "Mob Farms",
 	"category.the_dream_table.resources": "Resource Farms",
 	"category.the_dream_table.smelters": "Smelters",
+	"gui.the_dream_table.current_open": "Selected: click to open it",
 	"gui.the_dream_table.group_farms": "Farms",
 	"gui.the_dream_table.group_utilities": "Utilities",
 	"gui.the_dream_table.farm_count": "%s farms",
