@@ -272,7 +272,7 @@ public final class WorkPage implements TablePage {
 	}
 
 	private void addLines(List<OrderedText> lines, List<Integer> colors, Text text, int color) {
-		for (OrderedText line : ui.painter().text().wrapLines(text, ui.view().flowWidth())) {
+		for (OrderedText line : ui.painter().wrap(text, ui.view().flowWidth())) {
 			lines.add(line);
 			colors.add(color);
 		}

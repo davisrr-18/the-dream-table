@@ -89,7 +89,7 @@ public final class FeedbackSection {
 	}
 
 	private FeedbackLayout layout(int top) {
-		return FeedbackLayout.of(top, ui.painter().text().wrapLines(Text.translatable(EXPLAIN), ui.view().flowWidth()).size(),
+		return FeedbackLayout.of(top, ui.painter().wrap(Text.translatable(EXPLAIN), ui.view().flowWidth()).size(),
 				ClientSettings.feedbackEnabled());
 	}
 

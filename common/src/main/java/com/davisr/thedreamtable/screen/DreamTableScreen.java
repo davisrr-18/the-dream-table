@@ -2,6 +2,8 @@ package com.davisr.thedreamtable.screen;
 
 import com.davisr.thedreamtable.client.DreamTableHologram;
 import com.davisr.thedreamtable.client.DreamTableKeys;
+import com.davisr.thedreamtable.platform.Platform;
+import com.davisr.thedreamtable.registry.ModBlocks;
 import com.davisr.thedreamtable.screen.page.MaterialsPage;
 import com.davisr.thedreamtable.screen.page.CategoryPage;
 import com.davisr.thedreamtable.screen.page.FarmInfoPage;
@@ -71,6 +73,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private ControlId pendingFocusRestore;
 	/** The focus ring shows only after keyboard navigation, like vanilla, and hides on a mouse click. */
 	private boolean keyboardFocus;
+	private static final int MENU_ENTRY = 24;
 	private static final ControlId SEARCH_CONTROL = new ControlId("toolbar.search");
 	private Painter painter;
 	private ScreenGeometry geometry;
@@ -189,10 +192,10 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	@Override
 	protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
 		TablePage page = page();
-		painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(),
-				Text.translatable("gui.the_dream_table.title"), page.subtitle());
+		painter.panel(context, geometry, new ItemStack(ModBlocks.DREAM_TABLE.get()), Text.translatable("gui.the_dream_table.title"),
+				page.subtitle(), Text.literal(Platform.modInfo().version()));
 		drawTabs(context, mouseX, mouseY);
-		view.drawScrollbar(context, painter, mouseX, mouseY);
+		view.drawScrollbar(context, mouseX, mouseY);
 		search.draw(context, painter, searchX(), geometry.toolbar().y() + 4, searchWidth());
 		boolean drawable = view.clip(context);
 		ui.beginControls(this.handler.getPage(), page);
@@ -336,6 +339,12 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 					|| keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_DOWN) {
 				keyboardFocus = true;
 			}
+			// In the side menu Up and Down walk the entries, as Left and Right do.
+			if ((keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_DOWN) && geometry.mode() == LayoutMode.MENU
+					&& controls.focusedSpec().map(ControlSpec::group).orElse(null) == ControlGroup.PRIMARY_TABS) {
+				controls.moveHorizontal(keyCode == GLFW.GLFW_KEY_DOWN ? 1 : -1).ifPresent(this::focusControl);
+				return true;
+			}
 			if (keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_RIGHT) {
 				controls.moveHorizontal(keyCode == GLFW.GLFW_KEY_RIGHT ? 1 : -1).ifPresent(this::focusControl);
 				return true;
@@ -448,22 +457,25 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 
 	private void layoutTabs() {
 		List<ControlSpec> specs = new ArrayList<>();
-		// Compact tabs show only their icon, so they stay equal.
-		int[] needed = new int[PrimaryTab.values().length];
-		if (geometry.mode() == LayoutMode.WIDE) {
+		UiRect area = geometry.tabs();
+		if (geometry.mode() == LayoutMode.MENU) {
 			for (PrimaryTab tab : PrimaryTab.values()) {
-				needed[tab.ordinal()] = this.textRenderer.getWidth(tabLabel(tab)) + Painter.TAB_CHROME;
+				addTab(specs, tab, new UiRect(area.x() + 6, area.y() + 3 + tab.ordinal() * (MENU_ENTRY + 3), area.width() - 12, MENU_ENTRY));
 			}
-		}
-		int[] widths = ScreenGeometry.tabWidths(geometry.tabs().width(), needed);
-		int x = geometry.tabs().x();
-		for (PrimaryTab tab : PrimaryTab.values()) {
-			int tabWidth = widths[tab.ordinal()];
-			UiRect bounds = new UiRect(x, geometry.tabs().y(), tabWidth, geometry.tabs().height());
-			ControlSpec spec = tabSpec(tab, bounds);
-			tabControls.get(tab).update(spec, () -> openTab(tab));
-			specs.add(spec);
-			x += tabWidth;
+		} else {
+			// Compact tabs show only their icon, so they stay equal.
+			int[] needed = new int[PrimaryTab.values().length];
+			if (geometry.mode() == LayoutMode.WIDE) {
+				for (PrimaryTab tab : PrimaryTab.values()) {
+					needed[tab.ordinal()] = painter.width(tabLabel(tab)) + Painter.TAB_CHROME;
+				}
+			}
+			int[] widths = ScreenGeometry.tabWidths(area.width() - 8, needed);
+			int x = area.x() + 4;
+			for (PrimaryTab tab : PrimaryTab.values()) {
+				addTab(specs, tab, new UiRect(x + 1, area.y() + 1, widths[tab.ordinal()] - 2, area.height() - 4));
+				x += widths[tab.ordinal()];
+			}
 		}
 		if (search.visible()) {
 			UiRect bounds = new UiRect(searchX(), geometry.toolbar().y() + 4, searchWidth(), 18);
@@ -471,6 +483,12 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 					Text.translatable("gui.the_dream_table.search"), Text.empty(), true, false, Text.empty(), -1, 0));
 		}
 		chromeControls = List.copyOf(specs);
+	}
+
+	private void addTab(List<ControlSpec> specs, PrimaryTab tab, UiRect bounds) {
+		ControlSpec spec = tabSpec(tab, bounds);
+		tabControls.get(tab).update(spec, () -> openTab(tab));
+		specs.add(spec);
 	}
 
 	private int searchX() {
@@ -483,9 +501,11 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 
 	private ControlSpec tabSpec(PrimaryTab tab, UiRect bounds) {
 		boolean selected = geometry != null && PageRoutes.tabFor(this.handler.getPage()) == tab;
+		// The side menu is one column, so its entries are rows.
+		boolean menu = geometry != null && geometry.mode() == LayoutMode.MENU;
 		return new ControlSpec(new ControlId("tab." + tab.name().toLowerCase(Locale.ROOT)), ControlGroup.PRIMARY_TABS, bounds,
 				tabLabel(tab), Text.empty(),
-				true, selected, Text.empty(), 0, tab.ordinal());
+				true, selected, Text.empty(), menu ? tab.ordinal() : 0, menu ? 0 : tab.ordinal());
 	}
 
 	private void drawTabs(DrawContext context, int mouseX, int mouseY) {

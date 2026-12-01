@@ -4,12 +4,17 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.OrderedText;
+import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
+import com.davisr.thedreamtable.screen.ui.layout.LayoutMode;
+
+import java.util.List;
+import java.util.Locale;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
@@ -24,60 +29,94 @@ public final class Painter {
 		return text;
 	}
 
-	public void panel(DrawContext context, int x, int y, int height, Text title, Text subtitle) {
-		panel(context, x, y, PANEL_WIDTH, height, title, subtitle);
+	/** The menu's smooth fonts; both fall back to the game's font for glyphs they lack. */
+	private static final Identifier FONT = Identifier.of(TheDreamTableMod.MOD_ID, "inter");
+	private static final Identifier BOLD_FONT = Identifier.of(TheDreamTableMod.MOD_ID, "inter_bold");
+
+	public static Text styled(Text label) {
+		return Text.empty().setStyle(Style.EMPTY.withFont(FONT)).append(label);
 	}
 
-	public void panel(DrawContext context, int x, int y, int w, int height, Text title, Text subtitle) {
-		int header = ScreenGeometry.HEADER_HEIGHT;
-		context.fill(x + 3, y + 4, x + w + 3, y + height + 4, 0x30000000);
+	public static Text bold(Text label) {
+		return Text.empty().setStyle(Style.EMPTY.withFont(BOLD_FONT)).append(label);
+	}
 
-		fillTop(context, x - 1, y - 1, x + w + 1, y + header, 0xFF0A2A4E);
-		fillTop(context, x, y, x + w, y + header - 1, HEADER_COLOR);
-		context.fill(x + 2, y, x + w - 2, y + 1, 0xFF7FEBFD);
-		context.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFF3FA6E0);
-		context.fill(x, y + 2, x + 1, y + header - 4, 0xFF4FB8F0);
-		context.fill(x + 1, y + 2, x + 2, y + header - 4, 0xFF3A8ED0);
-		context.fill(x + w - 2, y + 2, x + w - 1, y + header - 4, 0xFF2160A0);
-		context.fill(x + w - 1, y + 2, x + w, y + header - 1, 0xFF1D4F85);
-		context.fill(x + 2, y + header - 5, x + w - 2, y + header - 4, 0xFF3C88C8);
-		context.fill(x, y + header - 4, x + w, y + header - 1, 0xFF1B4E86);
-		context.fill(x, y + header - 1, x + w, y + header, 0xFF0A2A4E);
+	public int width(Text label) {
+		return text.getWidth(styled(label));
+	}
 
-		context.fill(x, y + header, x + w, y + height, PANEL);
-		context.fill(x, y + header, x + 1, y + height, 0xFFFFFAF0);
-		context.fill(x + w - 2, y + header, x + w - 1, y + height, 0xFFE6DCC9);
-		context.fill(x + w - 1, y + header, x + w, y + height, 0xFFC8BBA3);
-		context.fill(x, y + height - 2, x + w, y + height - 1, 0xFFC9BDA8);
-		context.fill(x, y + height - 1, x + w, y + height, 0xFF948877);
-		context.drawBorder(x + 3, y + header + 3, w - 6, height - header - 7, 0xFFE3D8C6);
+	public List<OrderedText> wrap(Text label, int width) {
+		return text.wrapLines(styled(label), width);
+	}
 
-		mark(context, x + 12, y + 14);
-		int textLimit = w - 46;
-		fitted(context, title, x + 34, y + 10, textLimit, TITLE, false);
-		fitted(context, subtitle, x + 34, y + 24, textLimit, SUBTITLE, false);
+	public void draw(DrawContext context, Text label, int x, int y, int color) {
+		context.drawText(text, styled(label), x, y, color, false);
+	}
+
+	/** A group's name in the bold font. */
+	public void heading(DrawContext context, Text label, int x, int y, int width) {
+		line(context, bold(label), x, y, width, NAME, false);
+	}
+
+	/**
+	 * The window: its body, the table's picture and the mod's name. With the side menu the name takes two lines over it,
+	 * the page's subtitle stands over the content and the version sits at the foot of the menu.
+	 */
+	public void panel(DrawContext context, ScreenGeometry geometry, ItemStack logo, Text title, Text subtitle, Text version) {
+		UiRect panel = geometry.panel();
+		Rounded.shadow(context, panel.x(), panel.y(), panel.width(), panel.height(), 8);
+		Rounded.box(context, panel.x(), panel.y(), panel.width(), panel.height(), 8, PANEL, PANEL_EDGE);
+		boolean menu = geometry.mode() == LayoutMode.MENU;
+		context.getMatrices().push();
+		context.getMatrices().translate(panel.x() + 5, panel.y() + 7, 0);
+		context.getMatrices().scale(1.5F, 1.5F, 1.0F);
+		context.drawItem(logo, 0, 0);
+		context.getMatrices().pop();
+		int textX = panel.x() + 35;
+		if (menu) {
+			// The mod's name is not translated, so it always splits after "The".
+			String[] words = title.getString().split(" ", 2);
+			// "DREAM TABLE" is about 61 px in the bold font, so the name starts right after the picture.
+			textX = panel.x() + 30;
+			int room = ScreenGeometry.SIDEBAR_WIDTH - 30;
+			heading(context, Text.literal(words[0].toUpperCase(Locale.ROOT)), textX, panel.y() + 10, room);
+			if (words.length > 1) {
+				heading(context, Text.literal(words[1].toUpperCase(Locale.ROOT)), textX, panel.y() + 21, room);
+			}
+			int contentX = geometry.viewport().x() + ScreenGeometry.CONTENT_INSET;
+			fitted(context, subtitle, contentX, panel.y() + 15, panel.right() - 8 - contentX, HINT, false);
+			int top = geometry.tabs().y();
+			Rounded.box(context, panel.x() + 3, top, ScreenGeometry.SIDEBAR_WIDTH - 6, panel.bottom() - top - 16, 5, CARD_FILL, EDGE);
+			fitted(context, version, panel.x() + 8, panel.bottom() - 12, ScreenGeometry.SIDEBAR_WIDTH - 16, MUTED, false);
+		} else {
+			int room = panel.width() - 43;
+			heading(context, title, textX, panel.y() + 9, room);
+			fitted(context, subtitle, textX, panel.y() + 22, room, HINT, false);
+		}
 	}
 
 	/** The Settings tab's icon, since the game has no gear item; drawn where a tab gets no item. */
 	private static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
 
-	/** A wide tab's room around its label: the icon on the left and the border on the right. */
-	public static final int TAB_CHROME = 31;
+	/** A top tab's room around its label: the icon on the left and the border on the right. */
+	public static final int TAB_CHROME = 29;
 
+	/** One entry of the menu, at the side or on top: filled blue when chosen. A compact one shows only its icon. */
 	public void tab(DrawContext context, ItemStack icon, Text label, UiRect bounds, boolean hovered, boolean selected, boolean compact) {
-		int fill = selected ? CARD_FILL_SELECTED : hovered ? CARD_FILL_HOVER : CARD_FILL;
-		int edge = selected ? CYAN : BLUE;
-		ring(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), NAVY);
-		ring(context, bounds.x() + 1, bounds.y() + 1, bounds.width() - 2, bounds.height() - 2, edge);
-		context.fill(bounds.x() + 2, bounds.y() + 2, bounds.right() - 2, bounds.bottom() - 2, fill);
-		int iconX = compact ? bounds.x() + (bounds.width() - 16) / 2 : bounds.x() + 7;
+		int fill = selected ? BLUE : hovered ? CARD_FILL_SELECTED : CARD_FILL;
+		Rounded.box(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), 5, fill, selected ? BLUE : EDGE);
+		int iconX = compact ? bounds.x() + (bounds.width() - 14) / 2 : bounds.x() + 4;
+		context.getMatrices().push();
+		context.getMatrices().translate(iconX, bounds.y() + (bounds.height() - 14) / 2.0F, 0);
+		context.getMatrices().scale(0.875F, 0.875F, 1.0F);
 		if (icon.isEmpty()) {
-			context.drawTexture(GEAR, iconX, bounds.y() + 7, 0.0F, 0.0F, 16, 16, 16, 16);
+			context.drawTexture(GEAR, 0, 0, 0.0F, 0.0F, 16, 16, 16, 16);
 		} else {
-			context.drawItem(icon, iconX, bounds.y() + 7);
+			context.drawItem(icon, 0, 0);
 		}
+		context.getMatrices().pop();
 		if (!compact) {
-			fitted(context, label, bounds.x() + 27, bounds.y() + 11, bounds.width() - TAB_CHROME, NAME, false);
+			fitted(context, label, bounds.x() + 20, bounds.y() + (bounds.height() - 8) / 2, bounds.width() - 22, selected ? TITLE : NAME, false);
 		}
 	}
 
@@ -89,16 +128,13 @@ public final class Painter {
 		boolean hover = enabled && hovered;
 		if (!enabled) {
 			disabledFrame(context, x, y, w, CARD_HEIGHT);
-		} else if (selected) {
-			ring(context, x, y, w, CARD_HEIGHT, 0xFF1772B9);
-			ring(context, x + 1, y + 1, w - 2, CARD_HEIGHT - 2, CYAN);
-			ring(context, x + 2, y + 2, w - 4, CARD_HEIGHT - 4, 0xFF2A9AE0);
-			context.fill(x + 3, y + 3, x + w - 3, y + CARD_HEIGHT - 3, 0xFFFFFFFF);
-			context.fill(x + 4, y + 4, x + w - 4, y + CARD_HEIGHT - 4, CARD_FILL_SELECTED);
 		} else {
-			frame(context, x, y, w, CARD_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
+			surface(context, x, y, w, CARD_HEIGHT, selected ? CARD_FILL_SELECTED : hover ? CARD_FILL_HOVER : CARD_FILL, selected || hover ? BLUE : EDGE);
+			if (selected) {
+				Rounded.outline(context, x + 1, y + 1, w - 2, CARD_HEIGHT - 2, 4, 1, BLUE);
+			}
 		}
-		iconBox(context, x + 7, y + 6);
+		Rounded.fill(context, x + 7, y + 6, 20, 20, 3, ICON_FILL);
 		context.drawItem(icon, x + 9, y + 8);
 		fitted(context, label, x + 34, y + 12, w - (CARD_WIDTH - CARD_TEXT_WIDTH), enabled ? NAME : MUTED, false);
 	}
@@ -126,10 +162,11 @@ public final class Painter {
 			disabledFrame(context, x, y, w, BUTTON_HEIGHT);
 			color = MUTED;
 		} else if (primary) {
-			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? 0xFF5BB8F0 : 0xFF3FA6E0, NAVY, hover ? 0xFF3B82BE : ACCENT, 0xFF1F5E98, 0xFF63A8E0);
+			int fill = hover ? BLUE_HOVER : BLUE;
+			surface(context, x, y, w, BUTTON_HEIGHT, fill, fill);
 			color = TITLE;
 		} else {
-			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
+			surface(context, x, y, w, BUTTON_HEIGHT, hover ? CARD_FILL_HOVER : CARD_FILL, hover ? BLUE : EDGE);
 			color = NAME;
 		}
 		fitted(context, label, x + 8, y + 10, w - 16, color, true);
@@ -156,62 +193,49 @@ public final class Painter {
 		if (!enabled) {
 			disabledFrame(context, x, y, w, BUTTON_HEIGHT);
 		} else {
-			frame(context, x, y, w, BUTTON_HEIGHT, 0xFF5B1714, hovered ? 0xFFD65A52 : ERROR,
-					0xFF5B1714, hovered ? 0xFFC64A43 : 0xFFA8322D, 0xFF76221E, 0xFFE97B74);
+			int fill = hovered ? 0xFFC8473F : ERROR;
+			surface(context, x, y, w, BUTTON_HEIGHT, fill, fill);
 		}
 		fitted(context, label, x + 8, y + 10, w - 16, color, true);
 	}
 
 	/** A small button, {@code height} pixels tall, for filters and sorting. */
 	public void chip(DrawContext context, Text label, int x, int y, int width, int height, boolean hovered) {
-		frame(context, x, y, width, height, NAVY, hovered ? BLUE_HOVER : BLUE, NAVY, hovered ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
-		fitted(context, label, x + 6, y + (height - 8) / 2, width - 12, NAME, true);
+		surface(context, x, y, width, height, hovered ? CARD_FILL_HOVER : CARD_FILL, hovered ? BLUE : EDGE);
+		fitted(context, label, x + 4, y + (height - 8) / 2, width - 8, NAME, true);
 	}
 
 	/**
 	 * The keyboard focus ring, drawn inside the control's own bounds over its frame: navy, white, then theme cyan, so it
-	 * reads on both the cream panel and a selected (cyan) card.
+	 * reads on both the cream panel and a selected (blue) card or menu entry.
 	 */
 	public void focusRing(DrawContext context, int x, int y, int w, int h) {
-		ring(context, x, y, w, h, NAVY);
-		ring(context, x + 1, y + 1, w - 2, h - 2, TITLE);
-		ring(context, x + 2, y + 2, w - 4, h - 4, CYAN);
+		Rounded.outline(context, x, y, w, h, 5, 1, NAVY);
+		Rounded.outline(context, x + 1, y + 1, w - 2, h - 2, 4, 1, TITLE);
+		Rounded.outline(context, x + 2, y + 2, w - 4, h - 4, 3, 1, CYAN);
 	}
 
 	public void field(DrawContext context, int x, int y, int width, int height, boolean focused) {
-		ring(context, x, y, width, height, NAVY);
-		ring(context, x + 1, y + 1, width - 2, height - 2, focused ? CYAN : BLUE);
-		context.fill(x + 2, y + 2, x + width - 2, y + height - 2, CARD_FILL);
+		Rounded.box(context, x, y, width, height, 4, CARD_FILL_HOVER, focused ? BLUE : EDGE);
 	}
 
 	public void progress(DrawContext context, int x, int y, int width, int done, int total) {
-		context.fill(x, y, x + width, y + 6, 0xFF163E66);
-		if (total > 0) {
-			int filled = Math.max(0, width * done / total);
-			context.fill(x, y, x + filled, y + 6, 0xFF3E86C4);
+		Rounded.fill(context, x, y, width, 6, 3, TRACK);
+		if (total > 0 && done > 0) {
+			Rounded.fill(context, x, y, Math.min(width, Math.max(6, width * done / total)), 6, 3, BLUE);
 		}
 	}
 
 	/** A horizontal slider: the filled part of the track up to {@code fraction}, and a knob there. 12 px tall. */
 	public void slider(DrawContext context, int x, int y, int width, float fraction, boolean active) {
 		int knob = x + Math.round((width - 6) * Math.max(0.0F, Math.min(1.0F, fraction)));
-		context.fill(x, y + 4, x + width, y + 8, 0xFF163E66);
-		context.fill(x, y + 4, knob + 3, y + 8, active ? CYAN : 0xFF3E86C4);
-		context.fill(knob - 1, y - 1, knob + 7, y + 13, NAVY);
-		context.fill(knob, y, knob + 6, y + 12, active ? 0xFFFFFFFF : CARD_FILL);
-		context.fill(knob + 1, y + 1, knob + 5, y + 11, active ? CARD_FILL_SELECTED : 0xFFFFFFFF);
+		Rounded.fill(context, x, y + 4, width, 4, 2, TRACK);
+		Rounded.fill(context, x, y + 4, knob + 3 - x, 4, 2, active ? BLUE_HOVER : BLUE);
+		Rounded.box(context, knob - 1, y, 8, 12, 4, TITLE, active ? CYAN : BLUE);
 	}
 
 	public void slotFrame(DrawContext context, int x, int y) {
-		context.fill(x - 2, y - 2, x + 18, y + 18, BLUE);
-		context.fill(x - 1, y - 1, x + 17, y + 17, 0xFFF3EEE4);
-	}
-
-	public void ring(DrawContext context, int x, int y, int w, int h, int color) {
-		context.fill(x + 1, y, x + w - 1, y + 1, color);
-		context.fill(x + 1, y + h - 1, x + w - 1, y + h, color);
-		context.fill(x, y + 1, x + 1, y + h - 1, color);
-		context.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+		Rounded.box(context, x - 2, y - 2, 20, 20, 3, ICON_FILL, BLUE);
 	}
 
 	/**
@@ -219,7 +243,11 @@ public final class Painter {
 	 * back and forth inside the box like vanilla button labels, so long text in any language stays readable.
 	 */
 	public void fitted(DrawContext context, Text label, int x, int y, int width, int color, boolean centered) {
-		OrderedText line = label.asOrderedText();
+		line(context, styled(label), x, y, width, color, centered);
+	}
+
+	private void line(DrawContext context, Text styled, int x, int y, int width, int color, boolean centered) {
+		OrderedText line = styled.asOrderedText();
 		int textWidth = text.getWidth(line);
 		if (textWidth <= width) {
 			context.drawText(text, line, centered ? x + (width - textWidth) / 2 : x, y, color, false);
@@ -231,7 +259,7 @@ public final class Painter {
 	}
 
 	public boolean fits(Text label, int width) {
-		return text.getWidth(label) <= width;
+		return width(label) <= width;
 	}
 
 	public String trim(Text label, int width) {
@@ -243,38 +271,13 @@ public final class Painter {
 		return text.trimToWidth(raw, Math.max(0, width - text.getWidth(ellipsis))) + ellipsis;
 	}
 
+	/** A card or button body: a soft shadow under a rounded, outlined box. */
+	private void surface(DrawContext context, int x, int y, int w, int h, int fill, int edge) {
+		Rounded.fill(context, x, y + 1, w, h, 4, SHADOW);
+		Rounded.box(context, x, y, w, h, 4, fill, edge);
+	}
+
 	private void disabledFrame(DrawContext context, int x, int y, int w, int h) {
-		frame(context, x, y, w, h, 0xFF7C8794, 0xFFA9B3BE, 0xFF7C8794, 0xFFE4DDCF, 0xFFD3CBBB, 0xFFEFE9DD);
-	}
-
-	private void frame(DrawContext context, int x, int y, int w, int h, int outer, int middle, int inner, int fill, int shade, int highlight) {
-		ring(context, x, y, w, h, outer);
-		ring(context, x + 1, y + 1, w - 2, h - 2, middle);
-		ring(context, x + 2, y + 2, w - 4, h - 4, inner);
-		context.fill(x + 3, y + 3, x + w - 3, y + h - 3, fill);
-		context.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, shade);
-		context.fill(x + w - 4, y + 3, x + w - 3, y + h - 3, shade);
-		context.fill(x + 3, y + 3, x + w - 4, y + 4, highlight);
-	}
-
-	private void iconBox(DrawContext context, int x, int y) {
-		context.fill(x, y, x + 20, y + 20, 0xFF6F95BA);
-		context.fill(x + 1, y + 1, x + 19, y + 19, 0xFFF3EEE4);
-	}
-
-	private void fillTop(DrawContext context, int x1, int y1, int x2, int y2, int color) {
-		context.fill(x1 + 2, y1, x2 - 2, y1 + 1, color);
-		context.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, color);
-		context.fill(x1, y1 + 2, x2, y2, color);
-	}
-
-	private void mark(DrawContext context, int x, int y) {
-		context.fill(x + 1, y + 1, x + 19, y + 19, 0xFF1F5489);
-		context.fill(x, y, x + 18, y + 18, 0xFFF4FBFF);
-		context.fill(x + 2, y + 2, x + 16, y + 16, 0xFF245C98);
-		context.fill(x + 6, y + 2, x + 7, y + 16, 0xFF4E92D4);
-		context.fill(x + 11, y + 2, x + 12, y + 16, 0xFF4E92D4);
-		context.fill(x + 2, y + 6, x + 16, y + 7, 0xFF4E92D4);
-		context.fill(x + 2, y + 11, x + 16, y + 12, 0xFF4E92D4);
+		Rounded.box(context, x, y, w, h, 4, DISABLED_FILL, EDGE);
 	}
 }

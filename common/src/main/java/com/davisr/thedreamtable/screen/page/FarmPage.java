@@ -259,7 +259,7 @@ public final class FarmPage implements TablePage {
 
 	/** Lines the text takes when wrapped to the page, at least one so an empty spot keeps its room. */
 	private int lines(Text text) {
-		return text == null ? 1 : Math.max(1, ui.painter().text().wrapLines(text, ui.view().flowWidth()).size());
+		return text == null ? 1 : Math.max(1, ui.painter().wrap(text, ui.view().flowWidth()).size());
 	}
 
 	/**
@@ -324,7 +324,7 @@ public final class FarmPage implements TablePage {
 
 	/** Draws the text wrapped from y, stopping before bottom, and returns where the next line goes. */
 	private int drawWrapped(DrawContext context, Text text, int y, int bottom, int color) {
-		for (OrderedText line : ui.painter().text().wrapLines(text, ui.view().flowWidth())) {
+		for (OrderedText line : ui.painter().wrap(text, ui.view().flowWidth())) {
 			if (y + LINE_HEIGHT > bottom) {
 				break;
 			}
@@ -351,7 +351,7 @@ public final class FarmPage implements TablePage {
 			int itemY = y + itemRow(index) * ITEM_ROW_HEIGHT;
 			ItemStack stack = new ItemStack(Registries.ITEM.get(id));
 			context.drawItem(stack, itemX, itemY);
-			context.drawText(ui.painter().text(), shortCount(counts.get(index)), itemX, itemY + 17, HINT, false);
+			ui.painter().draw(context, Text.literal(shortCount(counts.get(index))), itemX, itemY + 17, HINT);
 			ui.hoverItem(stack, Text.translatable(countKey, String.format(Locale.ROOT, "%,d", counts.get(index))).formatted(Formatting.GRAY), itemX, itemY, mouseX, mouseY);
 		}
 	}

@@ -8,72 +8,69 @@ import org.junit.jupiter.api.Test;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_GAP;
 import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_HEIGHT;
-import static com.davisr.thedreamtable.screen.ui.Theme.CARD_GAP;
 import static com.davisr.thedreamtable.screen.ui.Theme.CARD_HEIGHT;
+import static com.davisr.thedreamtable.screen.ui.Theme.CARD_WIDTH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The first menu page: the current queue with its buttons, then the category cards in their groups. */
+/** The home page: project and quick actions, then the categories and the queue, side by side or in one column. */
 class SelectionPageLayoutTest {
 	@BeforeAll
 	static void bootstrap() {
 		GameSetup.bootstrap();
 	}
 
-	private static Viewport view(int width) {
+	private static Viewport view(int width, int height) {
 		Viewport view = new Viewport();
-		view.layout(ScreenGeometry.calculate(width, 240, 0, false), 0, 300);
+		view.layout(ScreenGeometry.calculate(width, height, 0, false), 0, 600);
 		return view;
 	}
 
 	@Test
-	void theQueueListsItsFarmsThenItsStandardButtonsThenTheCategories() {
-		for (int width : new int[] {416, 420}) {
-			Viewport view = view(width);
-			PageContext ui = new PageContext(null, view, null, null);
-			int x = view.collectionX();
-			assertEquals(view.cardY(0) + SelectionPage.HEADING, SelectionPage.queueCardY(view, 0));
-			assertEquals(SelectionPage.queueCardY(view, 0) + CARD_HEIGHT + CARD_GAP, SelectionPage.queueCardY(view, 1), "one farm under the other");
-			int start = SelectionPage.startY(view, 3);
-			int clear = SelectionPage.clearY(view, 3);
-			assertTrue(start >= SelectionPage.queueCardY(view, 2) + CARD_HEIGHT, "the buttons come after the last farm");
-
-			// The hit area is the standard button's: the whole collection width, as the Back button has. A one-farm queue keeps
-			// both buttons inside this small view, since a click outside what is shown hits nothing.
-			start = SelectionPage.startY(view, 1);
-			clear = SelectionPage.clearY(view, 1);
-			assertTrue(ui.buttonHit(x + 1, start + 1, x, start));
-			assertTrue(ui.buttonHit(x + view.flowWidth() - 1, clear + 1, x, clear));
-			assertFalse(ui.buttonHit(x + view.flowWidth(), start + 1, x, start), "not wider than the collection");
-			assertFalse(ui.buttonHit(x + 1, start + BUTTON_HEIGHT + 1, x, start), "the gap between the rows hits neither");
-			assertEquals(start + BUTTON_HEIGHT + BUTTON_GAP, clear);
-			assertTrue(view.cardY(0) + SelectionPage.queueRoom(1) >= clear + BUTTON_HEIGHT, "the categories start under the second button");
-			assertEquals(0, SelectionPage.queueRoom(0), "no queue, no room");
-			assertEquals(SelectionPage.queueRoom(3), SelectionPage.cardY(view, 0, 3) - SelectionPage.cardY(view, 0, 0));
+	void onTwoColumnsTheQueueAndTheActionsStandBesideTheProjectAndCategories() {
+		for (int width : new int[] {420, 480}) {
+			Viewport view = view(width, 270);
+			assertTrue(SelectionPage.actionsX(view) >= view.collectionX() + CARD_WIDTH);
+			assertEquals(SelectionPage.top(view), SelectionPage.actionsY(view));
+			assertEquals(SelectionPage.queueY(view, true) + SelectionPage.HEADING, SelectionPage.categoryY(view, 0, true, 3));
+			assertTrue(SelectionPage.queueY(view, true) >= SelectionPage.actionY(view, 2) + SelectionPage.ACTION_HEIGHT);
+			for (int row = 0; row < 4; row++) {
+				assertEquals(SelectionPage.categoryY(view, row, true, 4), SelectionPage.queueCardY(view, row, true), "rows line up");
+			}
 		}
 	}
 
-	/** The current project's card takes the top of the page and pushes the rest down; without a project nothing moves. */
 	@Test
-	void theCurrentProjectsCardTakesTheTop() {
-		assertEquals(0, SelectionPage.currentRoom(false));
-		assertEquals(SelectionPage.HEADING + CARD_HEIGHT + CARD_GAP, SelectionPage.currentRoom(true), "its heading and its card");
+	void onOneColumnNothingOverlaps() {
+		Viewport view = view(416, 270);
+		assertTrue(SelectionPage.actionsY(view) >= SelectionPage.top(view) + SelectionPage.PROJECT_HEIGHT);
+		assertTrue(SelectionPage.queueY(view, true) >= SelectionPage.actionY(view, 2) + SelectionPage.ACTION_HEIGHT);
+		int clear = SelectionPage.clearY(view, 3, true);
+		assertEquals(SelectionPage.startY(view, 3, true) + BUTTON_HEIGHT + BUTTON_GAP, clear);
+		assertTrue(SelectionPage.categoryY(view, 0, true, 3) >= clear + BUTTON_HEIGHT, "the categories start under the queue");
+		assertEquals(0, SelectionPage.queueRoom(0), "no queue, no room");
+		assertEquals(0, SelectionPage.projectRoom(false, 1));
 	}
 
-	/** Farms (plants, mobs, resources) and Utilities (smelters) are two groups, each under its own heading. */
 	@Test
-	void theCardsSitInTwoGroupsUnderTheirHeadings() {
-		for (int width : new int[] {416, 420}) {
-			Viewport view = view(width);
-			int farms = SelectionPage.FARM_CARDS;
-			assertEquals(view.gridCardY(0) + SelectionPage.HEADING, SelectionPage.cardY(view, 0, 0));
-			int lastFarm = SelectionPage.cardY(view, farms - 1, 0);
-			assertTrue(SelectionPage.cardY(view, farms, 0) >= lastFarm + CARD_HEIGHT + SelectionPage.HEADING, "room for the Utilities heading");
-			assertEquals(view.gridCardX(0), SelectionPage.cardX(view, farms), "the second group starts on the first column");
-			assertTrue(SelectionPage.contentHeight(view, farms + 1, 0) >= SelectionPage.cardY(view, farms, 0) + CARD_HEIGHT - view.contentTop());
-			assertEquals(SelectionPage.queueRoom(2), SelectionPage.cardY(view, farms, 2) - SelectionPage.cardY(view, farms, 0));
-			assertEquals(SelectionPage.queueRoom(2), SelectionPage.contentHeight(view, farms + 1, 2) - SelectionPage.contentHeight(view, farms + 1, 0));
+	void aProjectFitsTheSideMenuLayoutWithoutScrolling() {
+		Viewport view = view(480, 270);
+		assertTrue(SelectionPage.contentHeight(view, true, 0) <= view.contentBottom() - view.contentTop());
+		int last = SelectionPage.categoryY(view, 3, true, 0) + CARD_HEIGHT;
+		assertTrue(last <= view.contentBottom());
+	}
+
+	@Test
+	void theQueuesButtonsAreOneCardWide() {
+		for (int width : new int[] {416, 480}) {
+			Viewport view = view(width, 270);
+			PageContext ui = new PageContext(null, view, null, null);
+			int x = SelectionPage.queueX(view);
+			int y = SelectionPage.startY(view, 1, false);
+			assertTrue(ui.buttonHit(x + 1, y + 1, x, y));
+			assertTrue(ui.buttonHit(x + CARD_WIDTH - 1, y + 1, x, y));
+			assertFalse(ui.buttonHit(x + CARD_WIDTH, y + 1, x, y));
 		}
 	}
 }

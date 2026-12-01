@@ -83,7 +83,7 @@ class ViewportTest {
 	void keepsFlowAndCollectionAnchorsInsideEverySupportedResolution() {
 		for (int[] resolution : java.util.List.of(
 				new int[] {320, 240}, new int[] {384, 240}, new int[] {416, 240},
-				new int[] {420, 240}, new int[] {640, 360}, new int[] {854, 480})) {
+				new int[] {420, 240}, new int[] {480, 270}, new int[] {640, 360}, new int[] {854, 480})) {
 			Viewport viewport = new Viewport();
 			viewport.layout(ScreenGeometry.calculate(resolution[0], resolution[1], 0, false), 0, 300);
 
@@ -121,7 +121,7 @@ class ViewportTest {
 					plainTop = top;
 				}
 				assertEquals(plainTop, top);
-				assertEquals(geometry.tabs().bottom() + Theme.PAD, top);
+				assertEquals(geometry.toolbar().y() + Theme.PAD, top);
 				assertEquals(geometry.viewport().bottom() - Viewport.BOTTOM_INSET - 10, top + (int) trackHeight.invoke(viewport));
 			}
 		}
@@ -147,7 +147,7 @@ class ViewportTest {
 		trackX.setAccessible(true);
 		for (int[] resolution : java.util.List.of(
 				new int[] {320, 240}, new int[] {384, 240}, new int[] {416, 240},
-				new int[] {420, 240}, new int[] {640, 360}, new int[] {854, 480})) {
+				new int[] {420, 240}, new int[] {480, 270}, new int[] {640, 360}, new int[] {854, 480})) {
 			ScreenGeometry geometry = ScreenGeometry.calculate(resolution[0], resolution[1], 0, false);
 			Viewport viewport = new Viewport();
 			viewport.layout(geometry, 0, 500);
@@ -168,7 +168,7 @@ class ViewportTest {
 	void acceptsGridCardClicksOnlyInsideTheVisibleViewportAtEverySupportedResolution() {
 		for (int[] resolution : java.util.List.of(
 				new int[] {320, 240}, new int[] {384, 240}, new int[] {416, 240},
-				new int[] {420, 240}, new int[] {640, 360}, new int[] {854, 480})) {
+				new int[] {420, 240}, new int[] {480, 270}, new int[] {640, 360}, new int[] {854, 480})) {
 			Viewport viewport = new Viewport();
 			viewport.layout(ScreenGeometry.calculate(resolution[0], resolution[1], 0, false), 0, 500);
 			for (int index = 0; index < 2; index++) {

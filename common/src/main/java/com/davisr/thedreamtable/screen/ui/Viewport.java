@@ -286,7 +286,7 @@ public final class Viewport {
 		}
 	}
 
-	public void drawScrollbar(DrawContext context, Painter painter, int mouseX, int mouseY) {
+	public void drawScrollbar(DrawContext context, int mouseX, int mouseY) {
 		if (maxScroll() <= 0) {
 			return;
 		}
@@ -296,24 +296,8 @@ public final class Viewport {
 		int thumb = thumbHeight();
 		int thumbTop = thumbY();
 		boolean hovered = dragging || inside(mouseX, mouseY, x - 2, thumbTop, 12, thumb);
-		context.fill(x, y, x + TRACK_WIDTH, y + height, TRACK_EDGE);
-		context.fill(x + 1, y + 1, x + TRACK_WIDTH - 1, y + height - 1, TRACK_FILL);
-		context.fill(x + 1, y + 1, x + 2, y + height - 1, 0xFF0F4478);
-
-		int left = x - 1;
-		int right = x + TRACK_WIDTH + 1;
-		painter.ring(context, left, thumbTop, right - left, thumb, THUMB_EDGE);
-		context.fill(left + 1, thumbTop + 1, right - 1, thumbTop + thumb - 1, hovered ? 0xFF4A92DC : THUMB_FILL);
-		context.fill(left + 1, thumbTop + 1, right - 1, thumbTop + 2, THUMB_LIGHT);
-		context.fill(left + 1, thumbTop + 1, left + 2, thumbTop + thumb - 1, THUMB_LIGHT);
-		context.fill(right - 2, thumbTop + 2, right - 1, thumbTop + thumb - 1, THUMB_DARK);
-		context.fill(left + 2, thumbTop + thumb - 2, right - 1, thumbTop + thumb - 1, THUMB_DARK);
-		if (thumb >= 14) {
-			int grip = thumbTop + thumb / 2;
-			for (int line = -1; line <= 1; line++) {
-				context.fill(x + 2, grip + line * 3, x + TRACK_WIDTH - 2, grip + line * 3 + 1, THUMB_EDGE);
-			}
-		}
+		Rounded.fill(context, x + 2, y, TRACK_WIDTH - 4, height, 2, TRACK);
+		Rounded.fill(context, x + 1, thumbTop, TRACK_WIDTH - 2, thumb, 3, hovered ? BLUE_HOVER : BLUE);
 	}
 
 	public static int listHeight(int count) {

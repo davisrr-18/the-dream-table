@@ -24,31 +24,32 @@ class ScreenGeometryTest {
 		assertEquals(LayoutMode.COMPACT, LayoutMode.forWidth(320));
 		assertEquals(LayoutMode.COMPACT, LayoutMode.forWidth(416));
 		assertEquals(LayoutMode.WIDE, LayoutMode.forWidth(420));
-		assertEquals(LayoutMode.WIDE, LayoutMode.forWidth(640));
-		assertEquals(LayoutMode.WIDE, LayoutMode.forWidth(854));
+		assertEquals(LayoutMode.WIDE, LayoutMode.forWidth(479));
+		assertEquals(LayoutMode.MENU, LayoutMode.forWidth(480));
+		assertEquals(LayoutMode.MENU, LayoutMode.forWidth(854));
 	}
 
 	@Test
 	void centersTheChosenPanelAndCapsItsHeight() {
 		assertEquals(new UiRect(62, 4, 196, 232), ScreenGeometry.calculate(320, 240, 0, false).panel());
 		assertEquals(new UiRect(18, 4, 384, 232), ScreenGeometry.calculate(420, 240, 0, false).panel());
-		assertEquals(new UiRect(128, 52, 384, 256), ScreenGeometry.calculate(640, 360, 0, false).panel());
-		assertEquals(new UiRect(235, 112, 384, 256), ScreenGeometry.calculate(854, 480, 0, false).panel());
+		assertEquals(new UiRect(82, 49, 476, 262), ScreenGeometry.calculate(640, 360, 0, false).panel());
+		assertEquals(new UiRect(189, 109, 476, 262), ScreenGeometry.calculate(854, 480, 0, false).panel());
 	}
 
 	@Test
 	void keepsAFixedPanelSizeOnScreensWhereItFits() {
-		for (int[] screen : new int[][] {{420, 264}, {480, 270}, {640, 360}, {854, 480}, {1920, 1080}}) {
+		for (int[] screen : new int[][] {{480, 270}, {640, 360}, {854, 480}, {1920, 1080}}) {
 			UiRect panel = ScreenGeometry.calculate(screen[0], screen[1], 0, false).panel();
-			assertEquals(LayoutMode.WIDE.panelWidth(), panel.width());
+			assertEquals(LayoutMode.MENU.panelWidth(), panel.width());
 			assertEquals(ScreenGeometry.PANEL_HEIGHT, panel.height());
 		}
-		assertEquals(ScreenGeometry.PANEL_HEIGHT - 6, ScreenGeometry.calculate(455, 258, 0, false).panel().height());
+		assertEquals(ScreenGeometry.PANEL_HEIGHT - 6, ScreenGeometry.calculate(455, 264, 0, false).panel().height());
 	}
 
 	@Test
 	void keepsFixedChromeOutsideTheScrollingViewport() {
-		ScreenGeometry geometry = ScreenGeometry.calculate(640, 360, 24, false);
+		ScreenGeometry geometry = ScreenGeometry.calculate(420, 360, 24, false);
 
 		assertEquals(geometry.panel().x(), geometry.header().x());
 		assertEquals(geometry.header().bottom(), geometry.tabs().y());
@@ -58,6 +59,23 @@ class ScreenGeometryTest {
 		assertEquals(geometry.panel().bottom(), geometry.viewport().bottom());
 		assertEquals(geometry.viewport().x() + ScreenGeometry.CONTENT_INSET, geometry.contentOrigin().x());
 		assertEquals(geometry.viewport().y(), geometry.contentOrigin().y());
+	}
+
+	@Test
+	void theSideMenuStandsLeftOfTheWideContent() {
+		ScreenGeometry geometry = ScreenGeometry.calculate(480, 270, 26, true);
+
+		assertEquals(geometry.panel().x(), geometry.tabs().x());
+		assertEquals(ScreenGeometry.SIDEBAR_WIDTH, geometry.tabs().width());
+		assertEquals(geometry.header().bottom(), geometry.tabs().y());
+		assertEquals(geometry.tabs().right(), geometry.viewport().x());
+		assertEquals(geometry.header().bottom(), geometry.toolbar().y());
+		assertEquals(384, geometry.viewport().width());
+		assertEquals(geometry.viewport().x(), geometry.slotOrigin().x());
+		assertEquals(384, geometry.slotRegion().width());
+		assertEquals(geometry.viewport().x() + ScreenGeometry.CONTENT_INSET, geometry.columns().getFirst().x());
+		assertTrue(geometry.columns().getLast().right() <= geometry.panel().right());
+		assertTrue(geometry.panel().x() >= 0);
 	}
 
 	@Test
@@ -75,7 +93,7 @@ class ScreenGeometryTest {
 	@Test
 	void reservesA196PixelSlotRegionOnSlotPages() {
 		ScreenGeometry compact = ScreenGeometry.calculate(320, 240, 0, true);
-		ScreenGeometry wide = ScreenGeometry.calculate(640, 360, 0, true);
+		ScreenGeometry wide = ScreenGeometry.calculate(420, 360, 0, true);
 
 		assertEquals(196, compact.slotRegion().width());
 		assertEquals(compact.panel().x(), compact.slotRegion().x());

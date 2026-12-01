@@ -38,7 +38,7 @@ public final class SchemesHelpPage implements TablePage {
 		for (FarmInfoText.Row row : layout().rows()) {
 			int y = textY + row.top();
 			if (row.bullet()) {
-				context.drawText(ui.painter().text(), BULLET, flowX(), y, HINT, false);
+				ui.painter().draw(context, Text.literal(BULLET), flowX(), y, HINT);
 			}
 			context.drawText(ui.painter().text(), row.text(), flowX() + row.indent(), y, row.color(), false);
 		}
@@ -68,7 +68,7 @@ public final class SchemesHelpPage implements TablePage {
 	private FarmInfoText.Layout layout() {
 		int width = ui.view().flowWidth();
 		if (width != laidOutWidth) {
-			layout = FarmInfoText.layout(sections(), width, (text, wrapWidth) -> ui.painter().text().wrapLines(text, wrapWidth));
+			layout = FarmInfoText.layout(sections(), width, (text, wrapWidth) -> ui.painter().wrap(text, wrapWidth));
 			laidOutWidth = width;
 		}
 		return layout;

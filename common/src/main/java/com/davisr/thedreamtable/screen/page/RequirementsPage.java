@@ -8,7 +8,6 @@ import com.davisr.thedreamtable.farm.MaterialSpec;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.RequirementsLayout;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -32,7 +31,6 @@ public final class RequirementsPage implements TablePage {
 	@Override
 	public void draw(DrawContext context, int mouseX, int mouseY) {
 		DreamTableScreenHandler handler = ui.handler();
-		TextRenderer text = ui.painter().text();
 		int columns = columns();
 		int count = ui.materialCount();
 		boolean creative = ui.actions().creative();
@@ -66,12 +64,12 @@ public final class RequirementsPage implements TablePage {
 			if (table != null) {
 				boolean nearby = WaterRow.nearby(table, template);
 				// Red only while water is missing for real: no source nearby and the buckets are not all delivered.
-				context.drawText(text, Text.translatable(WaterRow.key(nearby)), left + RequirementsLayout.columnX(0),
-						top + RequirementsLayout.waterY(count, columns), nearby ? ACCENT : creative || waterBucketsDelivered(template, handler) ? HINT : ERROR, false);
+				ui.painter().draw(context, Text.translatable(WaterRow.key(nearby)), left + RequirementsLayout.columnX(0),
+						top + RequirementsLayout.waterY(count, columns), nearby ? ACCENT : creative || waterBucketsDelivered(template, handler) ? HINT : ERROR);
 			}
 		}
-		context.drawText(text, Text.translatable("gui.the_dream_table.inventory"), left + RequirementsLayout.inventoryX(columns),
-				top + RequirementsLayout.inventoryLabelY(count, columns), HINT, false);
+		ui.painter().draw(context, Text.translatable("gui.the_dream_table.inventory"), left + RequirementsLayout.inventoryX(columns),
+				top + RequirementsLayout.inventoryLabelY(count, columns), HINT);
 		for (int index = FarmTemplate.MAX_SLOTS; index < handler.slots.size(); index++) {
 			Slot slot = handler.getSlot(index);
 			// Same rule as DreamTableScreen.drawSlot: a slot cut by the clip shows neither item nor frame, since it cannot be clicked.

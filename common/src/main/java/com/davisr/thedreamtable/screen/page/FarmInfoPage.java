@@ -45,7 +45,7 @@ public final class FarmInfoPage implements TablePage {
 		for (FarmInfoText.Row row : layout().rows()) {
 			int y = textY + row.top();
 			if (row.bullet()) {
-				context.drawText(ui.painter().text(), BULLET, flowX(), y, HINT, false);
+				ui.painter().draw(context, Text.literal(BULLET), flowX(), y, HINT);
 			}
 			context.drawText(ui.painter().text(), row.text(), flowX() + row.indent(), y, row.color(), false);
 		}
@@ -80,7 +80,7 @@ public final class FarmInfoPage implements TablePage {
 		String farm = farm();
 		int width = ui.view().flowWidth();
 		if (!farm.equals(laidOutFarm) || width != laidOutWidth) {
-			layout = FarmInfoText.layout(sections(farm), width, (text, wrapWidth) -> ui.painter().text().wrapLines(text, wrapWidth));
+			layout = FarmInfoText.layout(sections(farm), width, (text, wrapWidth) -> ui.painter().wrap(text, wrapWidth));
 			laidOutFarm = farm;
 			laidOutWidth = width;
 		}

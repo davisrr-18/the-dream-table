@@ -19,9 +19,11 @@ public record ScreenGeometry(
 ) {
 	public static final int SCREEN_MARGIN = 4;
 	/** Fixed panel height in GUI pixels, so the panel only scales with the GUI scale; shorter screens cap it. */
-	public static final int PANEL_HEIGHT = 256;
+	public static final int PANEL_HEIGHT = 262;
 	public static final int HEADER_HEIGHT = 38;
 	public static final int TABS_HEIGHT = 30;
+	/** The side menu's width in {@link LayoutMode#MENU}, where {@code tabs} is the column under the header. */
+	public static final int SIDEBAR_WIDTH = 92;
 	public static final int CONTENT_INSET = 14;
 	public static final int COLUMN_WIDTH = 168;
 	public static final int COLUMN_GAP = 20;
@@ -40,20 +42,25 @@ public record ScreenGeometry(
 
 		int headerHeight = Math.min(HEADER_HEIGHT, panelHeight);
 		UiRect header = new UiRect(panelX, panelY, panelWidth, headerHeight);
-		int tabsHeight = Math.min(TABS_HEIGHT, panelHeight - headerHeight);
-		UiRect tabs = new UiRect(panelX, header.bottom(), panelWidth, tabsHeight);
-		int boundedToolbarHeight = Math.min(Math.max(0, toolbarHeight), panelHeight - headerHeight - tabsHeight);
-		UiRect toolbar = new UiRect(panelX, tabs.bottom(), panelWidth, boundedToolbarHeight);
-		UiRect viewport = new UiRect(panelX, toolbar.bottom(), panelWidth, panel.bottom() - toolbar.bottom());
+		boolean menu = mode == LayoutMode.MENU;
+		int sidebar = menu ? SIDEBAR_WIDTH : 0;
+		int contentX = panelX + sidebar;
+		int contentWidth = panelWidth - sidebar;
+		int tabsHeight = menu ? panelHeight - headerHeight : Math.min(TABS_HEIGHT, panelHeight - headerHeight);
+		UiRect tabs = new UiRect(panelX, header.bottom(), menu ? sidebar : panelWidth, tabsHeight);
+		int contentTop = menu ? header.bottom() : tabs.bottom();
+		int boundedToolbarHeight = Math.min(Math.max(0, toolbarHeight), panel.bottom() - contentTop);
+		UiRect toolbar = new UiRect(contentX, contentTop, contentWidth, boundedToolbarHeight);
+		UiRect viewport = new UiRect(contentX, toolbar.bottom(), contentWidth, panel.bottom() - toolbar.bottom());
 
 		List<UiRect> columns = mode == LayoutMode.COMPACT
-				? List.of(column(panelX + CONTENT_INSET, viewport))
+				? List.of(column(contentX + CONTENT_INSET, viewport))
 				: List.of(
-						column(panelX + CONTENT_INSET, viewport),
-						column(panelX + CONTENT_INSET + COLUMN_WIDTH + COLUMN_GAP, viewport)
+						column(contentX + CONTENT_INSET, viewport),
+						column(contentX + CONTENT_INSET + COLUMN_WIDTH + COLUMN_GAP, viewport)
 				);
-		UiRect slotRegion = new UiRect(panelX, viewport.y(), slotPage ? panelWidth : 0, viewport.height());
-		UiPoint slotOrigin = new UiPoint(panelX, viewport.y() - DreamTableLayout.HEADER);
+		UiRect slotRegion = new UiRect(contentX, viewport.y(), slotPage ? contentWidth : 0, viewport.height());
+		UiPoint slotOrigin = new UiPoint(contentX, viewport.y() - DreamTableLayout.HEADER);
 		return new ScreenGeometry(mode, panel, header, tabs, toolbar, viewport,
 				new UiPoint(columns.getFirst().x(), viewport.y()), columns, slotRegion, slotOrigin);
 	}
