@@ -12,7 +12,6 @@ import com.davisr.thedreamtable.screen.ui.FeedbackForm;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.util.Util;
 
@@ -53,7 +52,7 @@ public final class FeedbackSection {
 		FeedbackLayout rows = layout(top);
 		int x = ui.view().flowX();
 		int width = ui.view().flowWidth();
-		ui.cardAt(CARD_KEY, context, new ItemStack(Items.WRITABLE_BOOK), Text.translatable(on ? ON : OFF),
+		ui.cardAt(CARD_KEY, context, ItemStack.EMPTY, Text.translatable(on ? ON : OFF),
 				x, rows.card(), width, mouseX, mouseY, on, true);
 		ui.flowNote(context, Text.translatable(EXPLAIN), rows.explanation(), HINT);
 		if (on) {

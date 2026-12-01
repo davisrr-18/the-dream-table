@@ -7,7 +7,6 @@ import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.FeedbackForm;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
@@ -41,38 +40,38 @@ public final class OptionsPage implements TablePage {
 		DreamTableScreenHandler handler = ui.handler();
 		Text speed = Text.translatable("gui.the_dream_table.with_eta", SpeedPage.chosen(handler),
 				Text.translatable("gui.the_dream_table.pace_share", BuildPace.percent(handler.getPace())));
-		ui.cardAt("speed", context, new ItemStack(Items.CLOCK), Text.translatable("gui.the_dream_table.speed"), speed,
+		ui.cardAt("speed", context, ItemStack.EMPTY, Text.translatable("gui.the_dream_table.speed"), speed,
 				ui.view().gridCardX(SPEED), ui.view().gridCardY(SPEED), mouseX, mouseY, false, true);
 		boolean othersAllowed = handler.otherFarmsAllowed();
 		boolean shown = othersAllowed && ClientSettings.showOtherFarms();
 		Text others = Text.translatable(shown ? "gui.the_dream_table.show_others_on" : "gui.the_dream_table.show_others_off");
 		if (othersAllowed) {
-			ui.cardAt("show_other_farms", context, new ItemStack(Items.SPYGLASS), others,
+			ui.cardAt("show_other_farms", context, ItemStack.EMPTY, others,
 					ui.view().gridCardX(OTHERS), ui.view().gridCardY(OTHERS), mouseX, mouseY, shown, true);
 		} else {
-			ui.cardAt("show_other_farms", context, new ItemStack(Items.SPYGLASS), others,
+			ui.cardAt("show_other_farms", context, ItemStack.EMPTY, others,
 					Text.translatable("gui.the_dream_table.show_others_off_server"),
 					ui.view().gridCardX(OTHERS), ui.view().gridCardY(OTHERS), mouseX, mouseY, false, false);
 		}
 		boolean tracker = ClientSettings.showTrackedFarm();
-		ui.cardAt("show_tracked_farm", context, new ItemStack(Items.COMPASS),
+		ui.cardAt("show_tracked_farm", context, ItemStack.EMPTY,
 				Text.translatable(tracker ? "gui.the_dream_table.show_tracker_on" : "gui.the_dream_table.show_tracker_off"),
 				ui.view().gridCardX(TRACKER), ui.view().gridCardY(TRACKER), mouseX, mouseY, tracker, true);
 		boolean serverAllows = handler.nearbyDeliveryAllowed();
 		boolean nearby = serverAllows && ClientSettings.deliverFromNearby();
-		ui.cardAt("deliver_nearby", context, new ItemStack(Items.CHEST),
+		ui.cardAt("deliver_nearby", context, ItemStack.EMPTY,
 				Text.translatable(nearby ? "gui.the_dream_table.deliver_nearby_on" : "gui.the_dream_table.deliver_nearby_off"),
 				Text.translatable(serverAllows ? "gui.the_dream_table.deliver_nearby_hint" : "gui.the_dream_table.deliver_nearby_off_server"),
 				ui.view().gridCardX(NEARBY), ui.view().gridCardY(NEARBY), mouseX, mouseY, nearby, serverAllows);
 		int protection = handler.farmProtection();
 		boolean protecting = protection == DreamTableScreenHandler.PROTECTION_ON;
 		boolean protectionAllowed = protection != DreamTableScreenHandler.PROTECTION_OFF_SERVER;
-		ui.cardAt("protect_farms", context, new ItemStack(Items.SHIELD),
+		ui.cardAt("protect_farms", context, ItemStack.EMPTY,
 				Text.translatable(protecting ? "gui.the_dream_table.protect_farms_on" : "gui.the_dream_table.protect_farms_off"),
 				Text.translatable(protectionAllowed ? "gui.the_dream_table.protect_farms_hint" : "gui.the_dream_table.protect_farms_off_server"),
 				ui.view().gridCardX(PROTECT), ui.view().gridCardY(PROTECT), mouseX, mouseY, protecting, protectionAllowed);
 		int level = ClientSettings.hologramLevel();
-		ui.cardAt("hologram_level", context, new ItemStack(Items.GLASS), Text.translatable("gui.the_dream_table.hologram_level_" + level),
+		ui.cardAt("hologram_level", context, ItemStack.EMPTY, Text.translatable("gui.the_dream_table.hologram_level_" + level),
 				Text.translatable("gui.the_dream_table.hologram_level_hint"),
 				ui.view().gridCardX(HOLOGRAM), ui.view().gridCardY(HOLOGRAM), mouseX, mouseY, level == 0, true);
 		feedback.draw(context, mouseX, mouseY, sectionTop());

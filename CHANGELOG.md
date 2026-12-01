@@ -18,7 +18,7 @@ An update for Minecraft 1.20.1.
 - **Fewer scrolls on wide screens.** The work page, My Schematics and a finished farm in My Builds put How It Works on its own line and pair their other buttons in two columns.
 - **Current Project.** The card now also appears for imported schematics and shows the build's state and progress.
 - **My Schematics.** A new Capture Area button starts a capture from the menu.
-- **Settings.** The tab has a gray gear, the notes on its cards and on the delivery buttons are shorter so they fit instead of scrolling, and a new Hologram card picks Full, Outline Only or Aimed Block Only, the same choice as the Hologram key. It is now remembered between sessions.
+- **Settings.** The tab has a gray gear, its option cards no longer carry icons (only farms do), the notes on its cards and on the delivery buttons are shorter so they fit instead of scrolling, and a new Hologram card picks Full, Outline Only or Aimed Block Only, the same choice as the Hologram key. It is now remembered between sessions.
 - **Header.** The title and subtitle sit at the left edge of the header.
 
 ## Fixes
