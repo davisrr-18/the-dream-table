@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ResponsiveCardPagesLayoutTest {
-	private static final List<Class<?>> CARD_PAGES = List.of(CategoryPage.class, MaterialsPage.class, SwapPage.class);
+	private static final List<Class<?>> CARD_PAGES = List.of(MaterialsPage.class, SwapPage.class);
 
 	@Test
 	void cardCollectionsAndBackControlsUseTheSameResponsiveGrid() throws ReflectiveOperationException {
@@ -30,6 +30,19 @@ class ResponsiveCardPagesLayoutTest {
 			assertTrue(invoke(page, "backY", wide, 2) > invoke(page, "cardY", wide, 1) + CARD_HEIGHT);
 			assertTrue(invoke(page, "contentHeight", wide, 2) >= invoke(page, "backY", wide, 2) - wide.contentTop() + BUTTON_HEIGHT,
 					page.getSimpleName());
+		}
+	}
+
+	/** A category page names its category above the cards, so its grid sits one heading lower. */
+	@Test
+	void categoryCardsSitUnderTheCategoryHeading() {
+		for (int width : new int[] {416, 420}) {
+			Viewport view = new Viewport();
+			view.layout(ScreenGeometry.calculate(width, 240, 0, false), 0, 300);
+			assertEquals(view.gridCardX(1), CategoryPage.cardX(view, 1));
+			assertEquals(view.gridCardY(1) + SelectionPage.HEADING, CategoryPage.cardY(view, 1));
+			assertTrue(CategoryPage.backY(view, 4) > CategoryPage.cardY(view, 3) + CARD_HEIGHT);
+			assertTrue(CategoryPage.contentHeight(view, 4) >= CategoryPage.backY(view, 4) - view.contentTop() + BUTTON_HEIGHT);
 		}
 	}
 
