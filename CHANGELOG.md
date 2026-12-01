@@ -6,10 +6,11 @@ An update for Minecraft 1.21.1.
 
 ## New
 
-- Chicken Farm, a new built-in farm under Mob farms. Chickens on hoppers lay eggs, a redstone clock fires the eggs under a lava block, and cooked chicken and feathers go to a double chest. You bring the chickens and drop them in through the open top. Design based on a tutorial by Triloms.
+- Chicken Farm, a new built-in farm under Mob farms. Chickens on hoppers lay eggs, a redstone clock fires the eggs under a lava block, and a hopper minecart collects the cooked chicken and feathers for a double chest. You bring the chickens; a ladder helps you lure them up to the open top.
 
 ## Fixes
 
+- The placement hologram no longer draws a green, amber or red floor under the farm, which looked like extra blocks under farms with gaps at the bottom. The coloured frame still shows whether the spot is accepted.
 - Capturing an area now saves its hopper minecarts too, so the captured structure builds them. Their contents are not saved, and other entities are still left out.
 
 ## Good to know
