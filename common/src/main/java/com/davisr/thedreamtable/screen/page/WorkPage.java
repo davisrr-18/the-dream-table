@@ -31,18 +31,17 @@ import java.util.Optional;
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 public final class WorkPage implements TablePage {
-	private static final int MENU = 0;
-	private static final int REQUIREMENTS = 1;
-	private static final int MATERIALS = 2;
 	/** Only for a farm with help text; without it the rows below move up one. */
-	private static final int INFO = 3;
-	private static final int BUILD = 4;
-	private static final int QUEUE = 5;
-	private static final int DISCARD = 6;
-	private static final int CONFIRM_DISCARD = 7;
+	static final int INFO = 0;
+	static final int MATERIALS = 1;
+	static final int REQUIREMENTS = 2;
+	static final int BUILD = 3;
+	static final int QUEUE = 4;
+	static final int DISCARD = 5;
+	/** Back, last. */
+	static final int MENU = 6;
 	/** How many queued farms the status line names before "+n". */
 	private static final int NAMED_QUEUED = 2;
-	private static final long CONFIRM_MS = 3000L;
 	/** From this much, the spot already holds this farm, likely one finished before finished farms were protected. */
 	private static final int EXISTING_FARM_PERCENT = 50;
 	private static final int LINE_HEIGHT = 10;
@@ -52,7 +51,9 @@ public final class WorkPage implements TablePage {
 	private static final int MAX_STATUS_LINES = 9;
 
 	private final PageContext ui;
-	private long confirmUntil;
+	/** The farm whose Discard waits for its confirming click, and when it started waiting; null when none does. */
+	private String armedFarm;
+	private long armedAt;
 	/** Height of the status block as last measured by {@link #measureStatus}, which each draw and height query refreshes. */
 	private int statusHeight = STATUS_LINES * LINE_HEIGHT;
 	/** Whether the farm {@link #infoFarm} has help text, remembered because the rows ask for it many times per frame. */
@@ -73,26 +74,23 @@ public final class WorkPage implements TablePage {
 		drawStatus(context);
 		ui.painter().progress(context, flowX(), barY(), ui.view().flowWidth(), handler.getBuildIndex(), handler.getTotal());
 
-		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), flowX(), rowY(MENU), mouseX, mouseY, true, false);
-		ui.buttonAt("requirements", context, Text.translatable("gui.the_dream_table.requirements"), flowX(), rowY(REQUIREMENTS), mouseX, mouseY, true, false);
-		ui.buttonAt("materials", context, Text.translatable("gui.the_dream_table.materials"), flowX(), rowY(MATERIALS), mouseX, mouseY, true, false);
 		if (showsInfo()) {
 			ui.buttonAt("info", context, Text.translatable("gui.the_dream_table.info_button"), flowX(), rowY(INFO), mouseX, mouseY, true, false);
 		}
+		ui.buttonAt("materials", context, Text.translatable("gui.the_dream_table.materials"), flowX(), rowY(MATERIALS), mouseX, mouseY, true, false);
+		ui.buttonAt("requirements", context, Text.translatable("gui.the_dream_table.requirements"), flowX(), rowY(REQUIREMENTS), mouseX, mouseY, true, false);
 		ui.buttonAt("build", context, buildLabel(), flowX(), rowY(BUILD), mouseX, mouseY, ProjectState.canBuild(handler), true);
 		// Planning is only for an idle session: the hologram shows one farm, so a build in progress leaves no spot to aim.
 		ui.buttonAt("queue", context, Text.translatable("gui.the_dream_table.queue"), flowX(), rowY(QUEUE), mouseX, mouseY, canQueue(), false);
-		if (confirming()) {
-			ui.buttonAt("cancel_discard", context, Text.translatable("gui.the_dream_table.cancel"), flowX(), rowY(DISCARD), mouseX, mouseY, true, false);
-			ui.destructiveButtonAt("confirm_discard", context, Text.translatable("gui.the_dream_table.confirm_discard"), flowX(), rowY(CONFIRM_DISCARD), mouseX, mouseY, true);
-		} else {
-			ui.destructiveButtonAt("discard", context, Text.translatable("gui.the_dream_table.discard"), flowX(), rowY(DISCARD), mouseX, mouseY, true);
-		}
+		ui.destructiveButtonAt("discard", context, Text.translatable(confirming() ? "gui.the_dream_table.confirm_discard" : "gui.the_dream_table.discard"),
+				flowX(), rowY(DISCARD), mouseX, mouseY, true);
+		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), flowX(), rowY(MENU), mouseX, mouseY, true, false);
 	}
 
 	@Override
 	public boolean click(double mouseX, double mouseY) {
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(MENU))) {
+			armedFarm = null;
 			Optional<Category> category = Category.of(FarmTemplates.baseId(ui.farm()));
 			if (category.isPresent()) {
 				int index = category.get().ordinal();
@@ -123,26 +121,22 @@ public final class WorkPage implements TablePage {
 			return true;
 		}
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(DISCARD))) {
-			if (confirming()) {
-				confirmUntil = 0L;
-				ui.actions().click();
-			} else {
+			if (!confirming()) {
 				requestDiscard();
+			} else if (FarmPage.confirms(Util.getMeasuringTimeMs() - armedAt)) {
+				discardNow();
 			}
-			return true;
-		}
-		if (confirming() && ui.buttonHit(mouseX, mouseY, flowX(), rowY(CONFIRM_DISCARD))) {
-			discardNow();
 			return true;
 		}
 		return false;
 	}
 
-	/** Discarding a started build takes it apart, so that needs a second click within a few seconds. */
+	/** Discarding a started build takes it apart, so the same button asks for a second click within five seconds. */
 	private void requestDiscard() {
 		boolean started = ui.handler().getBuildIndex() > 0 && ui.handler().getPhase() != ProjectState.DONE;
 		if (started) {
-			confirmUntil = Util.getMeasuringTimeMs() + CONFIRM_MS;
+			armedFarm = ui.farm();
+			armedAt = Util.getMeasuringTimeMs();
 			ui.actions().click();
 			ui.hint("gui.the_dream_table.discard_warning");
 			return;
@@ -151,21 +145,20 @@ public final class WorkPage implements TablePage {
 	}
 
 	private void discardNow() {
-		confirmUntil = 0L;
+		armedFarm = null;
 		ui.handler().preview("", DreamTableScreenHandler.PAGE_SELECT);
 		DreamTableHologram.clear();
 		ui.actions().press(DreamTableScreenHandler.BUTTON_DISCARD);
 	}
 
 	private boolean confirming() {
-		return Util.getMeasuringTimeMs() < confirmUntil;
+		return ui.farm().equals(armedFarm) && FarmPage.armed(Util.getMeasuringTimeMs() - armedAt);
 	}
 
 	@Override
 	public int contentHeight() {
 		measureStatus(new ArrayList<>());
-		int lastRow = confirming() ? CONFIRM_DISCARD : DISCARD;
-		return rowY(lastRow) - ui.view().cardY(0) + PAD + BUTTON_HEIGHT + 8;
+		return rowY(MENU) - ui.view().cardY(0) + PAD + BUTTON_HEIGHT + 8;
 	}
 
 	@Override
