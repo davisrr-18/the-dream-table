@@ -6,16 +6,26 @@ An update for Minecraft 1.21.11.
 
 ## Changes
 
-- **The Dream Table has a new look:** a projection table with animated light and floating crystals, in its own textures. While you have no build chosen at a table, a block hologram floats over it; once you choose one, the miniature of your build takes its place. The table's outline and collision follow the new shape.
-- **New recipe:** lapis lazuli on the top row and in the bottom corners, an amethyst shard in the center, and oak planks on its sides and below it. Tables you already have stay as they are.
+- **A new table.** The Dream Table is now a projection table with animated light and floating crystals, in its own textures. While you have no build chosen at a table, a block hologram floats over it; once you choose one, the miniature of your build takes its place. The table's outline and collision follow the new shape.
+- **A living table.** The four crystals above the table float and turn slowly. The idle hologram cube turns and bobs with the crystal inside it, and a faint light mote now and then drifts up from the crystals (it follows the game's Particles setting).
+- **New recipe.** Lapis lazuli on the top row and in the bottom corners, an amethyst shard in the center, and oak planks on its sides and below it. Tables you already have stay as they are.
 - **New utility: Auto Smoker Smelter.** Like the other two smelters, but with six smokers, for cooking food twice as fast as furnaces. It is under Utilities.
-- **Icons:** the build speeds use leather, iron and diamond boots.
-- **Menu:** each tab is as wide as its name needs, so "My Schematics" fits, and a card alone on its row of the Build or category pages now spans both columns. On wide screens, the work page pairs its action buttons in two columns to cut scrolling. The Current Project card now also appears for imported schematics and shows the build's state and progress. The Settings tab has a gray gear. Shorter notes on the Settings cards and the delivery buttons, so they fit instead of scrolling. My Schematics has a Capture Area button.
+- **New icons.** The build speeds use leather, iron and diamond boots.
+
+### Menu
+
+- **Tabs and cards.** Each tab is as wide as its name needs, so "My Schematics" fits, and a card alone on its row of the Build or category pages spans both columns.
+- **Fewer scrolls on wide screens.** The work page, My Schematics and a finished farm in My Builds put How It Works on its own line and pair their other buttons in two columns.
+- **Current Project.** The card now also appears for imported schematics and shows the build's state and progress.
+- **My Schematics.** A new Capture Area button starts a capture from the menu.
+- **Settings.** The tab has a gray gear, the notes on its cards and on the delivery buttons are shorter so they fit instead of scrolling, and a new Hologram card picks Full, Outline Only or Aimed Block Only, the same choice as the Hologram key. It is now remembered between sessions.
+- **Header.** The title and subtitle sit at the left edge of the header.
 
 ## Fixes
 
 - The Auto Furnace Smelter and the Auto Blast Furnace Smelter have new designs that fix a problem found in testing. Smelters you already built keep their design; Repair and Take Down still work on them.
 - Take Down and Discard now wait for the farm's entities to load before removing its minecarts, so a farm far from you no longer leaves a cart behind without giving it back.
+- A table you just placed shows its hologram right away instead of after a short wait.
 
 ## Good to know
 

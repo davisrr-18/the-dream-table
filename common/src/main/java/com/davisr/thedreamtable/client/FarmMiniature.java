@@ -56,6 +56,8 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 		private Fit fit;
 		private float time;
 		private boolean idleHologram;
+		/** Whether the four crystals are drawn: they show on every table, with or without a session. */
+		private boolean crystals;
 	}
 
 	@Override
@@ -69,12 +71,15 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 		BlockEntityRenderState.updateBlockEntityRenderState(table, state, crumblingOverlay);
 		state.parts = List.of();
 		state.idleHologram = false;
+		state.crystals = false;
 		PlayerEntity player = MinecraftClient.getInstance().player;
 		// A broken table can stay in the renderer's list of unculled block entities: when its chunk section is left with only
 		// air, the game rebuilds the section without updating that list, so the model would float there until the chunk unloads.
 		if (player == null || table.getWorld() == null || table.isRemoved()) {
 			return;
 		}
+		state.crystals = true;
+		state.time = table.getWorld().getTime() + tickProgress;
 		// Until the server sent it, this copy can't tell an idle table from one whose farm it hasn't heard of.
 		if (!table.hasOwnSession()) {
 			OwnSessions.want(table.getPos());
@@ -92,13 +97,15 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 		}
 		state.parts = FarmFaces.outside(template, session.swapKey(), session::swapState);
 		state.fit = fit(template);
-		state.time = table.getWorld().getTime() + tickProgress;
 	}
 
 	@Override
 	public void render(State state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState) {
+		if (state.crystals) {
+			TableHologram.crystals(matrices, queue, state.time, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+		}
 		if (state.idleHologram) {
-			TableHologram.draw(matrices, queue);
+			TableHologram.draw(matrices, queue, state.time);
 			return;
 		}
 		if (state.parts.isEmpty()) {

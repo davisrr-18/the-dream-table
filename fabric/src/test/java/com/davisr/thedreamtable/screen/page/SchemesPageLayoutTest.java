@@ -77,6 +77,21 @@ class SchemesPageLayoutTest {
 	}
 
 	@Test
+	void wideModePairsOpenFolderWithCaptureAreaUnderTheFullWidthHowItWorks() {
+		Viewport compact = new Viewport();
+		compact.layout(ScreenGeometry.calculate(416, 240, 0, false), 0, 0);
+		Viewport wide = new Viewport();
+		wide.layout(ScreenGeometry.calculate(420, 240, 0, false), 0, 0);
+
+		assertTrue(!SchemesPage.paired(compact));
+		assertTrue(SchemesPage.paired(wide));
+		assertEquals(SchemesPage.folderX(wide), SchemesPage.captureX(wide, true));
+		assertEquals(SchemesPage.halfWidth(wide), SchemesPage.captureWidth(wide, true));
+		assertEquals(wide.flowWidth(), SchemesPage.captureWidth(wide, false));
+		assertEquals(compact.flowWidth(), SchemesPage.captureWidth(compact, true));
+	}
+
+	@Test
 	void laysSchemesAndRejectedFilesInTwoRowsPerCollectionInWideMode() {
 		Viewport compact = new Viewport();
 		compact.layout(ScreenGeometry.calculate(416, 240, 0, false), 0, 0);
