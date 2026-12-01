@@ -105,7 +105,7 @@ public class DreamTableBlock extends BlockWithEntity {
 	@Override
 	public void randomDisplayTick(BlockState state, World world, BlockPos pos, Random random) {
 		if (random.nextInt(8) == 0) {
-			world.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.5, pos.getY() + 1.05,
+			world.addParticleClient(ParticleTypes.END_ROD, pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.5, pos.getY() + 1.05,
 					pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.5, 0.0, 0.01 + random.nextDouble() * 0.01, 0.0);
 		}
 	}
