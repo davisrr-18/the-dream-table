@@ -10,9 +10,14 @@ import java.util.Locale;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
-/** The first menu page: the farm categories, then My Schematics and Options. The category of the current farm is highlighted. */
+/** The first menu page: the category cards in two groups, Farms and Utilities. The category of the current farm is highlighted. */
 public final class SelectionPage implements TablePage {
 	private static final Category[] CATEGORIES = Category.values();
+
+	/** The categories before this one are farms; it and what follows are utilities. */
+	static final int FARM_CARDS = Category.SMELTERS.ordinal();
+	/** Room a group's heading takes above its cards. */
+	static final int HEADING = 14;
 
 	private final PageContext ui;
 
@@ -30,10 +35,12 @@ public final class SelectionPage implements TablePage {
 			ui.buttonAt("queue_start", context, Text.translatable("gui.the_dream_table.queue_start", queued), ui.view().collectionX(), startY(ui.view()), mouseX, mouseY, !ProjectState.locked(ui.handler()), true);
 			ui.buttonAt("queue_clear", context, Text.translatable("gui.the_dream_table.queue_clear"), ui.view().collectionX(), clearY(ui.view()), mouseX, mouseY, true, false);
 		}
+		heading(context, "gui.the_dream_table.group_farms", 0);
+		heading(context, "gui.the_dream_table.group_utilities", FARM_CARDS);
 		for (int index = 0; index < CATEGORIES.length; index++) {
 			Category category = CATEGORIES[index];
 			ui.cardAt("category." + category.name().toLowerCase(Locale.ROOT), context, category.icon().getDefaultStack(), category.title(), count(category),
-					ui.view().gridCardX(index), cardY(index), mouseX, mouseY, category == current, true);
+					cardX(ui.view(), index), cardY(index), mouseX, mouseY, category == current, true);
 		}
 	}
 
@@ -52,13 +59,30 @@ public final class SelectionPage implements TablePage {
 		return startY(view) + BUTTON_HEIGHT + BUTTON_GAP;
 	}
 
-	/** The cards sit under the queue buttons while a queue exists. */
+	/** A card's column, counted within its group, so each group starts on the left. */
+	static int cardX(Viewport view, int index) {
+		return view.gridCardX(index < FARM_CARDS ? index : index - FARM_CARDS);
+	}
+
+	/** Each group sits under its heading, and everything sits under the queue buttons while a queue exists. */
 	static int cardY(Viewport view, int index, boolean queued) {
-		return view.gridCardY(index) + (queued ? QUEUE_ROWS : 0);
+		int y = index < FARM_CARDS ? view.gridCardY(index) + HEADING
+				: view.cardY(rows(view, FARM_CARDS) + (index - FARM_CARDS) / view.columnCount()) + 2 * HEADING;
+		return y + (queued ? QUEUE_ROWS : 0);
 	}
 
 	static int contentHeight(Viewport view, int count, boolean queued) {
-		return view.gridContentHeight(count) + (queued ? QUEUE_ROWS : 0);
+		int rows = rows(view, Math.min(count, FARM_CARDS)) + rows(view, Math.max(0, count - FARM_CARDS));
+		return view.gridContentHeight(rows * view.columnCount()) + 2 * HEADING + (queued ? QUEUE_ROWS : 0);
+	}
+
+	private static int rows(Viewport view, int count) {
+		return (count + view.columnCount() - 1) / view.columnCount();
+	}
+
+	/** The group's name, just above its first card. */
+	private void heading(DrawContext context, String key, int firstCard) {
+		context.drawText(ui.painter().text(), Text.translatable(key), ui.view().collectionX(), cardY(firstCard) - HEADING + 3, ACCENT, false);
 	}
 
 	private int cardY(int index) {
@@ -67,8 +91,8 @@ public final class SelectionPage implements TablePage {
 
 	private static Text count(Category category) {
 		int farms = category.farms().size();
-		// Utilities holds machines that process the player's items, not farms.
-		String key = category == Category.UTILITIES ? "gui.the_dream_table.machine_count" : "gui.the_dream_table.farm_count";
+		// Smelters are machines that process the player's items, not farms.
+		String key = category == Category.SMELTERS ? "gui.the_dream_table.machine_count" : "gui.the_dream_table.farm_count";
 		return farms == 1 ? Text.translatable(key + "_one") : Text.translatable(key, farms);
 	}
 
@@ -89,7 +113,7 @@ public final class SelectionPage implements TablePage {
 			}
 		}
 		for (int index = 0; index < CATEGORIES.length; index++) {
-			if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(index), cardY(index))) {
+			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(index))) {
 				ui.go(DreamTableScreenHandler.PAGE_CATEGORY + index, DreamTableScreenHandler.BUTTON_CATEGORY + index);
 				return true;
 			}
