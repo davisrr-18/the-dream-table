@@ -238,9 +238,8 @@ public final class FarmBuilder {
 			return Outcome.STOPPED;
 		}
 		boolean paid = costs && table.spendMaterial(step.item());
-		if (placed != null) {
-			table.build().recordPlaced(FarmSpawns.recordsAsPaid(step.item(), paid));
-		}
+		// Entities are recorded too, so Take Down removes and refunds the minecarts the table placed.
+		table.build().recordPlaced(FarmSpawns.recordsAsPaid(step.item(), paid));
 		// Only a paid step hands back its bucket; a water step covered by a source is not paid, so no empty bucket is returned for it.
 		if (placed != null && step.item() != null && FarmSpawns.leavesEmptyBucket(step.item()) && paid) {
 			FarmSpawns.returnBucket(world, table);
