@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A small turning model of the local player's chosen farm floating above the table, with their material swaps.
- * It draws the visible faces from {@link FarmFaces}, worked out once per farm, and only within {@link #RENDER_DISTANCE}
+ * A small turning model of the local player's chosen farm floating above the table, with their material swaps. Without
+ * a chosen farm it draws the table's block hologram ({@link TableHologram}) instead. It draws the visible faces from {@link FarmFaces}, worked out once per farm, and only within {@link #RENDER_DISTANCE}
  * blocks, since a large farm or schematic can have thousands of blocks.
  */
 public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockEntity> {
@@ -52,7 +52,17 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 		if (player == null || table.getWorld() == null || table.isRemoved()) {
 			return;
 		}
+		// Until the server sent it, this copy can't tell an idle table from one whose farm it hasn't heard of.
+		if (!table.hasOwnSession()) {
+			OwnSessions.want(table.getPos());
+			return;
+		}
 		TableSession session = table.session(player);
+		if (session.getSelectedFarm().isEmpty()) {
+			TableHologram.draw(matrices, consumers);
+			return;
+		}
+		// Null while a server schematic is on its way, or when the chosen file is gone.
 		FarmTemplate template = session.template();
 		if (template == null || template.steps().isEmpty()) {
 			return;

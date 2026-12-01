@@ -9,7 +9,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "common/src/main/resources/assets/the_dream_table/models/block/dream_table.json"
-ASSET_DIRS = [ROOT / "common/src/main/resources/assets", ROOT / "curseforge/concepts/assets"]
+ASSETS = ROOT / "common/src/main/resources/assets"
 GAME_JAR = Path.home() / ".gradle/caches/fabric-loom/1.21.1/minecraft-client.jar"
 SHADE = {"up": 1.0, "down": 0.5, "north": 0.8, "south": 0.8, "east": 0.6, "west": 0.6}
 NORMALS = {"up": (0, 1, 0), "down": (0, -1, 0), "north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-1, 0, 0)}
@@ -22,8 +22,7 @@ def texture(name, frame=0):
         with zipfile.ZipFile(GAME_JAR) as jar:
             image = Image.open(io.BytesIO(jar.read(f"assets/minecraft/textures/{path}.png"))).convert("RGBA")
     else:
-        found = [d / space / "textures" / f"{path}.png" for d in ASSET_DIRS]
-        image = Image.open(next(p for p in found if p.exists())).convert("RGBA")
+        image = Image.open(ASSETS / space / "textures" / f"{path}.png").convert("RGBA")
     # animated textures are a vertical strip of square frames
     top = frame % max(1, image.height // image.width) * image.width
     return image.crop((0, top, image.width, top + image.width)) if image.height > image.width else image
