@@ -29,4 +29,4 @@ An update for Minecraft 1.21.1.
 ## Good to know
 
 - Worlds, finished farms, builds in progress and parked projects from 1.6.0 carry over to 1.6.1.
-- In multiplayer, client and server should both run 1.6.1 to use the new farm.
+- In multiplayer, client and server should both run 1.6.1 to use the new farms.
