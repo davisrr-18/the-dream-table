@@ -13,7 +13,7 @@ configurations {
 		canBeConsumed = false
 	}
 	compileClasspath.extendsFrom common
-	runtimeClasspath.extendsFrom common
+	// Not on runtimeClasspath: the dev server would load the common classes twice, which Forge refuses.
 	developmentForge.extendsFrom common
 
 	// Common classes are bundled into the loader jar after remapping.
