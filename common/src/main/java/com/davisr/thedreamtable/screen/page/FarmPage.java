@@ -29,7 +29,7 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
  * switches it on or off, Repair rebuilds only what is missing at this table, showing first what that takes, and Take
  * Down removes it and hands the blocks back: the first click turns the same button into a confirmation, with a warning
  * that names the farm, and it turns back after five seconds. A farm the mod no longer has can only be forgotten. How It
- * Works, the first button, opens the farm's help text below itself and moves the other buttons down.
+ * Works, the first button, opens the same help page the Work page does.
  */
 public final class FarmPage implements TablePage {
 	private static final int FAVORITE = 0;
@@ -55,11 +55,6 @@ public final class FarmPage implements TablePage {
 	private long armedAt;
 	private String acknowledged = "";
 	private Layout layout;
-	/** The key of the farm whose help is open; empty when none is, so choosing another farm starts closed. */
-	private String infoOpen = "";
-	private String infoLaidOut = "";
-	private int infoWidth;
-	private FarmInfoText.Layout info = FarmInfoText.Layout.EMPTY;
 
 	public FarmPage(PageContext ui) {
 		this.ui = ui;
@@ -111,45 +106,13 @@ public final class FarmPage implements TablePage {
 	}
 
 	private void drawInfo(DrawContext context, FarmLoader.Entry farm, int mouseX, int mouseY) {
-		if (!FarmInfo.hasInfo(infoId(farm))) {
-			return;
+		if (FarmInfo.hasInfo(infoId(farm))) {
+			ui.buttonAt("info", context, Text.translatable("gui.the_dream_table.info_button"), flowX(), infoButtonY(), mouseX, mouseY, true, false);
 		}
-		ui.buttonAt("info", context, Text.translatable("gui.the_dream_table.info_button"), flowX(), infoButtonY(), mouseX, mouseY, true, infoShown(farm));
-		if (!infoShown(farm)) {
-			return;
-		}
-		for (FarmInfoText.Row row : info(farm).rows()) {
-			int y = infoTextY(farm) + row.top();
-			if (row.bullet()) {
-				context.drawText(ui.painter().text(), "•", flowX(), y, HINT, false);
-			}
-			context.drawText(ui.painter().text(), row.text(), flowX() + row.indent(), y, row.color(), false);
-		}
-	}
-
-	private boolean infoShown(FarmLoader.Entry farm) {
-		return farm != null && farm.key().equals(infoOpen);
-	}
-
-	private int infoTextY(FarmLoader.Entry farm) {
-		return infoButtonY() + BUTTON_HEIGHT + BUTTON_GAP;
 	}
 
 	private int infoButtonY() {
 		return ui.view().cardY(0) + layout().rows;
-	}
-
-	/** Wrapped once per farm and width, like the Work page's help. */
-	private FarmInfoText.Layout info(FarmLoader.Entry farm) {
-		String id = infoId(farm);
-		int width = ui.view().flowWidth();
-		if (!id.equals(infoLaidOut) || width != infoWidth) {
-			info = FarmInfoText.layout(FarmInfo.sections(id).stream().map(block -> new FarmInfoText.Heading(block.section().titleKey(), block.bullets())).toList(),
-					width, (text, wrapWidth) -> ui.painter().text().wrapLines(text, wrapWidth));
-			infoLaidOut = id;
-			infoWidth = width;
-		}
-		return info;
 	}
 
 	/** The built-in farm whose help a finished farm shows; a farm kept on its own saved design has its original farm's. */
@@ -169,8 +132,8 @@ public final class FarmPage implements TablePage {
 			return false;
 		}
 		if (FarmInfo.hasInfo(infoId(farm)) && ui.buttonHit(mouseX, mouseY, flowX(), infoButtonY())) {
-			infoOpen = infoShown(farm) ? "" : farm.key();
-			ui.actions().click();
+			armedKey = "";
+			ui.go(DreamTableScreenHandler.PAGE_MY_FARM_INFO, DreamTableScreenHandler.BUTTON_MY_FARM_INFO);
 			return true;
 		}
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(FAVORITE))) {
@@ -535,12 +498,11 @@ public final class FarmPage implements TablePage {
 		return ui.view().cardY(0) + layout().alerts;
 	}
 
-	/** The y of a button that follows How It Works, moved down by the help text while it is open. */
+	/** The y of a button that follows How It Works. */
 	private int rowY(int row) {
 		FarmLoader.Entry farm = farm();
 		boolean help = farm != null && FarmInfo.hasInfo(infoId(farm));
-		int opened = help && infoShown(farm) ? info(farm).height() + BUTTON_GAP : 0;
-		return ui.view().cardY(0) + layout().rows + slot(row, help) * (BUTTON_HEIGHT + BUTTON_GAP) + opened;
+		return ui.view().cardY(0) + layout().rows + slot(row, help) * (BUTTON_HEIGHT + BUTTON_GAP);
 	}
 
 	/** Where a row sits counting How It Works, which takes the first place on farms that have help. */
