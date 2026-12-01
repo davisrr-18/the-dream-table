@@ -158,6 +158,13 @@ public final class LoadedFarmsView {
 		}
 	}
 
+	/** Asks for the list before the player opens My Builds, for the table of the screen being opened. */
+	public static void prefetch(BlockPos table) {
+		if (Platform.clientNetwork().canSend(LoadedFarmsPayload.Request.ID) && requests.requestFarms(Util.getMeasuringTimeMs(), received)) {
+			Platform.clientNetwork().send(new LoadedFarmsPayload.Request(table, ""));
+		}
+	}
+
 	/** Forgets everything the previous world or server sent, when the player leaves it. */
 	public static void reset() {
 		farms = List.of();
