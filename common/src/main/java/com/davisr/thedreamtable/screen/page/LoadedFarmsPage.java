@@ -56,7 +56,7 @@ public final class LoadedFarmsPage implements TablePage {
 		this.search = search;
 	}
 
-	public static boolean listing() {
+	private boolean listing() {
 		return lists(LoadedFarmsView.received(), LoadedFarmsView.farms().size());
 	}
 
@@ -65,8 +65,7 @@ public final class LoadedFarmsPage implements TablePage {
 		return received && farms > 0;
 	}
 
-	/** The farms the filters, the sort and the search keep, as indexes into the received list. */
-	public List<Integer> shown() {
+	private List<Integer> shown() {
 		if (!listing()) {
 			return List.of();
 		}
@@ -177,7 +176,7 @@ public final class LoadedFarmsPage implements TablePage {
 	}
 
 	/** Running with how full its storage is, storage full, not loaded, or why it can no longer be repaired. */
-	public static Text state(FarmLoader.Entry farm) {
+	static Text state(FarmLoader.Entry farm) {
 		if (!farm.available()) {
 			return Text.translatable("gui.the_dream_table.status_removed");
 		}

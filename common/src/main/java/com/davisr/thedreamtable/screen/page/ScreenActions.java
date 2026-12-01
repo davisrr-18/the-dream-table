@@ -16,13 +16,5 @@ public interface ScreenActions {
 
 	void close();
 
-	/** Goes back one page, as Escape does. */
-	default void back() {
-	}
-
 	boolean creative();
-
-	/** Starts Capture Area, which closes the menu. */
-	default void capture() {
-	}
 }

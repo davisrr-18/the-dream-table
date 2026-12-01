@@ -13,7 +13,7 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
  * The lines of a farm's help page: each section's heading in the accent color, then its bullets wrapped to the card
  * width, the continuation lines lined up under the first word. Pure given a wrapper, so it is tested without a font.
  */
-public final class FarmInfoText {
+final class FarmInfoText {
 	static final int LINE_HEIGHT = 10;
 	/** Space above every heading but the first. */
 	static final int SECTION_GAP = 8;
@@ -25,8 +25,8 @@ public final class FarmInfoText {
 	}
 
 	/** A section: the translation key of its heading and its bullet lines, already in the current language. */
-	public record Heading(String titleKey, List<String> bullets) {
-		public Heading {
+	record Heading(String titleKey, List<String> bullets) {
+		Heading {
 			bullets = List.copyOf(bullets);
 		}
 	}

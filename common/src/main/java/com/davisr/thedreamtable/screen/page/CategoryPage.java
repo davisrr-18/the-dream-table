@@ -26,11 +26,6 @@ public final class CategoryPage implements TablePage {
 		return Category.byIndex(page - DreamTableScreenHandler.PAGE_CATEGORY).isPresent();
 	}
 
-	/** The button that takes a category back to {@code parent}. */
-	public static int backButton(int parent) {
-		return parent == DreamTableScreenHandler.PAGE_FARMS_HUB ? DreamTableScreenHandler.BUTTON_FARMS_HUB : DreamTableScreenHandler.BUTTON_CATEGORY_BACK;
-	}
-
 	private Category category() {
 		return Category.byIndex(ui.handler().getPage() - DreamTableScreenHandler.PAGE_CATEGORY).orElse(Category.PLANTS);
 	}
@@ -39,7 +34,7 @@ public final class CategoryPage implements TablePage {
 	public void draw(DrawContext context, int mouseX, int mouseY) {
 		List<FarmOption> farms = category().farms();
 		boolean locked = ProjectState.locked(ui.handler());
-		ui.painter().heading(context, category().title(), ui.view().collectionX(), cardY(ui.view(), 0) - SelectionPage.HEADING + 3, ui.view().collectionWidth());
+		context.drawText(ui.painter().text(), category().title(), ui.view().collectionX(), cardY(ui.view(), 0) - SelectionPage.HEADING + 3, ACCENT, false);
 		for (int index = 0; index < farms.size(); index++) {
 			FarmOption option = farms.get(index);
 			boolean selected = option.id().equals(ui.farm());
@@ -54,27 +49,19 @@ public final class CategoryPage implements TablePage {
 		for (int index = 0; index < farms.size(); index++) {
 			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(ui.view(), index))) {
 				FarmOption option = farms.get(index);
-				if (pick(ui, option)) {
-					ui.go(option.id(), DreamTableScreenHandler.PAGE_WORK, FarmOptions.ALL.indexOf(option));
+				if (!option.id().equals(ui.farm()) && ProjectState.locked(ui.handler())) {
+					ui.message("gui.the_dream_table.farm_busy");
+					return true;
 				}
+				ui.go(option.id(), DreamTableScreenHandler.PAGE_WORK, FarmOptions.ALL.indexOf(option));
 				return true;
 			}
 		}
 		if (ui.backHit(mouseX, mouseY, backY())) {
-			int parent = PageRoutes.parentOf(ui.handler().getPage(), ui.view().menu() != null);
-			ui.go(parent, backButton(parent));
+			ui.go(DreamTableScreenHandler.PAGE_SELECT, DreamTableScreenHandler.BUTTON_CATEGORY_BACK);
 			return true;
 		}
 		return false;
-	}
-
-	/** Whether the farm can be picked now; a started project keeps its farm, and the player is told so. */
-	public static boolean pick(PageContext ui, FarmOption option) {
-		if (!option.id().equals(ui.farm()) && ProjectState.locked(ui.handler())) {
-			ui.message("gui.the_dream_table.farm_busy");
-			return false;
-		}
-		return true;
 	}
 
 	@Override

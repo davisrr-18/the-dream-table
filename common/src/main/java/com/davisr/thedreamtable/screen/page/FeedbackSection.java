@@ -89,7 +89,7 @@ public final class FeedbackSection {
 	}
 
 	private FeedbackLayout layout(int top) {
-		return FeedbackLayout.of(top, ui.painter().wrap(Text.translatable(EXPLAIN), ui.view().flowWidth()).size(),
+		return FeedbackLayout.of(top, ui.painter().text().wrapLines(Text.translatable(EXPLAIN), ui.view().flowWidth()).size(),
 				ClientSettings.feedbackEnabled());
 	}
 
@@ -105,13 +105,13 @@ public final class FeedbackSection {
 					segmentX(x, width, category), rows.categories(), segmentWidth(width, category), mouseX, mouseY,
 					category == form.category(), true);
 		}
-		Optional<Block> blocked = blocked(form);
+		Optional<Block> blocked = blocked();
 		ui.buttonAt(SEND_KEY, context, Text.translatable("gui.the_dream_table.feedback.send"),
 				blocked.map(FeedbackSection::reason).orElse(Text.empty()), x, rows.send(), mouseX, mouseY, blocked.isEmpty(), true);
 	}
 
-	public void send() {
-		Optional<Block> blocked = blocked(form);
+	private void send() {
+		Optional<Block> blocked = blocked();
 		if (blocked.isEmpty()) {
 			String sent = form.text();
 			if (FeedbackSender.send(sent, form.category(), () -> form.clearIfUnchanged(sent))) {
@@ -122,13 +122,12 @@ public final class FeedbackSection {
 		}
 	}
 
-	/** Why Send is off, or empty when it can be used. */
-	public static Optional<Block> blocked(FeedbackForm form) {
+	private Optional<Block> blocked() {
 		return FeedbackRules.blocked(form.text(), ClientSettings.feedbackEnabled(), FeedbackEndpoint.available(),
 				FeedbackSender.sending(), Util.getMeasuringTimeMs(), FeedbackSender.nextAllowed());
 	}
 
-	public static Text reason(Block block) {
+	private static Text reason(Block block) {
 		return Text.translatable("gui.the_dream_table.feedback.reason." + switch (block) {
 			case OFF -> "off";
 			case NOT_AVAILABLE -> "not_available";

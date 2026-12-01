@@ -90,7 +90,14 @@ public final class WorkPage implements TablePage {
 	@Override
 	public boolean click(double mouseX, double mouseY) {
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(MENU))) {
-			leave();
+			armedFarm = null;
+			Optional<Category> category = Category.of(FarmTemplates.baseId(ui.farm()));
+			if (category.isPresent()) {
+				int index = category.get().ordinal();
+				ui.go(DreamTableScreenHandler.PAGE_CATEGORY + index, DreamTableScreenHandler.BUTTON_CATEGORY + index);
+			} else {
+				ui.go(DreamTableScreenHandler.PAGE_SCHEMES, DreamTableScreenHandler.BUTTON_SCHEMES);
+			}
 			return true;
 		}
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(REQUIREMENTS))) {
@@ -114,31 +121,14 @@ public final class WorkPage implements TablePage {
 			return true;
 		}
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(DISCARD))) {
-			discard();
+			if (!confirming()) {
+				requestDiscard();
+			} else if (FarmPage.confirms(Util.getMeasuringTimeMs() - armedAt)) {
+				discardNow();
+			}
 			return true;
 		}
 		return false;
-	}
-
-	/** Back from a project goes to its category, or to My Schematics for an imported one. */
-	public void leave() {
-		armedFarm = null;
-		Optional<Category> category = Category.of(FarmTemplates.baseId(ui.farm()));
-		if (category.isPresent()) {
-			int index = category.get().ordinal();
-			ui.go(DreamTableScreenHandler.PAGE_CATEGORY + index, DreamTableScreenHandler.BUTTON_CATEGORY + index);
-		} else {
-			ui.go(DreamTableScreenHandler.PAGE_SCHEMES, DreamTableScreenHandler.BUTTON_SCHEMES);
-		}
-	}
-
-	/** One click of Discard. */
-	public void discard() {
-		if (!confirming()) {
-			requestDiscard();
-		} else if (FarmPage.confirms(Util.getMeasuringTimeMs() - armedAt)) {
-			discardNow();
-		}
 	}
 
 	/** Discarding a started build takes it apart, so the same button asks for a second click within five seconds. */
@@ -161,7 +151,7 @@ public final class WorkPage implements TablePage {
 		ui.actions().press(DreamTableScreenHandler.BUTTON_DISCARD);
 	}
 
-	public boolean confirming() {
+	private boolean confirming() {
 		return ui.farm().equals(armedFarm) && FarmPage.armed(Util.getMeasuringTimeMs() - armedAt);
 	}
 
@@ -181,7 +171,7 @@ public final class WorkPage implements TablePage {
 				: Text.translatable("gui.the_dream_table.project");
 	}
 
-	public void build() {
+	private void build() {
 		if (!ProjectState.canBuild(ui.handler())) {
 			return;
 		}
@@ -199,12 +189,12 @@ public final class WorkPage implements TablePage {
 		ui.actions().click();
 	}
 
-	public boolean canQueue() {
+	private boolean canQueue() {
 		return ui.handler().getPhase() == ProjectState.IDLE && ProjectState.canBuild(ui.handler());
 	}
 
 	/** Lines the farm up at the aimed spot; the server checks the spot and the queue's limit and says why when it refuses. */
-	public void queue() {
+	private void queue() {
 		if (!canQueue()) {
 			return;
 		}
@@ -219,7 +209,7 @@ public final class WorkPage implements TablePage {
 	}
 
 	/** "Next: A, B (+n)" while farms wait behind this one. */
-	private void addQueueLine(List<Line> lines) {
+	private void addQueueLine(List<OrderedText> lines, List<Integer> colors) {
 		List<String> queued = ui.handler().getQueuedFarms();
 		if (queued.isEmpty()) {
 			return;
@@ -229,10 +219,10 @@ public final class WorkPage implements TablePage {
 			names.append(index == 0 ? Text.empty() : Text.literal(", ")).append(SessionQueue.name(queued.get(index)));
 		}
 		int more = queued.size() - NAMED_QUEUED;
-		lines.add(new Line(more > 0 ? Text.translatable("gui.the_dream_table.queue_next_more", names, more) : Text.translatable("gui.the_dream_table.queue_next", names), HINT));
+		addLines(lines, colors, more > 0 ? Text.translatable("gui.the_dream_table.queue_next_more", names, more) : Text.translatable("gui.the_dream_table.queue_next", names), HINT);
 	}
 
-	public Text buildLabel() {
+	private Text buildLabel() {
 		return switch (ui.handler().getPhase()) {
 			case ProjectState.BUILDING -> Text.translatable("gui.the_dream_table.pause");
 			case ProjectState.BLOCKED -> Text.translatable("gui.the_dream_table.retry");
@@ -251,45 +241,38 @@ public final class WorkPage implements TablePage {
 		List<Integer> colors = new ArrayList<>();
 		List<OrderedText> lines = measureStatus(colors);
 		for (int line = 0; line < Math.min(MAX_STATUS_LINES, lines.size()); line++) {
-			ui.painter().draw(context, lines.get(line), flowX(), statusY() + line * LINE_HEIGHT, colors.get(line));
+			context.drawText(ui.painter().text(), lines.get(line), flowX(), statusY() + line * LINE_HEIGHT, colors.get(line), false);
 		}
 	}
 
-	/** One paragraph of the status block and its color. */
-	public record Line(Text text, int color) {
-	}
-
-	/** The status block: warnings before the start, the status or why it stopped, then the queue. */
-	public List<Line> statusTexts() {
+	/** The wrapped status lines, with each line's color added to {@code colors}. */
+	private List<OrderedText> statusLines(List<Integer> colors) {
 		BuildIssue issue = currentIssue();
-		List<Line> lines = new ArrayList<>();
+		List<OrderedText> lines = new ArrayList<>();
 		if (issue == null) {
 			if (ui.handler().getPhase() == ProjectState.IDLE) {
 				for (ImportNote note : FarmTemplates.notes(ui.farm())) {
-					lines.add(new Line(note.text(), NAME));
+					addLines(lines, colors, note.text(), NAME);
 				}
 			}
-			lines.add(new Line(status(), HINT));
+			addLines(lines, colors, status(), HINT);
 		} else {
-			lines.add(new Line(issue.what(), NAME));
-			lines.add(new Line(issue.fix(), HINT));
+			addLines(lines, colors, issue.what(), NAME);
+			addLines(lines, colors, issue.fix(), HINT);
 		}
-		addQueueLine(lines);
+		addQueueLine(lines, colors);
 		return lines;
 	}
 
 	/** Wraps the status once and remembers its height, so the rows below it don't wrap it again on every query. */
 	private List<OrderedText> measureStatus(List<Integer> colors) {
-		List<OrderedText> lines = new ArrayList<>();
-		for (Line line : statusTexts()) {
-			addLines(lines, colors, line.text(), line.color());
-		}
+		List<OrderedText> lines = statusLines(colors);
 		statusHeight = Math.max(STATUS_LINES, Math.min(MAX_STATUS_LINES, lines.size())) * LINE_HEIGHT;
 		return lines;
 	}
 
 	private void addLines(List<OrderedText> lines, List<Integer> colors, Text text, int color) {
-		for (OrderedText line : ui.painter().wrap(text, ui.view().flowWidth())) {
+		for (OrderedText line : ui.painter().text().wrapLines(text, ui.view().flowWidth())) {
 			lines.add(line);
 			colors.add(color);
 		}
@@ -367,7 +350,7 @@ public final class WorkPage implements TablePage {
 		return barY() + 16 + slot * (BUTTON_HEIGHT + BUTTON_GAP);
 	}
 
-	public boolean showsInfo() {
+	private boolean showsInfo() {
 		String farm = ui.farm();
 		if (!farm.equals(infoFarm)) {
 			infoFarm = farm;

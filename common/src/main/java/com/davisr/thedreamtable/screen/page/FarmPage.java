@@ -60,7 +60,7 @@ public final class FarmPage implements TablePage {
 		this.ui = ui;
 	}
 
-	public FarmLoader.Entry farm() {
+	private FarmLoader.Entry farm() {
 		int index = LoadedFarmsView.selectedIndex();
 		return index < 0 ? null : LoadedFarmsView.farms().get(index);
 	}
@@ -118,7 +118,7 @@ public final class FarmPage implements TablePage {
 	}
 
 	/** The built-in farm whose help a finished farm shows; a farm kept on its own saved design has its original farm's. */
-	public static String infoId(FarmLoader.Entry farm) {
+	static String infoId(FarmLoader.Entry farm) {
 		return FarmTemplates.baseId(farm.farmId());
 	}
 
@@ -126,98 +126,69 @@ public final class FarmPage implements TablePage {
 	public boolean click(double mouseX, double mouseY) {
 		FarmLoader.Entry farm = farm();
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(backRow(farm)))) {
-			leave();
+			armedKey = "";
+			ui.go(DreamTableScreenHandler.PAGE_LOADED, DreamTableScreenHandler.BUTTON_FARM_BACK);
 			return true;
 		}
 		if (farm == null) {
 			return false;
 		}
 		if (FarmInfo.hasInfo(infoId(farm)) && ui.buttonHit(mouseX, mouseY, flowX(), infoButtonY())) {
-			help();
+			armedKey = "";
+			ui.go(DreamTableScreenHandler.PAGE_MY_FARM_INFO, DreamTableScreenHandler.BUTTON_MY_FARM_INFO);
 			return true;
 		}
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(row(farm, FAVORITE)))) {
-			favorite(farm);
+			LoadedFarmsView.preference(farm.key(), farm.favorite() ? FarmPreferencePayload.Operation.UNFAVORITE : FarmPreferencePayload.Operation.FAVORITE);
 			return true;
 		}
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(row(farm, TRACK)))) {
-			track(farm);
+			LoadedFarmsView.preference(farm.key(), farm.tracked() ? FarmPreferencePayload.Operation.UNTRACK : FarmPreferencePayload.Operation.TRACK);
 			return true;
 		}
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(LOADED)) && LoadedFarmsView.limit() > 0) {
-			keepLoaded(farm);
+			if (!canLoad(farm)) {
+				ui.actions().message(Text.translatable("gui.the_dream_table.loaded_full", LoadedFarmsView.limit()));
+				return true;
+			}
+			LoadedFarmsView.toggle(farm.key());
+			ui.actions().click();
 			return true;
 		}
 		if (farm.available() && ui.buttonHit(mouseX, mouseY, flowX(), rowY(REPAIR)) && farm.missing() != 0) {
-			repair(farm);
+			if (ProjectState.locked(ui.handler())) {
+				ui.message("gui.the_dream_table.repair_busy");
+				return true;
+			}
+			ui.handler().preview(farm.designId(), DreamTableScreenHandler.PAGE_WORK);
+			LoadedFarmsView.care(ui.handler().getTablePos(), farm.key(), FarmCarePayload.Action.REPAIR);
+			ui.actions().click();
 			return true;
 		}
+		if (!farm.available()) {
+			if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(takeDownRow(farm)))) {
+				LoadedFarmsView.care(ui.handler().getTablePos(), farm.key(), FarmCarePayload.Action.FORGET);
+				ui.actions().click();
+				ui.go(DreamTableScreenHandler.PAGE_LOADED, DreamTableScreenHandler.BUTTON_FARM_BACK);
+				return true;
+			}
+			return false;
+		}
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(takeDownRow(farm)))) {
-			takeDown(farm);
+			if (!confirming(farm)) {
+				armedKey = farm.key();
+				armedAt = Util.getMeasuringTimeMs();
+				ui.actions().click();
+				ui.hint("gui.the_dream_table.take_down_click", LoadedFarmsPage.name(farm));
+			} else if (confirms(Util.getMeasuringTimeMs() - armedAt)) {
+				armedKey = "";
+				LoadedFarmsView.care(ui.handler().getTablePos(), farm.key(), FarmCarePayload.Action.TAKE_DOWN);
+				ui.actions().click();
+				ui.go(DreamTableScreenHandler.PAGE_LOADED, DreamTableScreenHandler.BUTTON_FARM_BACK);
+			}
 			return true;
 		}
 		return false;
-	}
-
-	/** Back to My Builds. */
-	public void leave() {
-		armedKey = "";
-		ui.go(DreamTableScreenHandler.PAGE_LOADED, DreamTableScreenHandler.BUTTON_FARM_BACK);
-	}
-
-	/** Opens the farm's help. */
-	public void help() {
-		armedKey = "";
-		ui.go(DreamTableScreenHandler.PAGE_MY_FARM_INFO, DreamTableScreenHandler.BUTTON_MY_FARM_INFO);
-	}
-
-	public void favorite(FarmLoader.Entry farm) {
-		LoadedFarmsView.preference(farm.key(), farm.favorite() ? FarmPreferencePayload.Operation.UNFAVORITE : FarmPreferencePayload.Operation.FAVORITE);
-	}
-
-	public void track(FarmLoader.Entry farm) {
-		LoadedFarmsView.preference(farm.key(), farm.tracked() ? FarmPreferencePayload.Operation.UNTRACK : FarmPreferencePayload.Operation.TRACK);
-	}
-
-	/** Switches Keep Loaded, or says the limit is reached. The server limit of 0 is checked by the caller. */
-	public void keepLoaded(FarmLoader.Entry farm) {
-		if (!canLoad(farm)) {
-			ui.actions().message(Text.translatable("gui.the_dream_table.loaded_full", LoadedFarmsView.limit()));
-			return;
-		}
-		LoadedFarmsView.toggle(farm.key());
-		ui.actions().click();
-	}
-
-	public void repair(FarmLoader.Entry farm) {
-		if (ProjectState.locked(ui.handler())) {
-			ui.message("gui.the_dream_table.repair_busy");
-			return;
-		}
-		ui.handler().preview(farm.designId(), DreamTableScreenHandler.PAGE_WORK);
-		LoadedFarmsView.care(ui.handler().getTablePos(), farm.key(), FarmCarePayload.Action.REPAIR);
-		ui.actions().click();
-	}
-
-	/** One click of Take Down, which asks for a second; a farm the mod no longer has is forgotten at once. */
-	public void takeDown(FarmLoader.Entry farm) {
-		if (!farm.available()) {
-			LoadedFarmsView.care(ui.handler().getTablePos(), farm.key(), FarmCarePayload.Action.FORGET);
-			ui.actions().click();
-			ui.go(DreamTableScreenHandler.PAGE_LOADED, DreamTableScreenHandler.BUTTON_FARM_BACK);
-			return;
-		}
-		if (!confirming(farm)) {
-			armedKey = farm.key();
-			armedAt = Util.getMeasuringTimeMs();
-			ui.actions().click();
-			ui.hint("gui.the_dream_table.take_down_click", LoadedFarmsPage.name(farm));
-		} else if (confirms(Util.getMeasuringTimeMs() - armedAt)) {
-			armedKey = "";
-			LoadedFarmsView.care(ui.handler().getTablePos(), farm.key(), FarmCarePayload.Action.TAKE_DOWN);
-			ui.actions().click();
-			ui.go(DreamTableScreenHandler.PAGE_LOADED, DreamTableScreenHandler.BUTTON_FARM_BACK);
-		}
 	}
 
 	/** Storage use, the items held with their counts, and the farm's block count, from the latest {@link FarmDetailsPayload}. */
@@ -236,7 +207,7 @@ public final class FarmPage implements TablePage {
 	}
 
 	/** Null when the farm has no readable storage to measure; otherwise says it is still measuring, found nothing, or heads the list. */
-	public static Text productionText(FarmDetailsPayload details) {
+	static Text productionText(FarmDetailsPayload details) {
 		if (details == null || !details.loaded() || details.containers() == 0) {
 			return null;
 		}
@@ -247,7 +218,7 @@ public final class FarmPage implements TablePage {
 	}
 
 	/** The items to draw under the production line: none while it is measuring. */
-	public static List<String> productionItems(FarmDetailsPayload details) {
+	private static List<String> productionItems(FarmDetailsPayload details) {
 		return details == null || details.productionMinutes() < PRODUCTION_MINUTES || productionText(details) == null ? List.of() : details.production();
 	}
 
@@ -256,7 +227,7 @@ public final class FarmPage implements TablePage {
 		return summaryText(farm, LoadedFarmsView.viewer());
 	}
 
-	public static Text summaryText(FarmLoader.Entry farm, FarmListing.Viewer viewer) {
+	static Text summaryText(FarmLoader.Entry farm, FarmListing.Viewer viewer) {
 		Text state = farm.available() ? LoadedFarmsPage.state(farm) : Text.translatable(FarmTemplates.isImported(farm.farmId())
 				? "gui.the_dream_table.farm_file_missing" : "gui.the_dream_table.farm_removed");
 		Text loadedState = Text.translatable(farm.loaded() ? "gui.the_dream_table.kept_loaded" : "gui.the_dream_table.not_kept_loaded");
@@ -266,7 +237,7 @@ public final class FarmPage implements TablePage {
 		return Text.translatable("gui.the_dream_table.joined", state, operating);
 	}
 
-	public static Text storageText(FarmDetailsPayload details) {
+	private static Text storageText(FarmDetailsPayload details) {
 		if (details == null) {
 			return Text.translatable("gui.the_dream_table.loaded_waiting");
 		}
@@ -280,7 +251,7 @@ public final class FarmPage implements TablePage {
 		return Text.translatable("gui.the_dream_table.storage_use", details.stored(), details.capacity(), percent);
 	}
 
-	public static Text infoText(FarmDetailsPayload details) {
+	private static Text infoText(FarmDetailsPayload details) {
 		return details.containers() > 0
 				? Text.translatable("gui.the_dream_table.farm_info", details.blocks(), details.containers())
 				: Text.translatable("gui.the_dream_table.farm_size", details.blocks());
@@ -288,7 +259,7 @@ public final class FarmPage implements TablePage {
 
 	/** Lines the text takes when wrapped to the page, at least one so an empty spot keeps its room. */
 	private int lines(Text text) {
-		return text == null ? 1 : Math.max(1, ui.painter().wrap(text, ui.view().flowWidth()).size());
+		return text == null ? 1 : Math.max(1, ui.painter().text().wrapLines(text, ui.view().flowWidth()).size());
 	}
 
 	/**
@@ -323,7 +294,7 @@ public final class FarmPage implements TablePage {
 	 * Asks for the farm's alert page when the list says it has an alert, and acknowledges the events of the page once it
 	 * arrives and is drawn. Done by {@link #draw} only, never by the height math.
 	 */
-	public void syncAlerts(FarmLoader.Entry farm) {
+	private void syncAlerts(FarmLoader.Entry farm) {
 		if (farm == null || farm.alerts() <= 0) {
 			return;
 		}
@@ -335,7 +306,7 @@ public final class FarmPage implements TablePage {
 		}
 	}
 
-	public static Text condition(FarmDetailsPayload details) {
+	private static Text condition(FarmDetailsPayload details) {
 		if (details.missing() == FarmLoader.UNKNOWN) {
 			return Text.translatable("gui.the_dream_table.condition_unloaded");
 		}
@@ -353,18 +324,18 @@ public final class FarmPage implements TablePage {
 
 	/** Draws the text wrapped from y, stopping before bottom, and returns where the next line goes. */
 	private int drawWrapped(DrawContext context, Text text, int y, int bottom, int color) {
-		for (OrderedText line : ui.painter().wrap(text, ui.view().flowWidth())) {
+		for (OrderedText line : ui.painter().text().wrapLines(text, ui.view().flowWidth())) {
 			if (y + LINE_HEIGHT > bottom) {
 				break;
 			}
-			ui.painter().draw(context, line, flowX(), y, color);
+			context.drawText(ui.painter().text(), line, flowX(), y, color, false);
 			y += LINE_HEIGHT;
 		}
 		return y;
 	}
 
 	/** Names the farm and where it is, so the second click can't hit the wrong one. */
-	public static Text takeDownWarning(FarmLoader.Entry farm) {
+	private static Text takeDownWarning(FarmLoader.Entry farm) {
 		return Text.translatable("gui.the_dream_table.take_down_warning", LoadedFarmsPage.name(farm), farm.where().getX(), farm.where().getY(), farm.where().getZ());
 	}
 
@@ -380,7 +351,7 @@ public final class FarmPage implements TablePage {
 			int itemY = y + itemRow(index) * ITEM_ROW_HEIGHT;
 			ItemStack stack = new ItemStack(Registries.ITEM.get(id));
 			context.drawItem(stack, itemX, itemY);
-			ui.painter().draw(context, Text.literal(shortCount(counts.get(index))), itemX, itemY + 17, HINT);
+			context.drawText(ui.painter().text(), shortCount(counts.get(index)), itemX, itemY + 17, HINT, false);
 			ui.hoverItem(stack, Text.translatable(countKey, String.format(Locale.ROOT, "%,d", counts.get(index))).formatted(Formatting.GRAY), itemX, itemY, mouseX, mouseY);
 		}
 	}
@@ -406,12 +377,12 @@ public final class FarmPage implements TablePage {
 	}
 
 	/** "64", "1.2k": short enough to sit under a 16 pixel icon. */
-	public static String shortCount(int count) {
+	private static String shortCount(int count) {
 		return count < 1000 ? Integer.toString(count) : count < 10000 ? String.format(Locale.ROOT, "%.1fk", count / 1000.0) : count / 1000 + "k";
 	}
 
 	/** Off when the server turned keeping farms loaded off, or when the limit is reached and this farm isn't one of them. */
-	public static boolean canLoad(FarmLoader.Entry farm) {
+	private static boolean canLoad(FarmLoader.Entry farm) {
 		return LoadedFarmsView.limit() > 0 && (farm.loaded() || !farm.ownerQuotaFull());
 	}
 
@@ -428,7 +399,7 @@ public final class FarmPage implements TablePage {
 	}
 
 	/** Why Keep Loaded can't be changed, or null when it can. */
-	public static Text keepLoadedReason(int limit, boolean loaded, boolean ownerQuotaFull) {
+	static Text keepLoadedReason(int limit, boolean loaded, boolean ownerQuotaFull) {
 		if (limit <= 0) {
 			return Text.translatable("gui.the_dream_table.reason_keep_loaded_server");
 		}
@@ -436,14 +407,14 @@ public final class FarmPage implements TablePage {
 	}
 
 	/** Why Repair is off, or null when it can be used: not while the table is busy, not for a whole farm. */
-	public static Text repairReason(boolean tableBusy, int missing) {
+	static Text repairReason(boolean tableBusy, int missing) {
 		if (tableBusy) {
 			return Text.translatable("gui.the_dream_table.repair_busy");
 		}
 		return missing == 0 ? Text.translatable("gui.the_dream_table.reason_repair_whole") : null;
 	}
 
-	public static Text loadedLabel(FarmLoader.Entry farm) {
+	private static Text loadedLabel(FarmLoader.Entry farm) {
 		if (farm.loaded()) {
 			return Text.translatable("gui.the_dream_table.keep_loaded_on");
 		}
@@ -454,7 +425,7 @@ public final class FarmPage implements TablePage {
 	}
 
 	/** "Repair · 12 missing", "Nothing To Repair" when the farm is whole, or just "Repair" while part of it is unloaded. */
-	public static Text repairLabel(FarmLoader.Entry farm) {
+	private static Text repairLabel(FarmLoader.Entry farm) {
 		if (farm.missing() == 0) {
 			return Text.translatable("gui.the_dream_table.repair_none");
 		}
@@ -464,7 +435,7 @@ public final class FarmPage implements TablePage {
 		return Text.translatable("gui.the_dream_table.repair_missing", farm.missing());
 	}
 
-	public boolean confirming(FarmLoader.Entry farm) {
+	private boolean confirming(FarmLoader.Entry farm) {
 		return farm.key().equals(armedKey) && armed(Util.getMeasuringTimeMs() - armedAt);
 	}
 

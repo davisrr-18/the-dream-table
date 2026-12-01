@@ -38,9 +38,9 @@ public final class SchemesHelpPage implements TablePage {
 		for (FarmInfoText.Row row : layout().rows()) {
 			int y = textY + row.top();
 			if (row.bullet()) {
-				ui.painter().draw(context, Text.literal(BULLET), flowX(), y, HINT);
+				context.drawText(ui.painter().text(), BULLET, flowX(), y, HINT, false);
 			}
-			ui.painter().draw(context, row.text(), flowX() + row.indent(), y, row.color());
+			context.drawText(ui.painter().text(), row.text(), flowX() + row.indent(), y, row.color(), false);
 		}
 		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), flowX(), backY(), mouseX, mouseY, true, false);
 	}
@@ -68,13 +68,13 @@ public final class SchemesHelpPage implements TablePage {
 	private FarmInfoText.Layout layout() {
 		int width = ui.view().flowWidth();
 		if (width != laidOutWidth) {
-			layout = FarmInfoText.layout(sections(), width, (text, wrapWidth) -> ui.painter().wrap(text, wrapWidth));
+			layout = FarmInfoText.layout(sections(), width, (text, wrapWidth) -> ui.painter().text().wrapLines(text, wrapWidth));
 			laidOutWidth = width;
 		}
 		return layout;
 	}
 
-	public static List<FarmInfoText.Heading> sections() {
+	private static List<FarmInfoText.Heading> sections() {
 		return SECTIONS.stream().map(name -> new FarmInfoText.Heading(KEY + name, FarmInfo.lines(KEY + name + ".text"))).toList();
 	}
 

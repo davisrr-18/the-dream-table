@@ -47,8 +47,6 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	/** How It Works opened from a finished farm's page in My Farms. */
 	public static final int PAGE_MY_FARM_INFO = 23;
 	/** Plus the category index, so a reopened menu returns to the same category. */
-	public static final int PAGE_FARMS_HUB = 24;
-	public static final int PAGE_QUEUE = 25;
 	public static final int PAGE_CATEGORY = 10;
 
 	public static final int BUTTON_REQUIREMENTS = 100;
@@ -70,7 +68,6 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int BUTTON_QUEUE_START = 116;
 	public static final int BUTTON_QUEUE_CLEAR = 117;
 	public static final int BUTTON_MY_FARM_INFO = 118;
-	public static final int BUTTON_FARMS_HUB = 119;
 	public static final int BUTTON_OPTIONS = 120;
 	public static final int BUTTON_OPTIONS_BACK = 121;
 	public static final int BUTTON_SPEED_OPEN = 140;
@@ -98,7 +95,6 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int BUTTON_TAB_FARMS = 3301;
 	public static final int BUTTON_TAB_SCHEMATICS = 3302;
 	public static final int BUTTON_TAB_SETTINGS = 3303;
-	public static final int BUTTON_TAB_QUEUE = 3304;
 
 	/** The schematics My Schematics lists and can press: the first MAX_SCHEMES, since a longer list would read its ids as swaps. */
 	public static <T> List<T> firstSchemes(List<T> schemes) {
@@ -231,39 +227,6 @@ public class DreamTableScreenHandler extends ScreenHandler {
 			Slot slot = playerSlot(index);
 			slot.id = FarmTemplate.MAX_SLOTS + index;
 			slots.set(slot.id, slot);
-		}
-	}
-
-	/** Where a slot goes: material slots are 0 to {@code MAX_SLOTS - 1}, then the player's, in the slot ids' order. */
-	public interface SlotPlaces {
-		int x(int id);
-
-		int y(int id);
-	}
-
-	/**
-	 * {@link #alignSlots} for the side menu window's Requirements page, which places each slot from its own drawing.
-	 * Client only; {@code order} is the card position of each material.
-	 */
-	public void placeSlots(int[] order, SlotPlaces places) {
-		if (!client) {
-			return;
-		}
-		slotOrder = identity();
-		System.arraycopy(order, 0, slotOrder, 0, Math.min(order.length, slotOrder.length));
-		// Compact screens lay the slots out again after these.
-		slotColumns = -1;
-		for (int id = 0; id < slots.size(); id++) {
-			Slot slot = slots.get(id);
-			int x = places.x(id);
-			int y = places.y(id);
-			if (slot.x == x && slot.y == y) {
-				continue;
-			}
-			Slot moved = id < FarmTemplate.MAX_SLOTS ? new MaterialSlot(materialInventory, id, x, y, this)
-					: new PlayerSlot(playerInventory, slot.getIndex(), x, y);
-			moved.id = id;
-			slots.set(id, moved);
 		}
 	}
 

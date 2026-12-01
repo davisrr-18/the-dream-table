@@ -87,18 +87,11 @@ public final class SearchBox {
 	}
 
 	public void draw(DrawContext context, Painter painter, int x, int y, int width) {
-		draw(context, painter, x, y, width, true);
-	}
-
-	/** {@code framed} off leaves the box to a page that drew its own. */
-	public void draw(DrawContext context, Painter painter, int x, int y, int width, boolean framed) {
 		if (!visible()) {
 			return;
 		}
 		TextRenderer text = painter.text();
-		if (framed) {
-			painter.field(context, x, y, width, HEIGHT, field.isFocused());
-		}
+		painter.field(context, x, y, width, HEIGHT, field.isFocused());
 		field.setX(x + INSET);
 		field.setY(y + 5);
 		field.setWidth(width - INSET * 2);

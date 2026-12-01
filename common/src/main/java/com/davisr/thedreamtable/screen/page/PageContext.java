@@ -180,16 +180,6 @@ public final class PageContext {
 		focusRing(context, id, x, y, width, BUTTON_HEIGHT);
 	}
 
-	/** A clickable part the page draws itself; Enter on it clicks its middle. */
-	public void region(String stableKey, Text label, UiRect bounds, boolean enabled) {
-		register(stableKey, label, Text.empty(), Text.empty(), bounds.x(), bounds.y(), bounds.width(), bounds.height(), false, enabled);
-	}
-
-	/** Whether the control registered under {@code stableKey} should draw a focus ring. */
-	public boolean focused(String stableKey) {
-		return idOf(stableKey).equals(focusedControl);
-	}
-
 	/** A text box the keyboard reaches in page order; the screen gives the box itself the focus when this control is focused. */
 	public void fieldAt(String stableKey, Text label, int x, int y, int width, int height, boolean enabled) {
 		register(stableKey, label, Text.empty(), Text.empty(), x, y, width, height, false, enabled);
@@ -228,17 +218,11 @@ public final class PageContext {
 	 * routes those keys to {@link TablePage#adjust}). Enter or Space runs {@code activate}. The caller draws the track.
 	 */
 	public void sliderAt(String stableKey, DrawContext context, Text label, Text value, UiRect bounds, Runnable activate) {
-		ControlId id = slider(stableKey, label, value, bounds, activate);
-		focusRing(context, id, bounds.x(), bounds.y(), bounds.width(), bounds.height());
-	}
-
-	/** {@link #sliderAt} for a page that draws the focus ring itself, in its own units. */
-	public ControlId slider(String stableKey, Text label, Text value, UiRect bounds, Runnable activate) {
 		int index = controlIndex++;
 		ControlId id = ControlId.of("page." + pageId, stableKey == null ? Integer.toString(index) : stableKey);
 		controls.add(new ControlSpec(id, ControlGroup.CONTENT, bounds, label, value, true, false, Text.empty(), bounds.y(), bounds.x()));
 		controlActions.put(id, activate);
-		return id;
+		focusRing(context, id, bounds.x(), bounds.y(), bounds.width(), bounds.height());
 	}
 
 	/** The id a control registered under {@code stableKey} has on the current page. */
@@ -289,8 +273,8 @@ public final class PageContext {
 	}
 
 	private int centeredNote(DrawContext context, Text text, int y, int x, int width, int color) {
-		for (OrderedText line : painter.wrap(text, width)) {
-			painter.draw(context, line, x + (width - painter.width(line)) / 2, y, color);
+		for (OrderedText line : painter.text().wrapLines(text, width)) {
+			context.drawText(painter.text(), line, x + (width - painter.text().getWidth(line)) / 2, y, color, false);
 			y += 11;
 		}
 		return y;

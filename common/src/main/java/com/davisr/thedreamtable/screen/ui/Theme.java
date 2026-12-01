@@ -18,24 +18,19 @@ public final class Theme {
 	public static final int SEARCH_SPACE = 26;
 	public static final int TAB_HEIGHT = 30;
 
-	public static final int PANEL = 0xFFF4EFE5;
-	public static final int PANEL_EDGE = 0xFFB9CBDD;
-	public static final int EDGE = 0xFFE0D7C5;
-	public static final int CARD_FILL = 0xFFFBF9F4;
-	public static final int CARD_FILL_HOVER = 0xFFFFFFFF;
-	public static final int CARD_FILL_SELECTED = 0xFFEAF2FA;
-	public static final int ICON_FILL = 0xFFF2ECE0;
-	public static final int DISABLED_FILL = 0xFFEAE4D8;
-	public static final int TRACK = 0xFFDCD3C1;
-	public static final int NAVY = 0xFF14213D;
-	public static final int BLUE = 0xFF2B6DA7;
-	public static final int BLUE_DEEP = 0xFF1D4F82;
-	/** The sheet behind the side menu window. */
-	public static final int SHEET = 0xFFC9DAEB;
-	public static final int BLUE_HOVER = 0xFF3A86C4;
+	public static final int HEADER_COLOR = 0xFF2B6DA7;
+	public static final int PANEL = 0xFFF4ECDF;
+	public static final int CARD_FILL = 0xFFF5EFE4;
+	public static final int CARD_FILL_HOVER = 0xFFFBF8F1;
+	public static final int CARD_FILL_SELECTED = 0xFFEEE7DA;
+	public static final int CARD_SHADE = 0xFFDDD3C0;
+	public static final int NAVY = 0xFF06274F;
+	public static final int BLUE = 0xFF2C6CA9;
+	public static final int BLUE_HOVER = 0xFF3F86C6;
 	public static final int CYAN = 0xFF38BEFB;
 	public static final int ACCENT = 0xFF2B6DA7;
 	public static final int TITLE = 0xFFFFFFFF;
+	public static final int SUBTITLE = 0xFFC9DDEE;
 	public static final int NAME = 0xFF14213D;
 	public static final int HINT = 0xFF5F6E7E;
 	public static final int MUTED = 0xFF8A94A0;
@@ -47,6 +42,12 @@ public final class Theme {
 	public static final int NOTICE_PROBLEM = 0xFF5555;
 	public static final int NOTICE_PROBLEM_EDGE = 0xFF5555;
 	public static final int NOTICE_INFO_EDGE = 0x55FF55;
+	public static final int TRACK_EDGE = 0xFF04203F;
+	public static final int TRACK_FILL = 0xFF0B3560;
+	public static final int THUMB_EDGE = 0xFF0A2A52;
+	public static final int THUMB_FILL = 0xFF2F78C4;
+	public static final int THUMB_LIGHT = 0xFF5AAEF0;
+	public static final int THUMB_DARK = 0xFF1E5A9A;
 
 	private Theme() {
 	}

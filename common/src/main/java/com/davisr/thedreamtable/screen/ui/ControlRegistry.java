@@ -60,10 +60,6 @@ public final class ControlRegistry {
 		if (direction == 0) {
 			return focusedId();
 		}
-		Optional<ControlSpec> focusedControl = focusedSpec();
-		if (focusedControl.isPresent() && focusedControl.get().group() == ControlGroup.CONTENT) {
-			return moveAlongRow(focusedControl.get(), Integer.signum(direction));
-		}
 		List<ControlSpec> tabs = controls.stream().filter(control -> control.group() == ControlGroup.PRIMARY_TABS).toList();
 		int current = indexOf(tabs, focused);
 		if (current < 0 || tabs.isEmpty()) {
@@ -72,16 +68,6 @@ public final class ControlRegistry {
 		ControlSpec target = tabs.get(Math.floorMod(current + Integer.signum(direction), tabs.size()));
 		setFocus(target);
 		return Optional.of(target.id());
-	}
-
-	/** The nearest control on the same row in that direction; empty at the row's end. */
-	private Optional<ControlId> moveAlongRow(ControlSpec origin, int sign) {
-		Optional<ControlSpec> target = controls.stream()
-				.filter(control -> control.group() == origin.group() && control.row() == origin.row())
-				.filter(control -> sign > 0 ? control.column() > origin.column() : control.column() < origin.column())
-				.min(Comparator.comparingInt(control -> Math.abs(control.column() - origin.column())));
-		target.ifPresent(this::setFocus);
-		return target.map(ControlSpec::id);
 	}
 
 	public Optional<ControlId> moveVertical(int direction) {

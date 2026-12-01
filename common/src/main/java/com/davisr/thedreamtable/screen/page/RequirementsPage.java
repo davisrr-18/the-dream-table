@@ -8,6 +8,7 @@ import com.davisr.thedreamtable.farm.MaterialSpec;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.RequirementsLayout;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -31,6 +32,7 @@ public final class RequirementsPage implements TablePage {
 	@Override
 	public void draw(DrawContext context, int mouseX, int mouseY) {
 		DreamTableScreenHandler handler = ui.handler();
+		TextRenderer text = ui.painter().text();
 		int columns = columns();
 		int count = ui.materialCount();
 		boolean creative = ui.actions().creative();
@@ -64,12 +66,12 @@ public final class RequirementsPage implements TablePage {
 			if (table != null) {
 				boolean nearby = WaterRow.nearby(table, template);
 				// Red only while water is missing for real: no source nearby and the buckets are not all delivered.
-				ui.painter().draw(context, Text.translatable(WaterRow.key(nearby)), left + RequirementsLayout.columnX(0),
-						top + RequirementsLayout.waterY(count, columns), nearby ? ACCENT : creative || waterBucketsDelivered(template, handler) ? HINT : ERROR);
+				context.drawText(text, Text.translatable(WaterRow.key(nearby)), left + RequirementsLayout.columnX(0),
+						top + RequirementsLayout.waterY(count, columns), nearby ? ACCENT : creative || waterBucketsDelivered(template, handler) ? HINT : ERROR, false);
 			}
 		}
-		ui.painter().draw(context, Text.translatable("gui.the_dream_table.inventory"), left + RequirementsLayout.inventoryX(columns),
-				top + RequirementsLayout.inventoryLabelY(count, columns), HINT);
+		context.drawText(text, Text.translatable("gui.the_dream_table.inventory"), left + RequirementsLayout.inventoryX(columns),
+				top + RequirementsLayout.inventoryLabelY(count, columns), HINT, false);
 		for (int index = FarmTemplate.MAX_SLOTS; index < handler.slots.size(); index++) {
 			Slot slot = handler.getSlot(index);
 			// Same rule as DreamTableScreen.drawSlot: a slot cut by the clip shows neither item nor frame, since it cannot be clicked.
@@ -87,7 +89,7 @@ public final class RequirementsPage implements TablePage {
 		ui.button(context, Text.translatable("gui.the_dream_table.back"), backY(), mouseX, mouseY, true, false);
 	}
 
-	public static boolean waterBucketsDelivered(FarmTemplate template, DreamTableScreenHandler handler) {
+	private static boolean waterBucketsDelivered(FarmTemplate template, DreamTableScreenHandler handler) {
 		for (int index = 0; index < template.materials().size(); index++) {
 			MaterialSpec spec = template.materials().get(index);
 			if (spec.item() == net.minecraft.item.Items.WATER_BUCKET && handler.supplied(index) < spec.count()) {
@@ -125,7 +127,7 @@ public final class RequirementsPage implements TablePage {
 	}
 
 	/** Why Deliver From Nearby is off, or null: the server setting wins over this player's own switch. */
-	public String nearbyBlocker(boolean creative) {
+	private String nearbyBlocker(boolean creative) {
 		return nearbyBlocker(creative, ui.handler().nearbyDeliveryAllowed(), ClientSettings.deliverFromNearby());
 	}
 

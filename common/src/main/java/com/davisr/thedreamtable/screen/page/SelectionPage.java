@@ -1,9 +1,9 @@
 package com.davisr.thedreamtable.screen.page;
 
 import com.davisr.thedreamtable.block.entity.SessionQueue;
-import com.davisr.thedreamtable.farm.FarmInfo;
 import com.davisr.thedreamtable.farm.FarmOptions;
 import com.davisr.thedreamtable.farm.FarmOptions.Category;
+import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.gui.DrawContext;
@@ -11,35 +11,23 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /**
- * The home page. While the table holds a project, its card with the build's progress goes back to it, and quick actions
- * open its help, materials and requirements. Below, the categories to choose from and the queued farms, in the order they
- * will be built, with the buttons that start or drop the queue. On wide screens the two halves stand side by side; on
- * compact ones everything is one column, the queue first.
+ * The first menu page. While the table holds a project, a card at the top names it and goes straight back to it. Below,
+ * while farms are queued, they are listed in the order they will be built, followed by the buttons that start or drop the
+ * queue. Then the category cards in two groups, Farms and Utilities; the project's category is highlighted.
  */
 public final class SelectionPage implements TablePage {
 	private static final Category[] CATEGORIES = Category.values();
 
+	/** The categories before this one are farms; it and what follows are utilities. */
+	static final int FARM_CARDS = Category.SMELTERS.ordinal();
 	/** Room a group's heading takes above its cards. */
 	static final int HEADING = 14;
-	/** The home page starts a little higher than a list, so a project fits without scrolling. */
-	private static final int RAISE = 4;
-	static final int ACTION_HEIGHT = 13;
-	private static final int ACTION_GAP = 2;
-	/** Between the cards of both halves, so their rows line up and Up and Down stay in one column. */
-	private static final int ROW_GAP = 3;
-	/** Heading, card, a small gap and the progress bar. */
-	static final int PROJECT_HEIGHT = HEADING + CARD_HEIGHT + 3 + 6;
-	static final int ACTIONS_HEIGHT = HEADING + 3 * ACTION_HEIGHT + 2 * ACTION_GAP;
-
-	private record Action(String key, String label, int page, int button) {
-	}
 
 	private final PageContext ui;
 
@@ -49,169 +37,114 @@ public final class SelectionPage implements TablePage {
 
 	@Override
 	public void draw(DrawContext context, int mouseX, int mouseY) {
-		if (hasProject()) {
-			drawProject(context, mouseX, mouseY);
-			drawActions(context, mouseX, mouseY);
-		}
-		// Tab follows the drawing order: on one column the queue stands above the categories.
-		if (ui.view().columnCount() == 1) {
-			drawQueue(context, mouseX, mouseY);
-			drawCategories(context, mouseX, mouseY);
-		} else {
-			drawCategories(context, mouseX, mouseY);
-			drawQueue(context, mouseX, mouseY);
-		}
-	}
-
-	private void drawProject(DrawContext context, int mouseX, int mouseY) {
-		Viewport view = ui.view();
-		int x = view.collectionX();
-		int y = top(view);
-		heading(context, "gui.the_dream_table.group_current", x, y);
-		ItemStack icon = icon(ui.farm());
-		int done = ui.handler().getBuildIndex();
-		int total = ui.handler().getTotal();
-		boolean started = total > 0 && ui.handler().getPhase() != ProjectState.IDLE;
-		Text status = started ? Text.translatable("gui.the_dream_table.home_progress", done * 100 / total, done, total)
-				: Text.translatable("gui.the_dream_table.current_open");
-		ui.cardAt("current", context, icon, SessionQueue.name(ui.farm()), status, x, y + HEADING, CARD_WIDTH, mouseX, mouseY, true, true);
-		ui.painter().progress(context, x, y + HEADING + CARD_HEIGHT + 3, CARD_WIDTH, started ? done : 0, total);
-	}
-
-	private void drawActions(DrawContext context, int mouseX, int mouseY) {
-		Viewport view = ui.view();
-		int x = actionsX(view);
-		heading(context, "gui.the_dream_table.group_actions", x, actionsY(view));
-		List<Action> actions = actions();
-		for (int index = 0; index < actions.size(); index++) {
-			Action action = actions.get(index);
-			ui.chipAt(action.key(), context, Text.translatable(action.label()), x, actionY(view, index), CARD_WIDTH, ACTION_HEIGHT, mouseX, mouseY);
-		}
-	}
-
-	/** The project's own pages; help only for a farm that has it, as on the Work page. */
-	private List<Action> actions() {
-		List<Action> actions = new ArrayList<>();
-		if (FarmInfo.hasInfo(ui.farm())) {
-			actions.add(new Action("info", "gui.the_dream_table.info_button", DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.BUTTON_FARM_INFO));
-		}
-		actions.add(new Action("materials", "gui.the_dream_table.materials", DreamTableScreenHandler.PAGE_MATERIALS, DreamTableScreenHandler.BUTTON_MATERIALS));
-		actions.add(new Action("requirements", "gui.the_dream_table.requirements", DreamTableScreenHandler.PAGE_REQUIREMENTS, DreamTableScreenHandler.BUTTON_REQUIREMENTS));
-		return actions;
-	}
-
-	private void drawCategories(DrawContext context, int mouseX, int mouseY) {
-		Viewport view = ui.view();
 		Category current = Category.of(ui.farm()).orElse(null);
-		heading(context, "gui.the_dream_table.group_choose", view.collectionX(), categoryY(view, 0, hasProject(), queuedCount()) - HEADING);
+		FarmOptions.byId(ui.farm()).ifPresent(option -> drawCurrent(context, option, mouseX, mouseY));
+		drawQueue(context, mouseX, mouseY);
+		heading(context, "gui.the_dream_table.group_farms", 0);
+		heading(context, "gui.the_dream_table.group_utilities", FARM_CARDS);
 		for (int index = 0; index < CATEGORIES.length; index++) {
 			Category category = CATEGORIES[index];
 			ui.cardAt("category." + category.name().toLowerCase(Locale.ROOT), context, category.icon().getDefaultStack(), category.title(), count(category),
-					view.collectionX(), categoryY(view, index, hasProject(), queuedCount()), CARD_WIDTH, mouseX, mouseY, category == current, true);
+					cardX(ui.view(), index), cardY(index), cardWidth(ui.view(), index), mouseX, mouseY, category == current, true);
 		}
+	}
+
+	private void drawCurrent(DrawContext context, FarmOption option, int mouseX, int mouseY) {
+		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.group_current"), ui.view().collectionX(), ui.view().cardY(0) + 3, ACCENT, false);
+		ui.cardAt("current", context, option.icon().getDefaultStack(), option.title(),
+				Text.translatable("gui.the_dream_table.current_open"), ui.view().collectionX(), currentY(), ui.view().flowWidth(), mouseX, mouseY, true, true);
+	}
+
+	/** The room the current project takes at the top: its heading and its card. */
+	static int currentRoom(boolean current) {
+		return current ? HEADING + CARD_HEIGHT + CARD_GAP : 0;
+	}
+
+	private int currentY() {
+		return ui.view().cardY(0) + HEADING;
+	}
+
+	private int currentRoom() {
+		return currentRoom(FarmOptions.byId(ui.farm()).isPresent());
 	}
 
 	/** The queued farms, one under the other, numbered in building order. The cards only inform. */
 	private void drawQueue(DrawContext context, int mouseX, int mouseY) {
-		Viewport view = ui.view();
 		List<String> queued = ui.handler().getQueuedFarms();
-		// One column has no room to spare for an empty queue.
-		if (queued.isEmpty() && view.columnCount() == 1) {
-			return;
-		}
-		int x = queueX(view);
-		heading(context, "gui.the_dream_table.group_queue", x, queueY(view, hasProject()));
 		if (queued.isEmpty()) {
-			ui.painter().draw(context, Text.translatable("gui.the_dream_table.queue_none"), x, queueCardY(view, 0, hasProject()) + 3, HINT);
 			return;
 		}
+		int top = currentRoom();
+		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.group_queue"), ui.view().collectionX(), ui.view().cardY(0) + top + 3, ACCENT, false);
 		for (int index = 0; index < queued.size(); index++) {
 			String farm = queued.get(index);
-			ui.cardAt("queued_" + index, context, icon(farm), Text.translatable("gui.the_dream_table.queue_entry", SessionQueue.name(farm), index + 1),
+			ItemStack icon = FarmOptions.byId(farm).map(option -> option.icon().getDefaultStack()).orElseGet(() -> new ItemStack(Items.STRUCTURE_BLOCK));
+			ui.cardAt("queued_" + index, context, icon, Text.translatable("gui.the_dream_table.queue_entry", SessionQueue.name(farm), index + 1),
 					Text.translatable(index == 0 ? "gui.the_dream_table.queue_entry_next" : "gui.the_dream_table.queue_entry_waiting"),
-					x, queueCardY(view, index, hasProject()), CARD_WIDTH, mouseX, mouseY, false, true);
+					ui.view().collectionX(), queueCardY(ui.view(), index) + top, ui.view().flowWidth(), mouseX, mouseY, false, true);
 		}
 		// A queue nobody started waits for this button; Clear Queue drops it. Neither holds items, so neither can lose any.
-		ui.buttonAt("queue_start", context, Text.translatable("gui.the_dream_table.queue_start"), x, startY(view, queued.size(), hasProject()), mouseX, mouseY, !ProjectState.locked(ui.handler()), true);
-		ui.buttonAt("queue_clear", context, Text.translatable("gui.the_dream_table.queue_clear"), x, clearY(view, queued.size(), hasProject()), mouseX, mouseY, true, false);
-	}
-
-	private static ItemStack icon(String farm) {
-		return FarmOptions.byId(farm).map(option -> option.icon().getDefaultStack()).orElseGet(() -> new ItemStack(Items.STRUCTURE_BLOCK));
-	}
-
-	private boolean hasProject() {
-		return !ui.farm().isEmpty();
+		// Standard full-width buttons, stacked: two of them do not fit side by side.
+		ui.buttonAt("queue_start", context, Text.translatable("gui.the_dream_table.queue_start"), ui.view().collectionX(), startY(ui.view(), queued.size()) + top, mouseX, mouseY, !ProjectState.locked(ui.handler()), true);
+		ui.buttonAt("queue_clear", context, Text.translatable("gui.the_dream_table.queue_clear"), ui.view().collectionX(), clearY(ui.view(), queued.size()) + top, mouseX, mouseY, true, false);
 	}
 
 	private int queuedCount() {
 		return ui.handler().getQueuedFarms().size();
 	}
 
-	static int top(Viewport view) {
-		return view.cardY(0) - RAISE;
+	static int queueCardY(Viewport view, int index) {
+		return view.cardY(0) + HEADING + index * (CARD_HEIGHT + CARD_GAP);
 	}
 
-	/** The room the project and its quick actions take at the top: side by side on two columns, stacked on one. */
-	static int projectRoom(boolean project, int columns) {
-		if (!project) {
-			return 0;
-		}
-		return columns > 1 ? Math.max(PROJECT_HEIGHT, ACTIONS_HEIGHT) + ROW_GAP : PROJECT_HEIGHT + CARD_GAP + ACTIONS_HEIGHT + CARD_GAP;
+	static int startY(Viewport view, int queued) {
+		return queueCardY(view, queued);
 	}
 
-	static int actionsX(Viewport view) {
-		return view.gridCardX(view.columnCount() - 1);
+	static int clearY(Viewport view, int queued) {
+		return startY(view, queued) + BUTTON_HEIGHT + BUTTON_GAP;
 	}
 
-	static int actionsY(Viewport view) {
-		return top(view) + (view.columnCount() > 1 ? 0 : PROJECT_HEIGHT + CARD_GAP);
-	}
-
-	static int actionY(Viewport view, int index) {
-		return actionsY(view) + HEADING + index * (ACTION_HEIGHT + ACTION_GAP);
-	}
-
-	static int queueX(Viewport view) {
-		return view.gridCardX(view.columnCount() - 1);
-	}
-
-	/** The queue's heading. */
-	static int queueY(Viewport view, boolean project) {
-		return top(view) + projectRoom(project, view.columnCount());
-	}
-
-	static int queueCardY(Viewport view, int index, boolean project) {
-		return queueY(view, project) + HEADING + index * (CARD_HEIGHT + ROW_GAP);
-	}
-
-	static int startY(Viewport view, int queued, boolean project) {
-		return queueCardY(view, queued, project);
-	}
-
-	static int clearY(Viewport view, int queued, boolean project) {
-		return startY(view, queued, project) + BUTTON_HEIGHT + BUTTON_GAP;
-	}
-
-	/** The room a queue takes: its heading, one card per farm and the two buttons. */
+	/** The room the queue takes above the categories: its heading, one card per farm and the two buttons. */
 	static int queueRoom(int queued) {
-		return queued == 0 ? 0 : HEADING + queued * (CARD_HEIGHT + ROW_GAP) + 2 * BUTTON_HEIGHT + BUTTON_GAP + CARD_GAP;
+		return queued == 0 ? 0 : HEADING + queued * (CARD_HEIGHT + CARD_GAP) + 2 * BUTTON_HEIGHT + BUTTON_GAP + CARD_GAP;
 	}
 
-	/** On one column the categories stand under the queue; on two they start beside it. */
-	static int categoryY(Viewport view, int index, boolean project, int queued) {
-		int above = view.columnCount() > 1 ? 0 : queueRoom(queued);
-		return queueY(view, project) + above + HEADING + index * (CARD_HEIGHT + ROW_GAP);
+	/** A card's column, counted within its group, so each group starts on the left. */
+	static int cardX(Viewport view, int index) {
+		return view.gridCardX(index < FARM_CARDS ? index : index - FARM_CARDS);
 	}
 
-	static int contentHeight(Viewport view, boolean project, int queued) {
-		int categories = HEADING + CATEGORIES.length * (CARD_HEIGHT + ROW_GAP) - ROW_GAP;
-		int body = view.columnCount() > 1 ? Math.max(categories, queueRoom(queued)) : queueRoom(queued) + categories;
-		return PAD - RAISE + projectRoom(project, view.columnCount()) + body;
+	/** A card left alone on its row spans both columns, so no group ends beside a hole. */
+	static int cardWidth(Viewport view, int index) {
+		int position = index < FARM_CARDS ? index : index - FARM_CARDS;
+		int size = index < FARM_CARDS ? FARM_CARDS : CATEGORIES.length - FARM_CARDS;
+		return position == size - 1 && position % view.columnCount() == 0 ? view.flowWidth() : CARD_WIDTH;
 	}
 
-	private void heading(DrawContext context, String key, int x, int y) {
-		ui.painter().heading(context, Text.translatable(key), x, y + 3, CARD_WIDTH);
+	/** Each group sits under its heading, and both sit under the queue while one exists. */
+	static int cardY(Viewport view, int index, int queued) {
+		int y = index < FARM_CARDS ? view.gridCardY(index) + HEADING
+				: view.cardY(rows(view, FARM_CARDS) + (index - FARM_CARDS) / view.columnCount()) + 2 * HEADING;
+		return y + queueRoom(queued);
+	}
+
+	static int contentHeight(Viewport view, int count, int queued) {
+		int rows = rows(view, Math.min(count, FARM_CARDS)) + rows(view, Math.max(0, count - FARM_CARDS));
+		return view.gridContentHeight(rows * view.columnCount()) + 2 * HEADING + queueRoom(queued);
+	}
+
+	private static int rows(Viewport view, int count) {
+		return (count + view.columnCount() - 1) / view.columnCount();
+	}
+
+	/** The group's name, just above its first card. */
+	private void heading(DrawContext context, String key, int firstCard) {
+		context.drawText(ui.painter().text(), Text.translatable(key), ui.view().collectionX(), cardY(firstCard) - HEADING + 3, ACCENT, false);
+	}
+
+	private int cardY(int index) {
+		return cardY(ui.view(), index, queuedCount()) + currentRoom();
 	}
 
 	private static Text count(Category category) {
@@ -223,23 +156,12 @@ public final class SelectionPage implements TablePage {
 
 	@Override
 	public boolean click(double mouseX, double mouseY) {
-		Viewport view = ui.view();
-		boolean project = hasProject();
-		if (project && ui.cardHit(mouseX, mouseY, view.collectionX(), top(view) + HEADING, CARD_WIDTH)) {
+		if (currentRoom() > 0 && ui.cardHit(mouseX, mouseY, ui.view().collectionX(), currentY(), ui.view().flowWidth())) {
 			ui.go(DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_BACK);
 			return true;
 		}
-		if (project) {
-			List<Action> actions = actions();
-			for (int index = 0; index < actions.size(); index++) {
-				if (view.hit(mouseX, mouseY, actionsX(view), actionY(view, index), CARD_WIDTH, ACTION_HEIGHT)) {
-					ui.go(actions.get(index).page(), actions.get(index).button());
-					return true;
-				}
-			}
-		}
 		if (queuedCount() > 0) {
-			if (ui.buttonHit(mouseX, mouseY, queueX(view), startY(view, queuedCount(), project))) {
+			if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), startY(ui.view(), queuedCount()) + currentRoom())) {
 				if (ProjectState.locked(ui.handler())) {
 					ui.message("gui.the_dream_table.farm_busy");
 				} else {
@@ -247,13 +169,13 @@ public final class SelectionPage implements TablePage {
 				}
 				return true;
 			}
-			if (ui.buttonHit(mouseX, mouseY, queueX(view), clearY(view, queuedCount(), project))) {
+			if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), clearY(ui.view(), queuedCount()) + currentRoom())) {
 				ui.actions().press(DreamTableScreenHandler.BUTTON_QUEUE_CLEAR);
 				return true;
 			}
 		}
 		for (int index = 0; index < CATEGORIES.length; index++) {
-			if (ui.cardHit(mouseX, mouseY, view.collectionX(), categoryY(view, index, project, queuedCount()), CARD_WIDTH)) {
+			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(index), cardWidth(ui.view(), index))) {
 				ui.go(DreamTableScreenHandler.PAGE_CATEGORY + index, DreamTableScreenHandler.BUTTON_CATEGORY + index);
 				return true;
 			}
@@ -263,7 +185,7 @@ public final class SelectionPage implements TablePage {
 
 	@Override
 	public int contentHeight() {
-		return contentHeight(ui.view(), hasProject(), queuedCount());
+		return contentHeight(ui.view(), CATEGORIES.length, queuedCount()) + currentRoom();
 	}
 
 	@Override

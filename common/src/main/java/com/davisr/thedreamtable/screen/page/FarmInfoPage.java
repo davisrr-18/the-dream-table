@@ -45,9 +45,9 @@ public final class FarmInfoPage implements TablePage {
 		for (FarmInfoText.Row row : layout().rows()) {
 			int y = textY + row.top();
 			if (row.bullet()) {
-				ui.painter().draw(context, Text.literal(BULLET), flowX(), y, HINT);
+				context.drawText(ui.painter().text(), BULLET, flowX(), y, HINT, false);
 			}
-			ui.painter().draw(context, row.text(), flowX() + row.indent(), y, row.color());
+			context.drawText(ui.painter().text(), row.text(), flowX() + row.indent(), y, row.color(), false);
 		}
 		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), flowX(), backY(), mouseX, mouseY, true, false);
 	}
@@ -80,7 +80,7 @@ public final class FarmInfoPage implements TablePage {
 		String farm = farm();
 		int width = ui.view().flowWidth();
 		if (!farm.equals(laidOutFarm) || width != laidOutWidth) {
-			layout = FarmInfoText.layout(sections(farm), width, (text, wrapWidth) -> ui.painter().wrap(text, wrapWidth));
+			layout = FarmInfoText.layout(sections(farm), width, (text, wrapWidth) -> ui.painter().text().wrapLines(text, wrapWidth));
 			laidOutFarm = farm;
 			laidOutWidth = width;
 		}
@@ -92,7 +92,7 @@ public final class FarmInfoPage implements TablePage {
 	}
 
 	/** The farm the help is about; empty while My Farms has not listed the opened farm. */
-	public String farm() {
+	private String farm() {
 		if (!fromMyFarms()) {
 			return ui.farm();
 		}
@@ -100,7 +100,7 @@ public final class FarmInfoPage implements TablePage {
 		return index < 0 ? "" : FarmPage.infoId(LoadedFarmsView.farms().get(index));
 	}
 
-	public static List<FarmInfoText.Heading> sections(String farm) {
+	private static List<FarmInfoText.Heading> sections(String farm) {
 		return FarmInfo.sections(farm).stream().map(block -> new FarmInfoText.Heading(block.section().titleKey(), block.bullets())).toList();
 	}
 
