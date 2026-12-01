@@ -354,6 +354,8 @@
 	"gui.the_dream_table.state_blocked": "Blocked",
 	"gui.the_dream_table.state_waiting": "Waiting...",
 	"gui.the_dream_table.state_paused": "Paused",
+	"gui.the_dream_table.pill_on": "ON",
+	"gui.the_dream_table.pill_off": "OFF",
 	"gui.the_dream_table.group_current": "Current Project",
 	"gui.the_dream_table.group_queue": "Current Queue",
 	"gui.the_dream_table.queue_entry": "%1$s (%2$s)",

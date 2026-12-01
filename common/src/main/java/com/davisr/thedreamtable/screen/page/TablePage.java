@@ -8,6 +8,10 @@ import net.minecraft.text.Text;
 public interface TablePage {
 	void draw(DrawContext context, int mouseX, int mouseY);
 
+	/** Draws what stays put above the scrolling content, before it is clipped; nothing by default. */
+	default void drawChrome(DrawContext context, int mouseX, int mouseY) {
+	}
+
 	boolean click(double mouseX, double mouseY);
 
 	/** Called while the left button is held after a click this page handled, such as on a slider. */

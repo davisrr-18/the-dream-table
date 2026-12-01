@@ -82,6 +82,16 @@ public record ScreenGeometry(
 				twoColumns(x, viewport), slotRegion, new UiPoint(x, viewport.y() - DreamTableLayout.HEADER), layout);
 	}
 
+	/**
+	 * The side menu window's pages drawn in its design units: the area under their header scrolls, slots are placed from
+	 * the window's corner, and the whole area may hold slots.
+	 */
+	public ScreenGeometry designPage() {
+		UiRect body = menu.rect(170, 118, 670, 440 - 118);
+		return new ScreenGeometry(mode, panel, header, tabs, new UiRect(body.x(), body.y(), body.width(), 0), body,
+				new UiPoint(body.x(), body.y()), columns, body, new UiPoint(panel.x(), panel.y()), menu);
+	}
+
 	/** The side menu window's home page, which fills the design's whole content area. */
 	public ScreenGeometry home() {
 		UiRect area = menu.rect(170, 76, 670, 364);
