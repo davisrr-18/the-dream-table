@@ -52,7 +52,8 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 		if (player == null || table.getWorld() == null || table.isRemoved()) {
 			return;
 		}
-		TableHologram.crystals(matrices, consumers, table.getWorld().getTime() + tickDelta, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+		float time = table.getWorld().getTime() + tickDelta;
+		TableHologram.crystals(matrices, consumers, time, LightmapTextureManager.MAX_LIGHT_COORDINATE);
 		// Until the server sent it, this copy can't tell an idle table from one whose farm it hasn't heard of.
 		if (!table.hasOwnSession()) {
 			OwnSessions.want(table.getPos());
@@ -60,7 +61,7 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 		}
 		TableSession session = table.session(player);
 		if (session.getSelectedFarm().isEmpty()) {
-			TableHologram.draw(matrices, consumers);
+			TableHologram.draw(matrices, consumers, time);
 			return;
 		}
 		// Null while a server schematic is on its way, or when the chosen file is gone.
@@ -70,7 +71,6 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 		}
 		List<FarmFaces.Part> parts = FarmFaces.outside(template, session.swapKey(), session::swapState);
 		Fit fit = fit(template);
-		float time = table.getWorld().getTime() + tickDelta;
 		matrices.push();
 		matrices.translate(0.5F, LIFT + 0.05F * (float) Math.sin(time * 0.05F), 0.5F);
 		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(time * DEGREES_PER_TICK % 360.0F));
