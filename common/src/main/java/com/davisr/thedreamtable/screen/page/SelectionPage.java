@@ -1,20 +1,25 @@
 package com.davisr.thedreamtable.screen.page;
 
+import com.davisr.thedreamtable.block.entity.SessionQueue;
 import com.davisr.thedreamtable.farm.FarmOptions;
 import com.davisr.thedreamtable.farm.FarmOptions.Category;
 import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 
+import java.util.List;
 import java.util.Locale;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /**
- * The first menu page: the category cards in two groups, Farms and Utilities. While the table holds a project, a card at
- * the top names it and goes straight back to it; its category is highlighted too.
+ * The first menu page. While the table holds a project, a card at the top names it and goes straight back to it. Below,
+ * while farms are queued, they are listed in the order they will be built, followed by the buttons that start or drop the
+ * queue. Then the category cards in two groups, Farms and Utilities; the project's category is highlighted.
  */
 public final class SelectionPage implements TablePage {
 	private static final Category[] CATEGORIES = Category.values();
@@ -34,13 +39,7 @@ public final class SelectionPage implements TablePage {
 	public void draw(DrawContext context, int mouseX, int mouseY) {
 		Category current = Category.of(ui.farm()).orElse(null);
 		FarmOptions.byId(ui.farm()).ifPresent(option -> drawCurrent(context, option, mouseX, mouseY));
-		int queued = queuedCount();
-		if (queued > 0) {
-			// A queue nobody started waits for this button; Clear Queue drops it. Neither holds items, so neither can lose any.
-			// Standard full-width buttons, stacked: two of them do not fit side by side.
-			ui.buttonAt("queue_start", context, Text.translatable("gui.the_dream_table.queue_start", queued), ui.view().collectionX(), queueY(), mouseX, mouseY, !ProjectState.locked(ui.handler()), true);
-			ui.buttonAt("queue_clear", context, Text.translatable("gui.the_dream_table.queue_clear"), ui.view().collectionX(), queueY() + BUTTON_HEIGHT + BUTTON_GAP, mouseX, mouseY, true, false);
-		}
+		drawQueue(context, mouseX, mouseY);
 		heading(context, "gui.the_dream_table.group_farms", 0);
 		heading(context, "gui.the_dream_table.group_utilities", FARM_CARDS);
 		for (int index = 0; index < CATEGORIES.length; index++) {
@@ -69,23 +68,46 @@ public final class SelectionPage implements TablePage {
 		return currentRoom(FarmOptions.byId(ui.farm()).isPresent());
 	}
 
-	private int queueY() {
-		return startY(ui.view()) + currentRoom();
+	/** The queued farms, one under the other, numbered in building order. The cards only inform. */
+	private void drawQueue(DrawContext context, int mouseX, int mouseY) {
+		List<String> queued = ui.handler().getQueuedFarms();
+		if (queued.isEmpty()) {
+			return;
+		}
+		int top = currentRoom();
+		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.group_queue"), ui.view().collectionX(), ui.view().cardY(0) + top + 3, ACCENT, false);
+		for (int index = 0; index < queued.size(); index++) {
+			String farm = queued.get(index);
+			ItemStack icon = FarmOptions.byId(farm).map(option -> option.icon().getDefaultStack()).orElseGet(() -> new ItemStack(Items.STRUCTURE_BLOCK));
+			ui.cardAt("queued_" + index, context, icon, Text.translatable("gui.the_dream_table.queue_entry", SessionQueue.name(farm), index + 1),
+					Text.translatable(index == 0 ? "gui.the_dream_table.queue_entry_next" : "gui.the_dream_table.queue_entry_waiting"),
+					ui.view().collectionX(), queueCardY(ui.view(), index) + top, ui.view().flowWidth(), mouseX, mouseY, false, true);
+		}
+		// A queue nobody started waits for this button; Clear Queue drops it. Neither holds items, so neither can lose any.
+		// Standard full-width buttons, stacked: two of them do not fit side by side.
+		ui.buttonAt("queue_start", context, Text.translatable("gui.the_dream_table.queue_start"), ui.view().collectionX(), startY(ui.view(), queued.size()) + top, mouseX, mouseY, !ProjectState.locked(ui.handler()), true);
+		ui.buttonAt("queue_clear", context, Text.translatable("gui.the_dream_table.queue_clear"), ui.view().collectionX(), clearY(ui.view(), queued.size()) + top, mouseX, mouseY, true, false);
 	}
 
 	private int queuedCount() {
 		return ui.handler().getQueuedFarms().size();
 	}
 
-	/** The two queue buttons and the gap under them. */
-	static final int QUEUE_ROWS = 2 * BUTTON_HEIGHT + BUTTON_GAP + CARD_GAP;
-
-	static int startY(Viewport view) {
-		return view.cardY(0);
+	static int queueCardY(Viewport view, int index) {
+		return view.cardY(0) + HEADING + index * (CARD_HEIGHT + CARD_GAP);
 	}
 
-	static int clearY(Viewport view) {
-		return startY(view) + BUTTON_HEIGHT + BUTTON_GAP;
+	static int startY(Viewport view, int queued) {
+		return queueCardY(view, queued);
+	}
+
+	static int clearY(Viewport view, int queued) {
+		return startY(view, queued) + BUTTON_HEIGHT + BUTTON_GAP;
+	}
+
+	/** The room the queue takes above the categories: its heading, one card per farm and the two buttons. */
+	static int queueRoom(int queued) {
+		return queued == 0 ? 0 : HEADING + queued * (CARD_HEIGHT + CARD_GAP) + 2 * BUTTON_HEIGHT + BUTTON_GAP + CARD_GAP;
 	}
 
 	/** A card's column, counted within its group, so each group starts on the left. */
@@ -93,16 +115,16 @@ public final class SelectionPage implements TablePage {
 		return view.gridCardX(index < FARM_CARDS ? index : index - FARM_CARDS);
 	}
 
-	/** Each group sits under its heading, and everything sits under the queue buttons while a queue exists. */
-	static int cardY(Viewport view, int index, boolean queued) {
+	/** Each group sits under its heading, and both sit under the queue while one exists. */
+	static int cardY(Viewport view, int index, int queued) {
 		int y = index < FARM_CARDS ? view.gridCardY(index) + HEADING
 				: view.cardY(rows(view, FARM_CARDS) + (index - FARM_CARDS) / view.columnCount()) + 2 * HEADING;
-		return y + (queued ? QUEUE_ROWS : 0);
+		return y + queueRoom(queued);
 	}
 
-	static int contentHeight(Viewport view, int count, boolean queued) {
+	static int contentHeight(Viewport view, int count, int queued) {
 		int rows = rows(view, Math.min(count, FARM_CARDS)) + rows(view, Math.max(0, count - FARM_CARDS));
-		return view.gridContentHeight(rows * view.columnCount()) + 2 * HEADING + (queued ? QUEUE_ROWS : 0);
+		return view.gridContentHeight(rows * view.columnCount()) + 2 * HEADING + queueRoom(queued);
 	}
 
 	private static int rows(Viewport view, int count) {
@@ -115,7 +137,7 @@ public final class SelectionPage implements TablePage {
 	}
 
 	private int cardY(int index) {
-		return cardY(ui.view(), index, queuedCount() > 0) + currentRoom();
+		return cardY(ui.view(), index, queuedCount()) + currentRoom();
 	}
 
 	private static Text count(Category category) {
@@ -132,7 +154,7 @@ public final class SelectionPage implements TablePage {
 			return true;
 		}
 		if (queuedCount() > 0) {
-			if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), queueY())) {
+			if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), startY(ui.view(), queuedCount()) + currentRoom())) {
 				if (ProjectState.locked(ui.handler())) {
 					ui.message("gui.the_dream_table.farm_busy");
 				} else {
@@ -140,7 +162,7 @@ public final class SelectionPage implements TablePage {
 				}
 				return true;
 			}
-			if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), queueY() + BUTTON_HEIGHT + BUTTON_GAP)) {
+			if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), clearY(ui.view(), queuedCount()) + currentRoom())) {
 				ui.actions().press(DreamTableScreenHandler.BUTTON_QUEUE_CLEAR);
 				return true;
 			}
@@ -156,7 +178,7 @@ public final class SelectionPage implements TablePage {
 
 	@Override
 	public int contentHeight() {
-		return contentHeight(ui.view(), CATEGORIES.length, queuedCount() > 0) + currentRoom();
+		return contentHeight(ui.view(), CATEGORIES.length, queuedCount()) + currentRoom();
 	}
 
 	@Override
