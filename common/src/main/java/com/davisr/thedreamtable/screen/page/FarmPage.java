@@ -328,7 +328,7 @@ public final class FarmPage implements TablePage {
 			if (y + LINE_HEIGHT > bottom) {
 				break;
 			}
-			context.drawText(ui.painter().text(), line, flowX(), y, color, false);
+			ui.painter().draw(context, line, flowX(), y, color);
 			y += LINE_HEIGHT;
 		}
 		return y;

@@ -1,14 +1,13 @@
 package com.davisr.thedreamtable.screen.ui;
 
 import com.davisr.thedreamtable.TheDreamTableMod;
+import com.davisr.thedreamtable.screen.ui.ScreenFont.Weight;
 import com.davisr.thedreamtable.screen.ui.layout.MenuLayout;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.OrderedText;
-import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
@@ -17,24 +16,19 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /** Drawing in the menu design's own units: open it, draw with design coordinates, close it. */
 public final class Canvas implements AutoCloseable {
-	/** The design's text styles; each is a font of its own size, so its glyphs are rasterized close to screen size. */
+	/** The design's text styles: weight and size in design units. */
 	public enum Face {
-		BODY("regular_105", 10.5F), STATUS("regular_11", 11), VERSION("regular_10", 10), STATE("medium_95", 9.5F),
-		TILE("semibold_86", 8.6F), QUEUE("semibold_98", 9.8F), BUTTON("semibold_10", 10), PERCENT("semibold_11", 11),
-		MENU("semibold_125", 12.5F), PANEL("bold_115", 11.5F), NUMBER("bold_12", 12), NAME("bold_135", 13.5F),
-		BRAND("extrabold_15", 15), HERO("extrabold_17", 17);
+		BODY(Weight.REGULAR, 10.5F), STATUS(Weight.REGULAR, 11), VERSION(Weight.REGULAR, 10), STATE(Weight.MEDIUM, 9.5F),
+		TILE(Weight.SEMIBOLD, 8.6F), QUEUE(Weight.SEMIBOLD, 9.8F), BUTTON(Weight.SEMIBOLD, 10), PERCENT(Weight.SEMIBOLD, 11),
+		MENU(Weight.SEMIBOLD, 12.5F), PANEL(Weight.BOLD, 11.5F), NUMBER(Weight.BOLD, 12), NAME(Weight.BOLD, 13.5F),
+		BRAND(Weight.EXTRABOLD, 15), HERO(Weight.EXTRABOLD, 17);
 
-		private final Identifier font;
-		/** How far above the baseline the middle of a capital sits. */
-		private final float middle;
+		private final Weight weight;
+		private final float size;
 
-		Face(String name, float size) {
-			this.font = Identifier.of(TheDreamTableMod.MOD_ID, "menu_" + name);
-			this.middle = size * 0.364F;
-		}
-
-		public Identifier font() {
-			return font;
+		Face(Weight weight, float size) {
+			this.weight = weight;
+			this.size = size;
 		}
 	}
 
@@ -43,12 +37,10 @@ public final class Canvas implements AutoCloseable {
 	}
 
 	private final DrawContext context;
-	private final TextRenderer text;
 	private final MenuLayout layout;
 
-	public Canvas(DrawContext context, TextRenderer text, MenuLayout layout) {
+	public Canvas(DrawContext context, MenuLayout layout) {
 		this.context = context;
-		this.text = text;
 		this.layout = layout;
 		context.getMatrices().push();
 		context.getMatrices().translate(layout.x(), layout.y(), 0);
@@ -80,20 +72,18 @@ public final class Canvas implements AutoCloseable {
 
 	/** Text whose capitals are centred on {@code middle}; longer than {@code width}, it scrolls inside it. */
 	public void text(Text label, Face face, int x, int middle, int width, int color, Align align) {
-		OrderedText line = Text.empty().setStyle(Style.EMPTY.withFont(face.font)).append(label).asOrderedText();
-		int textWidth = text.getWidth(line);
+		OrderedText line = label.asOrderedText();
+		float textWidth = ScreenFont.width(face.weight, face.size, line, layout.scale() * ScreenFont.guiScale());
 		float left = align == Align.LEFT ? x : align == Align.CENTER ? x - Math.min(width, textWidth) / 2.0F : x - Math.min(width, textWidth);
 		boolean scrolls = textWidth > width;
+		float shift = 0;
 		if (scrolls) {
 			// The scissor takes screen units, not design ones.
 			int from = layout.x() + Math.round(left * layout.scale());
 			context.enableScissor(from, layout.y() + layout.size(middle - 12), from + layout.size(width), layout.y() + layout.size(middle + 12));
+			shift = Marquee.offset((int) Math.ceil(textWidth), width, Util.getMeasuringTimeMs());
 		}
-		context.getMatrices().push();
-		// The game puts a font's baseline 7 units under the position it is given.
-		context.getMatrices().translate(left - (scrolls ? Marquee.offset(textWidth, width, Util.getMeasuringTimeMs()) : 0), middle + face.middle - 7, 0);
-		context.drawText(text, line, 0, 0, color, false);
-		context.getMatrices().pop();
+		ScreenFont.draw(context, face.weight, face.size, line, left - shift, middle, color);
 		if (scrolls) {
 			context.disableScissor();
 		}

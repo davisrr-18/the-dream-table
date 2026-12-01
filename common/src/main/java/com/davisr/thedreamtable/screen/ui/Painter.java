@@ -4,11 +4,11 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.OrderedText;
-import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
 import com.davisr.thedreamtable.TheDreamTableMod;
+import com.davisr.thedreamtable.screen.ui.ScreenFont.Weight;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 
@@ -27,33 +27,34 @@ public final class Painter {
 		return text;
 	}
 
-	/** The menu's smooth fonts; both fall back to the game's font for glyphs they lack. */
-	private static final Identifier FONT = Identifier.of(TheDreamTableMod.MOD_ID, "inter");
-	private static final Identifier BOLD_FONT = Identifier.of(TheDreamTableMod.MOD_ID, "inter_bold");
-
-	public static Text styled(Text label) {
-		return Text.empty().setStyle(Style.EMPTY.withFont(FONT)).append(label);
-	}
-
-	public static Text bold(Text label) {
-		return Text.empty().setStyle(Style.EMPTY.withFont(BOLD_FONT)).append(label);
-	}
+	/** The text size, and how far under a line's top the middle of its capitals sits, as with the game's font. */
+	private static final float SIZE = 8.5F;
+	private static final float MIDDLE = 3.9F;
 
 	public int width(Text label) {
-		return text.getWidth(styled(label));
+		return width(label.asOrderedText());
+	}
+
+	public int width(OrderedText line) {
+		return (int) Math.ceil(ScreenFont.width(Weight.MEDIUM, SIZE, line, ScreenFont.guiScale()));
 	}
 
 	public List<OrderedText> wrap(Text label, int width) {
-		return text.wrapLines(styled(label), width);
+		return ScreenFont.wrap(Weight.MEDIUM, SIZE, label, width, ScreenFont.guiScale());
 	}
 
 	public void draw(DrawContext context, Text label, int x, int y, int color) {
-		context.drawText(text, styled(label), x, y, color, false);
+		draw(context, label.asOrderedText(), x, y, color);
+	}
+
+	/** A line already wrapped by {@link #wrap}. */
+	public void draw(DrawContext context, OrderedText line, int x, int y, int color) {
+		ScreenFont.draw(context, Weight.MEDIUM, SIZE, line, x, y + MIDDLE, color);
 	}
 
 	/** A group's name in the bold font. */
 	public void heading(DrawContext context, Text label, int x, int y, int width) {
-		line(context, bold(label), x, y, width, NAME, false);
+		line(context, Weight.BOLD, label.asOrderedText(), x, y, width, NAME, false);
 	}
 
 	/** The window of the top-tab layouts: its body, the table's picture, the mod's name and the page's subtitle. */
@@ -219,18 +220,17 @@ public final class Painter {
 	 * back and forth inside the box like vanilla button labels, so long text in any language stays readable.
 	 */
 	public void fitted(DrawContext context, Text label, int x, int y, int width, int color, boolean centered) {
-		line(context, styled(label), x, y, width, color, centered);
+		line(context, Weight.MEDIUM, label.asOrderedText(), x, y, width, color, centered);
 	}
 
-	private void line(DrawContext context, Text styled, int x, int y, int width, int color, boolean centered) {
-		OrderedText line = styled.asOrderedText();
-		int textWidth = text.getWidth(line);
+	private void line(DrawContext context, Weight weight, OrderedText line, int x, int y, int width, int color, boolean centered) {
+		float textWidth = ScreenFont.width(weight, SIZE, line, ScreenFont.guiScale());
 		if (textWidth <= width) {
-			context.drawText(text, line, centered ? x + (width - textWidth) / 2 : x, y, color, false);
+			ScreenFont.draw(context, weight, SIZE, line, centered ? x + (width - textWidth) / 2 : x, y + MIDDLE, color);
 			return;
 		}
 		context.enableScissor(x, y - 1, x + width, y + 10);
-		context.drawText(text, line, x - Marquee.offset(textWidth, width, Util.getMeasuringTimeMs()), y, color, false);
+		ScreenFont.draw(context, weight, SIZE, line, x - Marquee.offset((int) Math.ceil(textWidth), width, Util.getMeasuringTimeMs()), y + MIDDLE, color);
 		context.disableScissor();
 	}
 

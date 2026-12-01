@@ -284,7 +284,7 @@ public final class PageContext {
 
 	private int centeredNote(DrawContext context, Text text, int y, int x, int width, int color) {
 		for (OrderedText line : painter.wrap(text, width)) {
-			context.drawText(painter.text(), line, x + (width - painter.text().getWidth(line)) / 2, y, color, false);
+			painter.draw(context, line, x + (width - painter.width(line)) / 2, y, color);
 			y += 11;
 		}
 		return y;

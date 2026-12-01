@@ -45,6 +45,7 @@ import com.davisr.thedreamtable.screen.ui.ControlRegistry;
 import com.davisr.thedreamtable.screen.ui.ControlSpec;
 import com.davisr.thedreamtable.screen.ui.FeedbackForm;
 import com.davisr.thedreamtable.screen.ui.Painter;
+import com.davisr.thedreamtable.screen.ui.ScreenFont;
 import com.davisr.thedreamtable.screen.ui.SearchBox;
 import com.davisr.thedreamtable.screen.ui.Tooltips;
 import com.davisr.thedreamtable.screen.ui.UiControl;
@@ -129,6 +130,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		super.init();
 		tabControls.clear();
 		pageControls.clear();
+		ScreenFont.trim();
 		painter = new Painter(this.textRenderer);
 		search = new SearchBox(this.textRenderer, searchText, () -> {
 			searchText = search.text();
@@ -581,7 +583,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private void drawMenu(DrawContext context, ItemStack logo, Text title, Text subtitle, int mouseX, int mouseY) {
 		MenuLayout menu = geometry.menu();
 		boolean helps = chromeControls.stream().anyMatch(spec -> spec.id().equals(help.id()) && spec.enabled());
-		try (Canvas canvas = new Canvas(context, this.textRenderer, menu)) {
+		try (Canvas canvas = new Canvas(context, menu)) {
 			MenuFrame.draw(canvas, logo, title, subtitle, Text.literal(Platform.modInfo().version()), helps, Text.literal("?"));
 			for (PrimaryTab tab : PrimaryTab.values()) {
 				UiControl control = tabControls.get(tab);

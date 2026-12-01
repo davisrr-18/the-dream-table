@@ -241,7 +241,7 @@ public final class WorkPage implements TablePage {
 		List<Integer> colors = new ArrayList<>();
 		List<OrderedText> lines = measureStatus(colors);
 		for (int line = 0; line < Math.min(MAX_STATUS_LINES, lines.size()); line++) {
-			context.drawText(ui.painter().text(), lines.get(line), flowX(), statusY() + line * LINE_HEIGHT, colors.get(line), false);
+			ui.painter().draw(context, lines.get(line), flowX(), statusY() + line * LINE_HEIGHT, colors.get(line));
 		}
 	}
 

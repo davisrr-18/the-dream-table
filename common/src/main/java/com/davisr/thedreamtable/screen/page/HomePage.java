@@ -83,7 +83,7 @@ public final class HomePage implements TablePage {
 		this.mouseX = mouseX;
 		this.mouseY = mouseY;
 		regions.clear();
-		try (Canvas open = new Canvas(context, ui.painter().text(), layout)) {
+		try (Canvas open = new Canvas(context, layout)) {
 			canvas = open;
 			drawProject();
 			drawActions();

@@ -47,7 +47,7 @@ public final class FarmInfoPage implements TablePage {
 			if (row.bullet()) {
 				ui.painter().draw(context, Text.literal(BULLET), flowX(), y, HINT);
 			}
-			context.drawText(ui.painter().text(), row.text(), flowX() + row.indent(), y, row.color(), false);
+			ui.painter().draw(context, row.text(), flowX() + row.indent(), y, row.color());
 		}
 		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), flowX(), backY(), mouseX, mouseY, true, false);
 	}
