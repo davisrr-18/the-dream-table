@@ -56,6 +56,9 @@ public final class Painter {
 		fitted(context, subtitle, x + 34, y + 24, textLimit, SUBTITLE, false);
 	}
 
+	/** A wide tab's room around its label: the icon on the left and the border on the right. */
+	public static final int TAB_CHROME = 31;
+
 	public void tab(DrawContext context, ItemStack icon, Text label, UiRect bounds, boolean hovered, boolean selected, boolean compact) {
 		int fill = selected ? CARD_FILL_SELECTED : hovered ? CARD_FILL_HOVER : CARD_FILL;
 		int edge = selected ? CYAN : BLUE;
@@ -65,7 +68,7 @@ public final class Painter {
 		int iconX = compact ? bounds.x() + (bounds.width() - 16) / 2 : bounds.x() + 7;
 		context.drawItem(icon, iconX, bounds.y() + 7);
 		if (!compact) {
-			fitted(context, label, bounds.x() + 27, bounds.y() + 11, bounds.width() - 31, NAME, false);
+			fitted(context, label, bounds.x() + 27, bounds.y() + 11, bounds.width() - TAB_CHROME, NAME, false);
 		}
 	}
 

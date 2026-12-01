@@ -45,7 +45,7 @@ public final class SelectionPage implements TablePage {
 		for (int index = 0; index < CATEGORIES.length; index++) {
 			Category category = CATEGORIES[index];
 			ui.cardAt("category." + category.name().toLowerCase(Locale.ROOT), context, category.icon().getDefaultStack(), category.title(), count(category),
-					cardX(ui.view(), index), cardY(index), mouseX, mouseY, category == current, true);
+					cardX(ui.view(), index), cardY(index), cardWidth(ui.view(), index), mouseX, mouseY, category == current, true);
 		}
 	}
 
@@ -115,6 +115,13 @@ public final class SelectionPage implements TablePage {
 		return view.gridCardX(index < FARM_CARDS ? index : index - FARM_CARDS);
 	}
 
+	/** A card left alone on its row spans both columns, so no group ends beside a hole. */
+	static int cardWidth(Viewport view, int index) {
+		int position = index < FARM_CARDS ? index : index - FARM_CARDS;
+		int size = index < FARM_CARDS ? FARM_CARDS : CATEGORIES.length - FARM_CARDS;
+		return position == size - 1 && position % view.columnCount() == 0 ? view.flowWidth() : CARD_WIDTH;
+	}
+
 	/** Each group sits under its heading, and both sit under the queue while one exists. */
 	static int cardY(Viewport view, int index, int queued) {
 		int y = index < FARM_CARDS ? view.gridCardY(index) + HEADING
@@ -168,7 +175,7 @@ public final class SelectionPage implements TablePage {
 			}
 		}
 		for (int index = 0; index < CATEGORIES.length; index++) {
-			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(index))) {
+			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(index), cardWidth(ui.view(), index))) {
 				ui.go(DreamTableScreenHandler.PAGE_CATEGORY + index, DreamTableScreenHandler.BUTTON_CATEGORY + index);
 				return true;
 			}

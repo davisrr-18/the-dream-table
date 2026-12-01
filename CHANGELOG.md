@@ -9,6 +9,7 @@ An update for Minecraft 1.21.1.
 - **The Dream Table has a new look:** a projection table with animated light and floating crystals, in its own textures. While you have no build chosen at a table, a block hologram floats over it; once you choose one, the miniature of your build takes its place. The table's outline and collision follow the new shape.
 - **New recipe:** lapis lazuli on the top row and in the bottom corners, an amethyst shard in the center, and oak planks on its sides and below it. Tables you already have stay as they are.
 - **Icons:** the build speeds use leather, iron and diamond boots.
+- **Menu:** each tab is as wide as its name needs, so "My Schematics" fits, and a card alone on its row of the Build page now spans both columns.
 
 ## Fixes
 

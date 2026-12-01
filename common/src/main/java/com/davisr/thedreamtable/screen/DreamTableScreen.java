@@ -448,11 +448,17 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 
 	private void layoutTabs() {
 		List<ControlSpec> specs = new ArrayList<>();
-		int width = geometry.tabs().width() / PrimaryTab.values().length;
-		int remainder = geometry.tabs().width() % PrimaryTab.values().length;
+		// Compact tabs show only their icon, so they stay equal.
+		int[] needed = new int[PrimaryTab.values().length];
+		if (geometry.mode() == LayoutMode.WIDE) {
+			for (PrimaryTab tab : PrimaryTab.values()) {
+				needed[tab.ordinal()] = this.textRenderer.getWidth(tabLabel(tab)) + Painter.TAB_CHROME;
+			}
+		}
+		int[] widths = ScreenGeometry.tabWidths(geometry.tabs().width(), needed);
 		int x = geometry.tabs().x();
 		for (PrimaryTab tab : PrimaryTab.values()) {
-			int tabWidth = width + (tab.ordinal() < remainder ? 1 : 0);
+			int tabWidth = widths[tab.ordinal()];
 			UiRect bounds = new UiRect(x, geometry.tabs().y(), tabWidth, geometry.tabs().height());
 			ControlSpec spec = tabSpec(tab, bounds);
 			tabControls.get(tab).update(spec, () -> openTab(tab));
