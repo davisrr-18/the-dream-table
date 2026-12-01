@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Reads every bundled farm schematic and checks what the build relies on. */
 class BuiltInFarmsTest {
-	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter"};
+	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm"};
 
 	@BeforeAll
 	static void setUp() {
@@ -186,6 +186,19 @@ class BuiltInFarmsTest {
 			assertTrue(blocks.get(new BlockPos(cart.x(), cart.y(), cart.z())).isOf(Blocks.RAIL), file);
 		}
 		assertTrue(FarmOptions.Category.SMELTERS.farms().contains(FarmOptions.byId(id).orElseThrow()), file);
+	}
+
+	@Test
+	void treeFarmLeavesTheSaplingSpotInFrontOfTheDispenserFree() throws IOException {
+		FarmTemplate farm = read("tree_farm");
+		java.util.Map<BlockPos, net.minecraft.block.BlockState> blocks = new java.util.HashMap<>();
+		farm.steps().forEach(step -> blocks.put(new BlockPos(step.x(), step.y(), step.z()), step.state()));
+		List<BlockPos> dispensers = blocks.keySet().stream().filter(pos -> blocks.get(pos).isOf(Blocks.DISPENSER)).toList();
+		assertEquals(1, dispensers.size());
+		Direction front = blocks.get(dispensers.get(0)).get(net.minecraft.block.DispenserBlock.FACING);
+		assertFalse(blocks.containsKey(dispensers.get(0).offset(front)));
+		assertEquals(7, blocks.values().stream().filter(state -> state.isOf(Blocks.PISTON)).count());
+		assertTrue(FarmOptions.Category.PLANTS.farms().contains(FarmOptions.byId("tree").orElseThrow()));
 	}
 
 	@Test
