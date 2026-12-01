@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * Reads the block states of a box. Only states are kept (no block entity data, no entities), air and Dream Table blocks are
+ * Reads the block states of a box. Only states are kept (no block entity data; hopper minecarts are added by {@link AreaCapture}), air and Dream Table blocks are
  * left out as the importer leaves them out, and so is flowing liquid, which the importer skips because it comes from its source.
  * The world is reached through {@link Chunks}, so the same code counts on the client and reads on the server, and tests run without a world.
  */

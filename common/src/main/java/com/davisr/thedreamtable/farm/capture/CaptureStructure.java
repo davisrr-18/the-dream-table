@@ -2,20 +2,22 @@ package com.davisr.thedreamtable.farm.capture;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtDouble;
 import net.minecraft.nbt.NbtHelper;
 import net.minecraft.nbt.NbtInt;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.util.math.BlockPos;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Builds a vanilla structure file's data ({@code size}, {@code palette}, {@code blocks}, no entities) that {@code VanillaReader} reads back. */
+/** Builds a vanilla structure file's data ({@code size}, {@code palette}, {@code blocks}, entities limited to hopper minecarts) that {@code VanillaReader} reads back. */
 public final class CaptureStructure {
 	private CaptureStructure() {
 	}
 
-	public static NbtCompound toNbt(CaptureBox box, List<CaptureScan.Entry> blocks, int dataVersion) {
+	public static NbtCompound toNbt(CaptureBox box, List<CaptureScan.Entry> blocks, List<BlockPos> hopperCarts, int dataVersion) {
 		NbtCompound root = new NbtCompound();
 		root.put("size", ints(box.sizeX(), box.sizeY(), box.sizeZ()));
 		NbtList palette = new NbtList();
@@ -35,7 +37,21 @@ public final class CaptureStructure {
 		}
 		root.put("palette", palette);
 		root.put("blocks", list);
-		root.put("entities", new NbtList());
+		NbtList entities = new NbtList();
+		for (BlockPos cart : hopperCarts) {
+			NbtCompound nbt = new NbtCompound();
+			nbt.putString("id", "minecraft:hopper_minecart");
+			NbtCompound entry = new NbtCompound();
+			NbtList pos = new NbtList();
+			pos.add(NbtDouble.of(cart.getX() + 0.5));
+			pos.add(NbtDouble.of(cart.getY()));
+			pos.add(NbtDouble.of(cart.getZ() + 0.5));
+			entry.put("pos", pos);
+			entry.put("blockPos", ints(cart.getX(), cart.getY(), cart.getZ()));
+			entry.put("nbt", nbt);
+			entities.add(entry);
+		}
+		root.put("entities", entities);
 		root.putInt("DataVersion", dataVersion);
 		return root;
 	}

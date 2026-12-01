@@ -193,7 +193,7 @@ final class MapCapture {
 			});
 			scanned = box;
 			scanProblem = result.problem() != null ? result.problem()
-					: AreaCapture.importProblem(CaptureStructure.toNbt(box, result.blocks(), 0));
+					: AreaCapture.importProblem(CaptureStructure.toNbt(box, result.blocks(), List.of(), 0));
 			scanBlocks = result.blocks().size();
 			scannedAt = now;
 		}
