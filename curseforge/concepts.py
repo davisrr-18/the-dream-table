@@ -5,11 +5,12 @@ Throwaway: delete it once the model is in the mod's assets.
 """
 import json, math, random
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from render import default_uv, render
 
 OUT = Path(__file__).resolve().parent / "concepts"
 TEXTURES = OUT / "assets/the_dream_table/textures/block/concept"
+FONT = "/home/davisr/.local/share/fonts/JetBrainsMono/fonts/ttf/JetBrainsMonoNL-ExtraBold.ttf"
 FRAMES, TICKS = 16, 2  # every animated texture loops in FRAMES * TICKS game ticks
 
 
@@ -203,9 +204,38 @@ def projector():
     # the hologram: a stem of light and a see-through block turning corner-first above the lens
     for angle in (45, -45):
         parts.append(box((6, 13.5, 8), (10, 16.5, 8), "beam", turned=angle, glows=True, full=True, faces=("north", "south")))
-    parts += [box((5.5, 16.5, 5.5), (10.5, 21.5, 10.5), "cube", turned=45, glows=True, full=True),
-              box((7.25, 18.25, 7.25), (8.75, 19.75, 8.75), "crystal", turned=45, glows=True, full=True)]
     return parts
+
+
+def idle():
+    """The block hologram over the lens: shown only while the player has no build selected on this table."""
+    return [box((5.5, 16.5, 5.5), (10.5, 21.5, 10.5), "cube", turned=45, glows=True, full=True),
+            box((7.25, 18.25, 7.25), (8.75, 19.75, 8.75), "crystal", turned=45, glows=True, full=True)]
+
+
+def example_build():
+    """Stand-in for the farm miniature (not a real farm), at its width of 1.4 blocks and its height of 1.5 blocks."""
+    size, left, floor = 4.4, -3, 24
+    parts = []
+
+    def block(x, y, z, tex):
+        a = (left + x * size, floor + y * size, left + z * size)
+        element = box(a, tuple(n + size for n in a), tex, full=True)
+        parts.append(element)
+
+    for x in range(5):
+        for z in range(5):
+            block(x, 0, z, "water" if x == 2 else "dirt")
+            if x in (1, 3):
+                for y in range(1, 3 if z % 2 else 2):
+                    block(x, y, z, "leaves")
+    block(0, 1, 0, "planks")
+    block(4, 1, 4, "planks")
+    return parts
+
+
+EXAMPLE = {"dirt": "minecraft:block/dirt", "water": "minecraft:block/blue_wool", "leaves": "minecraft:block/lime_wool",
+           "planks": "minecraft:block/oak_planks"}
 
 
 def sparkles(image, frame):
@@ -222,25 +252,32 @@ def sparkles(image, frame):
 
 if __name__ == "__main__":
     names = make_textures()
-    elements = projector()
-    for element in elements:
+    body, hologram = projector(), idle()
+    for element in body + hologram:
         assert element.get("rotation", {}).get("angle", 0) in (-45, -22.5, 0, 22.5, 45), element
         assert all(-16 <= n <= 32 for n in element["from"] + element["to"]), element
-    model = {"parent": "minecraft:block/block", "render_type": "minecraft:cutout",
-             "textures": {"particle": "#slate", **{n: f"the_dream_table:block/concept/{n}" for n in names}},
-             "elements": elements}
+    textures = {"particle": "#slate", **{n: f"the_dream_table:block/concept/{n}" for n in names}}
+
+    def model(elements, extra={}):
+        return {"parent": "minecraft:block/block", "render_type": "minecraft:cutout",
+                "textures": {**textures, **extra}, "elements": elements}
+
     for old in OUT.glob("*.json"):
         old.unlink()
-    (OUT / "c_projector.json").write_text(json.dumps(model, indent="\t") + "\n")
-    size = 520
+    (OUT / "c_projector.json").write_text(json.dumps(model(body), indent="\t") + "\n")
+    (OUT / "c_projector_idle.json").write_text(json.dumps(model(hologram), indent="\t") + "\n")
+    states = (("No build selected", model(body + hologram)), ("Build selected (example)", model(body + example_build(), EXAMPLE)))
+    size = 560
+    font = ImageFont.truetype(FONT, 22)
     shots = []
     for frame in range(FRAMES):
         sheet = Image.new("RGB", (size * 2, size), (20, 23, 32))
-        for column, (yaw, pitch) in enumerate(((225, 30), (200, 12))):
+        for column, (title, shown) in enumerate(states):
             view = Image.new("RGB", (size, size), (20, 23, 32))
-            shot = render(model, size=size, yaw=yaw, pitch=pitch, scale=0.5, lift=3.0, frame=frame)
+            shot = render(shown, size=size, yaw=205, pitch=18, scale=0.36, lift=10.0, frame=frame)
             view.paste(shot, (0, 0), shot)
             sparkles(view, frame)
+            ImageDraw.Draw(view).text((20, 16), title, font=font, fill=(244, 236, 223))
             sheet.paste(view, (column * size, 0))
         shots.append(sheet)
     shots[0].save(OUT / "preview.png")
