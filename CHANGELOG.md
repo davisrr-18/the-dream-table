@@ -7,6 +7,7 @@ An update for Minecraft 1.21.1.
 ## Changes
 
 - **The Dream Table has a new look:** a projection table with animated light and floating crystals, in its own textures. While you have no build chosen at a table, a block hologram floats over it; once you choose one, the miniature of your build takes its place. The table's outline and collision follow the new shape.
+- **Table glow:** a faint light mote now and then drifts up from the crystals above the table. It follows the game's Particles setting.
 - **New recipe:** lapis lazuli on the top row and in the bottom corners, an amethyst shard in the center, and oak planks on its sides and below it. Tables you already have stay as they are.
 - **New utility: Auto Smoker Smelter.** Like the other two smelters, but with six smokers, for cooking food twice as fast as furnaces. It is under Utilities.
 - **Icons:** the build speeds use leather, iron and diamond boots.
