@@ -8,7 +8,7 @@ An update for Minecraft 1.21.11.
 
 - Chicken Farm, a new built-in farm under Mob farms. Chickens on hoppers lay eggs, a redstone clock fires the eggs under a lava block, and a hopper minecart collects the cooked chicken and feathers for a double chest. You bring the chickens; a ladder helps you lure them up to the open top.
 - Lava Farm, a new built-in farm under Resources. Pointed dripstone drips lava into four cauldrons for you to scoop with buckets, with chests around them to store them. It fills while you are near or while Keep Loaded is on.
-- Auto Smelter and Auto Blast Smelter, two new built-in designs under a new Smelters card in the Utilities group. Six furnaces or blast furnaces are fed by two hopper minecarts, one with your items and one with fuel, and the results go to a double chest.
+- Auto Furnace Smelter and Auto Blast Furnace Smelter, two new built-in designs under a new Smelters card in the Utilities group. Six furnaces or blast furnaces are fed by two hopper minecarts, one with your items and one with fuel, and the results go to a double chest.
 - New menu icons: a zombie head for the Mob Farm and a creeper head for the Creeper Farm.
 - A farm's page in My Builds starts with a How It Works button that opens the same help page as on the build screen.
 - Take Down is now a single button: the first click turns it into Confirm Take Down for five seconds, then it goes back. The page no longer keeps an empty space for a second button. Discard on the build screen works the same way.
