@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -59,7 +60,12 @@ public final class ScreenFont {
 	/** More prepared sizes than this (a window resized many times) are all dropped when a menu opens. */
 	private static final int KEPT = 48;
 
-	private record Sized(TextRenderer renderer, FontStorage storage, IntSet glyphs) {
+	private record Sized(TextRenderer renderer, FontStorage storage, TrueTypeFont font, IntSet glyphs) {
+		/** A storage closes only its glyph textures, so the font, which owns the face and the file's bytes, is closed here. */
+		void close() {
+			storage.close();
+			font.close();
+		}
 	}
 
 	private static final Map<String, Sized> SIZES = new HashMap<>();
@@ -100,7 +106,15 @@ public final class ScreenFont {
 
 	/** The text cut into lines at most {@code width} units wide. */
 	public static List<OrderedText> wrap(Weight weight, float size, StringVisitable text, int width, float pixelsPerUnit) {
-		Sized sized = sized(weight, Math.max(4, Math.round(size * pixelsPerUnit)));
+		// The same choice of font as drawing, or a line measured with one and drawn with the other would run past its box.
+		StringBuilder characters = new StringBuilder();
+		text.visit(part -> {
+			characters.append(part);
+			return Optional.empty();
+		});
+		Sized prepared = sized(weight, Math.max(4, Math.round(size * pixelsPerUnit)));
+		boolean covered = prepared != null && characters.toString().codePoints().allMatch(codePoint -> codePoint == '\n' || prepared.glyphs().contains(codePoint));
+		Sized sized = covered ? prepared : null;
 		return sized == null ? MinecraftClient.getInstance().textRenderer.wrapLines(text, Math.round(width * 9.0F / size))
 				: sized.renderer().wrapLines(text, Math.round(width * pixelsPerUnit));
 	}
@@ -115,7 +129,7 @@ public final class ScreenFont {
 		if (SIZES.size() > KEPT) {
 			SIZES.values().forEach(sized -> {
 				if (sized != null) {
-					sized.storage().close();
+					sized.close();
 				}
 			});
 			SIZES.clear();
@@ -143,11 +157,14 @@ public final class ScreenFont {
 	/** The same steps as the game's own TrueType provider, at the size asked for. */
 	private static Sized load(Weight weight, int pixels, Identifier id) {
 		MinecraftClient client = MinecraftClient.getInstance();
+		// Whoever owns the memory at the moment of a failure frees it: the bytes, then the face, then the font, then the storage.
 		ByteBuffer buffer = null;
+		FT_Face face = null;
+		TrueTypeFont font = null;
+		FontStorage storage = null;
 		try (InputStream stream = client.getResourceManager().open(Identifier.of(TheDreamTableMod.MOD_ID, weight.path()))) {
 			buffer = TextureUtil.readResource(stream);
 			buffer.flip();
-			FT_Face face;
 			synchronized (FreeTypeUtil.LOCK) {
 				try (MemoryStack stack = MemoryStack.stackPush()) {
 					PointerBuffer pointer = stack.mallocPointer(1);
@@ -156,17 +173,28 @@ public final class ScreenFont {
 					FreeTypeUtil.checkFatalError(FreeType.FT_Select_Charmap(face, FreeType.FT_ENCODING_UNICODE), "Finding unicode charmap");
 				}
 			}
-			// From here the font owns the buffer and the face, and the storage owns the font.
-			TrueTypeFont font = new TrueTypeFont(buffer, face, pixels, 1.0F, 0.0F, 0.0F, "");
-			buffer = null;
-			FontStorage storage = new FontStorage(client.getTextureManager(), id);
+			font = new TrueTypeFont(buffer, face, pixels, 1.0F, 0.0F, 0.0F, "");
 			IntSet glyphs = font.getProvidedGlyphs();
+			storage = new FontStorage(client.getTextureManager(), id);
 			storage.setFonts(new ArrayList<>(List.of(new Font.FontFilterPair(font, FontFilterType.FilterMap.NO_FILTER))), Set.of());
-			return new Sized(new TextRenderer(anyFont -> storage, false), storage, glyphs);
+			FontStorage prepared = storage;
+			return new Sized(new TextRenderer(anyFont -> prepared, false), storage, font, glyphs);
 		} catch (IOException | RuntimeException failure) {
 			TheDreamTableMod.LOGGER.error("Could not prepare the menu font {}; using the game's font", id, failure);
-			if (buffer != null) {
-				MemoryUtil.memFree(buffer);
+			if (storage != null) {
+				storage.close();
+			}
+			if (font != null) {
+				font.close();
+			} else {
+				if (face != null) {
+					synchronized (FreeTypeUtil.LOCK) {
+						FreeType.FT_Done_Face(face);
+					}
+				}
+				if (buffer != null) {
+					MemoryUtil.memFree(buffer);
+				}
 			}
 			return null;
 		}
