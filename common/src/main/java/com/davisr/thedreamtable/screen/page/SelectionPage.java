@@ -1,6 +1,8 @@
 package com.davisr.thedreamtable.screen.page;
 
+import com.davisr.thedreamtable.farm.FarmOptions;
 import com.davisr.thedreamtable.farm.FarmOptions.Category;
+import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.gui.DrawContext;
@@ -10,7 +12,10 @@ import java.util.Locale;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
-/** The first menu page: the category cards in two groups, Farms and Utilities. The category of the current farm is highlighted. */
+/**
+ * The first menu page: the category cards in two groups, Farms and Utilities. While the table holds a project, a card at
+ * the top names it in capitals and goes straight back to it; its category is highlighted too.
+ */
 public final class SelectionPage implements TablePage {
 	private static final Category[] CATEGORIES = Category.values();
 
@@ -28,12 +33,13 @@ public final class SelectionPage implements TablePage {
 	@Override
 	public void draw(DrawContext context, int mouseX, int mouseY) {
 		Category current = Category.of(ui.farm()).orElse(null);
+		FarmOptions.byId(ui.farm()).ifPresent(option -> drawCurrent(context, option, mouseX, mouseY));
 		int queued = queuedCount();
 		if (queued > 0) {
 			// A queue nobody started waits for this button; Clear Queue drops it. Neither holds items, so neither can lose any.
 			// Standard full-width buttons, stacked: two of them do not fit side by side.
-			ui.buttonAt("queue_start", context, Text.translatable("gui.the_dream_table.queue_start", queued), ui.view().collectionX(), startY(ui.view()), mouseX, mouseY, !ProjectState.locked(ui.handler()), true);
-			ui.buttonAt("queue_clear", context, Text.translatable("gui.the_dream_table.queue_clear"), ui.view().collectionX(), clearY(ui.view()), mouseX, mouseY, true, false);
+			ui.buttonAt("queue_start", context, Text.translatable("gui.the_dream_table.queue_start", queued), ui.view().collectionX(), queueY(), mouseX, mouseY, !ProjectState.locked(ui.handler()), true);
+			ui.buttonAt("queue_clear", context, Text.translatable("gui.the_dream_table.queue_clear"), ui.view().collectionX(), queueY() + BUTTON_HEIGHT + BUTTON_GAP, mouseX, mouseY, true, false);
 		}
 		heading(context, "gui.the_dream_table.group_farms", 0);
 		heading(context, "gui.the_dream_table.group_utilities", FARM_CARDS);
@@ -42,6 +48,24 @@ public final class SelectionPage implements TablePage {
 			ui.cardAt("category." + category.name().toLowerCase(Locale.ROOT), context, category.icon().getDefaultStack(), category.title(), count(category),
 					cardX(ui.view(), index), cardY(index), mouseX, mouseY, category == current, true);
 		}
+	}
+
+	private void drawCurrent(DrawContext context, FarmOption option, int mouseX, int mouseY) {
+		ui.cardAt("current", context, option.icon().getDefaultStack(), Text.literal(option.title().getString().toUpperCase(Locale.ROOT)),
+				Text.translatable("gui.the_dream_table.current_open"), ui.view().collectionX(), ui.view().cardY(0), ui.view().flowWidth(), mouseX, mouseY, true, true);
+	}
+
+	/** The room the current project's card takes at the top. */
+	static int currentRoom(boolean current) {
+		return current ? CARD_HEIGHT + CARD_GAP : 0;
+	}
+
+	private int currentRoom() {
+		return currentRoom(FarmOptions.byId(ui.farm()).isPresent());
+	}
+
+	private int queueY() {
+		return startY(ui.view()) + currentRoom();
 	}
 
 	private int queuedCount() {
@@ -86,7 +110,7 @@ public final class SelectionPage implements TablePage {
 	}
 
 	private int cardY(int index) {
-		return cardY(ui.view(), index, queuedCount() > 0);
+		return cardY(ui.view(), index, queuedCount() > 0) + currentRoom();
 	}
 
 	private static Text count(Category category) {
@@ -98,8 +122,12 @@ public final class SelectionPage implements TablePage {
 
 	@Override
 	public boolean click(double mouseX, double mouseY) {
+		if (currentRoom() > 0 && ui.cardHit(mouseX, mouseY, ui.view().collectionX(), ui.view().cardY(0), ui.view().flowWidth())) {
+			ui.go(DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_BACK);
+			return true;
+		}
 		if (queuedCount() > 0) {
-			if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), startY(ui.view()))) {
+			if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), queueY())) {
 				if (ProjectState.locked(ui.handler())) {
 					ui.message("gui.the_dream_table.farm_busy");
 				} else {
@@ -107,7 +135,7 @@ public final class SelectionPage implements TablePage {
 				}
 				return true;
 			}
-			if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), clearY(ui.view()))) {
+			if (ui.buttonHit(mouseX, mouseY, ui.view().collectionX(), queueY() + BUTTON_HEIGHT + BUTTON_GAP)) {
 				ui.actions().press(DreamTableScreenHandler.BUTTON_QUEUE_CLEAR);
 				return true;
 			}
@@ -123,7 +151,7 @@ public final class SelectionPage implements TablePage {
 
 	@Override
 	public int contentHeight() {
-		return contentHeight(ui.view(), CATEGORIES.length, queuedCount() > 0);
+		return contentHeight(ui.view(), CATEGORIES.length, queuedCount() > 0) + currentRoom();
 	}
 
 	@Override

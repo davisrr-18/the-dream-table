@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_GAP;
 import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_HEIGHT;
+import static com.davisr.thedreamtable.screen.ui.Theme.CARD_GAP;
 import static com.davisr.thedreamtable.screen.ui.Theme.CARD_HEIGHT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -37,6 +38,13 @@ class SelectionPageLayoutTest {
 			assertTrue(SelectionPage.cardY(view, 0, true) >= clear + BUTTON_HEIGHT, "the cards start under the second button");
 			assertTrue(SelectionPage.cardY(view, 0, true) > SelectionPage.cardY(view, 0, false));
 		}
+	}
+
+	/** The current project's card takes the top of the page and pushes the rest down; without a project nothing moves. */
+	@Test
+	void theCurrentProjectsCardTakesTheTop() {
+		assertEquals(0, SelectionPage.currentRoom(false));
+		assertEquals(CARD_HEIGHT + CARD_GAP, SelectionPage.currentRoom(true));
 	}
 
 	/** Farms (plants, mobs, resources) and Utilities (smelters) are two groups, each under its own heading. */
