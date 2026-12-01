@@ -51,7 +51,7 @@ public final class FarmOptions {
 	public static final FarmOption GOLD = new FarmOption("gold", Items.GOLD_INGOT, "farm.the_dream_table.gold").intendedIn(World.NETHER);
 	public static final FarmOption IRON_GOLEM = new FarmOption("iron_golem", Items.IRON_INGOT, "farm.the_dream_table.iron_golem");
 	public static final FarmOption ANIMAL = new FarmOption("animal", Items.BEEF, "farm.the_dream_table.animal");
-	public static final FarmOption CHICKEN = new FarmOption("chicken", Items.COOKED_CHICKEN, "farm.the_dream_table.chicken");
+	public static final FarmOption CHICKEN = new FarmOption("chicken", Items.FEATHER, "farm.the_dream_table.chicken");
 	public static final FarmOption LAVA = new FarmOption("lava", Items.LAVA_BUCKET, "farm.the_dream_table.lava");
 	public static final FarmOption FURNACE_SMELTER = new FarmOption("furnace_smelter", Items.FURNACE, "farm.the_dream_table.furnace_smelter");
 	public static final FarmOption BLAST_SMELTER = new FarmOption("blast_smelter", Items.BLAST_FURNACE, "farm.the_dream_table.blast_smelter");
