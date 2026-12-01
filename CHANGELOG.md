@@ -7,6 +7,7 @@ An update for Minecraft 1.20.1.
 ## New
 
 - Chicken Farm, a new built-in farm under Mob farms. Chickens on hoppers lay eggs, a redstone clock fires the eggs under a lava block, and a hopper minecart collects the cooked chicken and feathers for a double chest. You bring the chickens; a ladder helps you lure them up to the open top.
+- Tree Farm, a new built-in farm under Plant farms. A dispenser bone meals the sapling you plant in front of it, and pistons push the grown trunk forward for you to chop. For saplings with trunks of 7 blocks or less.
 - Lava Farm, a new built-in farm under Resources. Pointed dripstone drips lava into four cauldrons for you to scoop with buckets, with chests around them to store them. It fills while you are near or while Keep Loaded is on.
 - Auto Furnace Smelter and Auto Blast Furnace Smelter, two new built-in designs under a new Smelters card in the Utilities group. Six furnaces or blast furnaces are fed by two hopper minecarts, one with your items and one with fuel, and the results go to a double chest.
 - New menu icons: a zombie head for the Mob Farm and a creeper head for the Creeper Farm.

@@ -56,12 +56,14 @@ public final class FarmOptions {
 	public static final FarmOption FURNACE_SMELTER = new FarmOption("furnace_smelter", Items.FURNACE, "farm.the_dream_table.furnace_smelter");
 	public static final FarmOption BLAST_SMELTER = new FarmOption("blast_smelter", Items.BLAST_FURNACE, "farm.the_dream_table.blast_smelter");
 
+	public static final FarmOption TREE = new FarmOption("tree", Items.OAK_SAPLING, "farm.the_dream_table.tree");
+
 	/** The essential vanilla farms, one design each. Bigger or other versions belong in My Schematics. */
-	public static final List<FarmOption> ALL = List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP, HONEY, MOB_DARK_ROOM, CREEPER, IRON_GOLEM, GOLD, ANIMAL, CHICKEN, LAVA, FURNACE_SMELTER, BLAST_SMELTER);
+	public static final List<FarmOption> ALL = List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP, HONEY, MOB_DARK_ROOM, CREEPER, IRON_GOLEM, GOLD, ANIMAL, CHICKEN, LAVA, FURNACE_SMELTER, BLAST_SMELTER, TREE);
 
 	/** The first menu page, by what the farms produce; the categories from SMELTERS on are utilities, not farms. A new built-in farm goes in {@link #ALL} and one category. */
 	public enum Category {
-		PLANTS(Items.SUGAR_CANE, "category.the_dream_table.plants", List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP)),
+		PLANTS(Items.SUGAR_CANE, "category.the_dream_table.plants", List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP, TREE)),
 		MOBS(Items.BONE, "category.the_dream_table.mobs", List.of(MOB_DARK_ROOM, CREEPER, ANIMAL, CHICKEN)),
 		RESOURCES(Items.IRON_INGOT, "category.the_dream_table.resources", List.of(HONEY, IRON_GOLEM, GOLD, LAVA)),
 		SMELTERS(Items.FURNACE, "category.the_dream_table.smelters", List.of(FURNACE_SMELTER, BLAST_SMELTER));
