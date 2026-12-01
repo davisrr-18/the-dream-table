@@ -39,9 +39,7 @@ public final class OptionsPage implements TablePage {
 	@Override
 	public void draw(DrawContext context, int mouseX, int mouseY) {
 		DreamTableScreenHandler handler = ui.handler();
-		Text speed = Text.translatable("gui.the_dream_table.with_eta", SpeedPage.chosen(handler),
-				Text.translatable("gui.the_dream_table.pace_share", BuildPace.percent(handler.getPace())));
-		ui.cardAt("speed", context, new ItemStack(Items.CLOCK), Text.translatable("gui.the_dream_table.speed"), speed,
+		ui.cardAt("speed", context, new ItemStack(Items.CLOCK), Text.translatable("gui.the_dream_table.speed"), speedDetail(),
 				ui.view().flowX(), cardY(SPEED), ui.view().flowWidth(), mouseX, mouseY, false, true);
 		boolean othersAllowed = handler.otherFarmsAllowed();
 		boolean shown = othersAllowed && ClientSettings.showOtherFarms();
@@ -81,34 +79,19 @@ public final class OptionsPage implements TablePage {
 			return true;
 		}
 		if (ui.cardHit(mouseX, mouseY, ui.view().flowX(), cardY(OTHERS), ui.view().flowWidth())) {
-			if (!ui.handler().otherFarmsAllowed()) {
-				ui.message("gui.the_dream_table.show_others_off_server");
-				return true;
-			}
-			OtherFarms.setShown(!ClientSettings.showOtherFarms());
-			ui.actions().click();
+			toggleOtherFarms();
 			return true;
 		}
 		if (ui.cardHit(mouseX, mouseY, ui.view().flowX(), cardY(TRACKER), ui.view().flowWidth())) {
-			ClientSettings.setShowTrackedFarm(!ClientSettings.showTrackedFarm());
-			ui.actions().click();
+			toggleTracker();
 			return true;
 		}
 		if (ui.cardHit(mouseX, mouseY, ui.view().flowX(), cardY(NEARBY), ui.view().flowWidth())) {
-			if (!ui.handler().nearbyDeliveryAllowed()) {
-				ui.message("gui.the_dream_table.deliver_nearby_off_server");
-				return true;
-			}
-			ClientSettings.setDeliverFromNearby(!ClientSettings.deliverFromNearby());
-			ui.actions().click();
+			toggleNearby();
 			return true;
 		}
 		if (ui.cardHit(mouseX, mouseY, ui.view().flowX(), cardY(PROTECT), ui.view().flowWidth())) {
-			if (ui.handler().farmProtection() == DreamTableScreenHandler.PROTECTION_OFF_SERVER) {
-				ui.message("gui.the_dream_table.protect_farms_off_server");
-				return true;
-			}
-			ui.actions().press(DreamTableScreenHandler.BUTTON_PROTECT_FARMS);
+			toggleProtection();
 			return true;
 		}
 		return feedback.click(mouseX, mouseY, sectionTop());
@@ -117,6 +100,44 @@ public final class OptionsPage implements TablePage {
 	@Override
 	public int contentHeight() {
 		return PAD + Viewport.listHeight(CARDS) + 6 + CARD_GAP + feedback.height();
+	}
+
+	public void toggleOtherFarms() {
+		if (!ui.handler().otherFarmsAllowed()) {
+			ui.message("gui.the_dream_table.show_others_off_server");
+			return;
+		}
+		OtherFarms.setShown(!ClientSettings.showOtherFarms());
+		ui.actions().click();
+	}
+
+	public void toggleTracker() {
+		ClientSettings.setShowTrackedFarm(!ClientSettings.showTrackedFarm());
+		ui.actions().click();
+	}
+
+	public void toggleNearby() {
+		if (!ui.handler().nearbyDeliveryAllowed()) {
+			ui.message("gui.the_dream_table.deliver_nearby_off_server");
+			return;
+		}
+		ClientSettings.setDeliverFromNearby(!ClientSettings.deliverFromNearby());
+		ui.actions().click();
+	}
+
+	public void toggleProtection() {
+		if (ui.handler().farmProtection() == DreamTableScreenHandler.PROTECTION_OFF_SERVER) {
+			ui.message("gui.the_dream_table.protect_farms_off_server");
+			return;
+		}
+		ui.actions().press(DreamTableScreenHandler.BUTTON_PROTECT_FARMS);
+	}
+
+	/** The name of the chosen build speed and its share, as the Build Speed card says it. */
+	public Text speedDetail() {
+		DreamTableScreenHandler handler = ui.handler();
+		return Text.translatable("gui.the_dream_table.with_eta", SpeedPage.chosen(handler),
+				Text.translatable("gui.the_dream_table.pace_share", BuildPace.percent(handler.getPace())));
 	}
 
 	/** One option per row, so each card has the whole width for its description. */

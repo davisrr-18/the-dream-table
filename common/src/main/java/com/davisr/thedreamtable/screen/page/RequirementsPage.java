@@ -87,7 +87,7 @@ public final class RequirementsPage implements TablePage {
 		ui.button(context, Text.translatable("gui.the_dream_table.back"), backY(), mouseX, mouseY, true, false);
 	}
 
-	private static boolean waterBucketsDelivered(FarmTemplate template, DreamTableScreenHandler handler) {
+	public static boolean waterBucketsDelivered(FarmTemplate template, DreamTableScreenHandler handler) {
 		for (int index = 0; index < template.materials().size(); index++) {
 			MaterialSpec spec = template.materials().get(index);
 			if (spec.item() == net.minecraft.item.Items.WATER_BUCKET && handler.supplied(index) < spec.count()) {
@@ -125,7 +125,7 @@ public final class RequirementsPage implements TablePage {
 	}
 
 	/** Why Deliver From Nearby is off, or null: the server setting wins over this player's own switch. */
-	private String nearbyBlocker(boolean creative) {
+	public String nearbyBlocker(boolean creative) {
 		return nearbyBlocker(creative, ui.handler().nearbyDeliveryAllowed(), ClientSettings.deliverFromNearby());
 	}
 

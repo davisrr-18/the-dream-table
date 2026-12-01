@@ -74,7 +74,7 @@ public final class SchemesHelpPage implements TablePage {
 		return layout;
 	}
 
-	private static List<FarmInfoText.Heading> sections() {
+	public static List<FarmInfoText.Heading> sections() {
 		return SECTIONS.stream().map(name -> new FarmInfoText.Heading(KEY + name, FarmInfo.lines(KEY + name + ".text"))).toList();
 	}
 

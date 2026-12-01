@@ -92,7 +92,7 @@ public final class FarmInfoPage implements TablePage {
 	}
 
 	/** The farm the help is about; empty while My Farms has not listed the opened farm. */
-	private String farm() {
+	public String farm() {
 		if (!fromMyFarms()) {
 			return ui.farm();
 		}
@@ -100,7 +100,7 @@ public final class FarmInfoPage implements TablePage {
 		return index < 0 ? "" : FarmPage.infoId(LoadedFarmsView.farms().get(index));
 	}
 
-	private static List<FarmInfoText.Heading> sections(String farm) {
+	public static List<FarmInfoText.Heading> sections(String farm) {
 		return FarmInfo.sections(farm).stream().map(block -> new FarmInfoText.Heading(block.section().titleKey(), block.bullets())).toList();
 	}
 

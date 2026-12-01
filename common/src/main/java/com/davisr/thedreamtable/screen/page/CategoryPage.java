@@ -54,11 +54,9 @@ public final class CategoryPage implements TablePage {
 		for (int index = 0; index < farms.size(); index++) {
 			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(ui.view(), index))) {
 				FarmOption option = farms.get(index);
-				if (!option.id().equals(ui.farm()) && ProjectState.locked(ui.handler())) {
-					ui.message("gui.the_dream_table.farm_busy");
-					return true;
+				if (pick(ui, option)) {
+					ui.go(option.id(), DreamTableScreenHandler.PAGE_WORK, FarmOptions.ALL.indexOf(option));
 				}
-				ui.go(option.id(), DreamTableScreenHandler.PAGE_WORK, FarmOptions.ALL.indexOf(option));
 				return true;
 			}
 		}
@@ -68,6 +66,15 @@ public final class CategoryPage implements TablePage {
 			return true;
 		}
 		return false;
+	}
+
+	/** Whether the farm can be picked now; a started project keeps its farm, and the player is told so. */
+	public static boolean pick(PageContext ui, FarmOption option) {
+		if (!option.id().equals(ui.farm()) && ProjectState.locked(ui.handler())) {
+			ui.message("gui.the_dream_table.farm_busy");
+			return false;
+		}
+		return true;
 	}
 
 	@Override

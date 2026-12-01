@@ -12,6 +12,9 @@ import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.util.Util;
 
+import java.util.List;
+import java.util.function.Supplier;
+
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /**
@@ -33,6 +36,7 @@ public final class SpeedPage implements TablePage {
 	private static final long KEY_SETTLE_MS = 250L;
 
 	private final PageContext ui;
+	private final Supplier<UiRect> track;
 	/** The percentage under the knob while it is held; -1 when not dragging. */
 	private int dragging = -1;
 	/** The percentage chosen with the keyboard and not sent yet; -1 when none is waiting. */
@@ -41,9 +45,20 @@ public final class SpeedPage implements TablePage {
 
 	public SpeedPage(PageContext ui) {
 		this.ui = ui;
+		this.track = () -> new UiRect(sliderX(), sliderY(), sliderWidth(), SLIDER_HEIGHT);
 	}
 
-	private record Level(int pace, Item icon, String label) {
+	/** For another look of this page: {@code track} is where it drew the slider, in GUI pixels. */
+	public SpeedPage(PageContext ui, Supplier<UiRect> track) {
+		this.ui = ui;
+		this.track = track;
+	}
+
+	public record Level(int pace, Item icon, String label) {
+	}
+
+	public static List<Level> levels() {
+		return List.of(LEVELS);
 	}
 
 	/** The name of the chosen level, or Custom, for the Build Speed card on the Options page. */
@@ -57,7 +72,7 @@ public final class SpeedPage implements TablePage {
 	}
 
 	/** "25% of max · ~40 s" for the chosen farm's remaining blocks, or just the share when no farm is chosen. */
-	static Text detail(DreamTableScreenHandler handler, int pace) {
+	public static Text detail(DreamTableScreenHandler handler, int pace) {
 		Text share = Text.translatable("gui.the_dream_table.pace_share", BuildPace.percent(pace));
 		if (handler.getTotal() <= 0) {
 			return share;
@@ -69,7 +84,7 @@ public final class SpeedPage implements TablePage {
 	@Override
 	public void draw(DrawContext context, int mouseX, int mouseY) {
 		DreamTableScreenHandler handler = ui.handler();
-		sendKeyed(false);
+		settle();
 		int pace = shownPace();
 		for (int index = 0; index < LEVELS.length; index++) {
 			Level level = LEVELS[index];
@@ -89,18 +104,16 @@ public final class SpeedPage implements TablePage {
 	public boolean click(double mouseX, double mouseY) {
 		for (int index = 0; index < LEVELS.length; index++) {
 			if (ui.cardHit(mouseX, mouseY, flowX(), ui.view().cardY(index), flowWidth())) {
-				keyed = -1;
-				ui.handler().previewPace(LEVELS[index].pace());
-				ui.actions().press(DreamTableScreenHandler.BUTTON_PACE + index);
+				pick(index);
 				return true;
 			}
 		}
 		if (ui.view().hit(mouseX, mouseY, sliderX() - 4, sliderY() - 3, sliderWidth() + 8, SLIDER_HEIGHT + 6)) {
-			dragging = percentAt(mouseX);
+			grab(mouseX);
 			return true;
 		}
 		if (ui.cardHit(mouseX, mouseY, flowX(), customY(), flowWidth())) {
-			choose(BuildPace.percent(ui.handler().getPace()));
+			chooseCurrent();
 			return true;
 		}
 		if (ui.buttonHit(mouseX, mouseY, flowX(), backY())) {
@@ -109,6 +122,22 @@ public final class SpeedPage implements TablePage {
 			return true;
 		}
 		return false;
+	}
+
+	public void pick(int level) {
+		keyed = -1;
+		ui.handler().previewPace(LEVELS[level].pace());
+		ui.actions().press(DreamTableScreenHandler.BUTTON_PACE + level);
+	}
+
+	/** Starts dragging the knob from where the mouse is. */
+	public void grab(double mouseX) {
+		dragging = percentAt(mouseX);
+	}
+
+	/** Switches to Custom at the current share. */
+	public void chooseCurrent() {
+		choose(BuildPace.percent(ui.handler().getPace()));
 	}
 
 	@Override
@@ -151,8 +180,13 @@ public final class SpeedPage implements TablePage {
 		return how.apply(percent, 1, BuildPace.MIN_PERCENT, BuildPace.MAX_PERCENT);
 	}
 
-	private static Text sliderValue(int pace) {
+	public static Text sliderValue(int pace) {
 		return Text.translatable("gui.the_dream_table.pace_share", BuildPace.percent(pace));
+	}
+
+	/** Called each frame: sends a keyboard value once the keys have rested. */
+	public void settle() {
+		sendKeyed(false);
 	}
 
 	@Override
@@ -174,7 +208,7 @@ public final class SpeedPage implements TablePage {
 	}
 
 	/** The knob follows the mouse while held, ahead of the server, whose synced pace would pull it back mid-drag. */
-	private int shownPace() {
+	public int shownPace() {
 		if (dragging >= 0) {
 			return BuildPace.ofPercent(dragging);
 		}
@@ -182,7 +216,8 @@ public final class SpeedPage implements TablePage {
 	}
 
 	private int percentAt(double mouseX) {
-		double fraction = (mouseX - sliderX() - 3) / (sliderWidth() - 6);
+		UiRect slider = track.get();
+		double fraction = (mouseX - slider.x() - 3) / (slider.width() - 6);
 		int span = BuildPace.MAX_PERCENT - BuildPace.MIN_PERCENT;
 		return BuildPace.MIN_PERCENT + (int) Math.round(Math.max(0.0, Math.min(1.0, fraction)) * span);
 	}

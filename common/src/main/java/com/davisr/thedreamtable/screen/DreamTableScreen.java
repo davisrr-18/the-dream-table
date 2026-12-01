@@ -231,10 +231,17 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		}
 		view.drawScrollbar(context, mouseX, mouseY);
 		UiRect field = searchBounds();
-		search.draw(context, painter, field.x(), field.y(), field.width());
+		boolean designed = page instanceof DesignPage;
+		if (!designed) {
+			search.draw(context, painter, field.x(), field.y(), field.width());
+		}
 		ui.beginControls(this.handler.getPage(), page);
 		ui.setFocusedControl(keyboardFocus && getFocused() instanceof UiControl focused ? focused.id() : null);
 		page.drawChrome(context, mouseX, mouseY);
+		// A design page's chrome draws the search box's frame, so the text goes over it.
+		if (designed) {
+			search.draw(context, painter, field.x(), field.y(), field.width(), false);
+		}
 		boolean drawable = view.clip(context);
 		// Only the Settings page places the feedback box again each frame; on any other page it stays hidden.
 		feedback.hide();
@@ -597,6 +604,11 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			return new UiRect(onScreen.x(), onScreen.y() + (onScreen.height() - 18) / 2, onScreen.width(), 18);
 		}
 		return new UiRect(searchX(), geometry.toolbar().y() + 4, searchWidth(), 18);
+	}
+
+	@Override
+	public void capture() {
+		openTab(PrimaryTab.CAPTURE);
 	}
 
 	@Override

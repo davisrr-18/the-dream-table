@@ -234,6 +234,39 @@ public class DreamTableScreenHandler extends ScreenHandler {
 		}
 	}
 
+	/** Where a slot goes: material slots are 0 to {@code MAX_SLOTS - 1}, then the player's, in the slot ids' order. */
+	public interface SlotPlaces {
+		int x(int id);
+
+		int y(int id);
+	}
+
+	/**
+	 * {@link #alignSlots} for the side menu window's Requirements page, which places each slot from its own drawing.
+	 * Client only; {@code order} is the card position of each material.
+	 */
+	public void placeSlots(int[] order, SlotPlaces places) {
+		if (!client) {
+			return;
+		}
+		slotOrder = identity();
+		System.arraycopy(order, 0, slotOrder, 0, Math.min(order.length, slotOrder.length));
+		// Compact screens lay the slots out again after these.
+		slotColumns = -1;
+		for (int id = 0; id < slots.size(); id++) {
+			Slot slot = slots.get(id);
+			int x = places.x(id);
+			int y = places.y(id);
+			if (slot.x == x && slot.y == y) {
+				continue;
+			}
+			Slot moved = id < FarmTemplate.MAX_SLOTS ? new MaterialSlot(materialInventory, id, x, y, this)
+					: new PlayerSlot(playerInventory, slot.getIndex(), x, y);
+			moved.id = id;
+			slots.set(id, moved);
+		}
+	}
+
 	/** On the server the live session decides, since a repair or another action can change its farm without a button press; the client uses its synced copy. */
 	public String getSelectedFarm() {
 		TableSession table = client ? null : table();

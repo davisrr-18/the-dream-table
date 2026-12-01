@@ -228,11 +228,17 @@ public final class PageContext {
 	 * routes those keys to {@link TablePage#adjust}). Enter or Space runs {@code activate}. The caller draws the track.
 	 */
 	public void sliderAt(String stableKey, DrawContext context, Text label, Text value, UiRect bounds, Runnable activate) {
+		ControlId id = slider(stableKey, label, value, bounds, activate);
+		focusRing(context, id, bounds.x(), bounds.y(), bounds.width(), bounds.height());
+	}
+
+	/** {@link #sliderAt} for a page that draws the focus ring itself, in its own units. */
+	public ControlId slider(String stableKey, Text label, Text value, UiRect bounds, Runnable activate) {
 		int index = controlIndex++;
 		ControlId id = ControlId.of("page." + pageId, stableKey == null ? Integer.toString(index) : stableKey);
 		controls.add(new ControlSpec(id, ControlGroup.CONTENT, bounds, label, value, true, false, Text.empty(), bounds.y(), bounds.x()));
 		controlActions.put(id, activate);
-		focusRing(context, id, bounds.x(), bounds.y(), bounds.width(), bounds.height());
+		return id;
 	}
 
 	/** The id a control registered under {@code stableKey} has on the current page. */

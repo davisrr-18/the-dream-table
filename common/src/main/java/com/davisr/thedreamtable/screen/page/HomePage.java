@@ -4,7 +4,6 @@ import com.davisr.thedreamtable.block.entity.SessionQueue;
 import com.davisr.thedreamtable.farm.FarmInfo;
 import com.davisr.thedreamtable.farm.FarmOptions;
 import com.davisr.thedreamtable.farm.FarmOptions.Category;
-import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.Canvas;
 import com.davisr.thedreamtable.screen.ui.Canvas.Align;
@@ -18,7 +17,6 @@ import net.minecraft.block.CropBlock;
 import net.minecraft.block.FurnaceBlock;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
@@ -26,7 +24,6 @@ import net.minecraft.text.Text;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
@@ -42,10 +39,6 @@ public final class HomePage implements TablePage {
 	static final UiRect FARMS = new UiRect(191, 250, 169, 173);
 	static final UiRect UTILITIES = new UiRect(378, 250, 171, 173);
 	static final int QUEUE_ROWS = 3;
-	private static final Map<String, EntityType<? extends LivingEntity>> MOB_FARMS = Map.of(
-			"chicken", EntityType.CHICKEN, "creeper", EntityType.CREEPER, "iron_golem", EntityType.IRON_GOLEM,
-			"animal", EntityType.COW, "mob_dark_room", EntityType.ZOMBIE);
-
 	private record Region(UiRect bounds, boolean enabled, Runnable action) {
 	}
 
@@ -109,7 +102,7 @@ public final class HomePage implements TablePage {
 		// The narrator reads the label, so it carries what the card shows.
 		region("current", Text.empty().append(SessionQueue.name(farm)).append(", ").append(state()).append(", " + percent + "%"),
 				new UiRect(187, 112, 308, 84), true, () -> ui.go(DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_BACK));
-		drawFarm(farm);
+		canvas.farm(farm, 196, 118, 68);
 		canvas.text(SessionQueue.name(farm), Face.NAME, 282, 132, 210, NAME, Align.LEFT);
 		canvas.text(state(), Face.STATUS, 282, 163, 210, HINT, Align.LEFT);
 		DrawContext context = canvas.context();
@@ -130,16 +123,6 @@ public final class HomePage implements TablePage {
 			default -> "current_open";
 		};
 		return Text.translatable("gui.the_dream_table." + key);
-	}
-
-	private void drawFarm(String farm) {
-		String base = FarmTemplates.baseId(farm);
-		EntityType<? extends LivingEntity> mob = MOB_FARMS.get(base);
-		if (mob != null) {
-			MenuArt.mob(canvas.context(), mob, 196, 118, 68, 68);
-		} else {
-			canvas.item(FarmOptions.byId(farm).map(option -> option.icon().getDefaultStack()).orElseGet(() -> new ItemStack(Items.STRUCTURE_BLOCK)), 202, 126, 56);
-		}
 	}
 
 	private void drawActions() {

@@ -10,6 +10,7 @@ import com.davisr.thedreamtable.screen.ui.Viewport;
 import com.davisr.thedreamtable.screen.ui.layout.MenuLayout;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
@@ -39,7 +40,7 @@ public abstract class DesignPage implements TablePage {
 		PRIMARY, SECONDARY, DANGER
 	}
 
-	private record Region(UiRect bounds, boolean enabled, Runnable action) {
+	private record Region(UiRect bounds, boolean body, boolean enabled, Runnable action) {
 	}
 
 	protected final PageContext ui;
@@ -59,6 +60,10 @@ public abstract class DesignPage implements TablePage {
 
 	/** Draws the body; y grows from {@link #BODY_Y} and the canvas already scrolls. */
 	protected abstract void body(Canvas canvas);
+
+	/** Draws over the body in GUI pixels, such as a game widget; nothing by default. */
+	protected void overlay(DrawContext context) {
+	}
 
 	/** The body's height in design units, from {@link #BODY_Y} to below its last part. */
 	protected abstract int bodyHeight();
@@ -89,13 +94,33 @@ public abstract class DesignPage implements TablePage {
 			canvas.card(back.x(), back.y(), back.width(), back.height(), 6, hovered ? CARD_FILL_HOVER : CARD_FILL, hovered ? BLUE : EDGE);
 			canvas.icon("back", back.x() + 16, back.y() + 16, NAME);
 			ring(canvas, "back", back);
-			canvas.text(Text.literal(title().getString().toUpperCase(Locale.ROOT)), Face.NAME, (LEFT + RIGHT) / 2, HEADER_Y + 16, WIDTH - 220, NAME, Align.CENTER);
+			canvas.text(Text.literal(title().getString().toUpperCase(Locale.ROOT)), Face.NAME, (LEFT + RIGHT) / 2, HEADER_Y + 16, titleWidth(), NAME, Align.CENTER);
 			UiRect field = search();
 			if (field != null) {
 				Rounded.box(context, field.x(), field.y(), field.width(), field.height(), 5, CARD_FILL_HOVER, EDGE);
 			}
 			headerRight(canvas);
 		}
+	}
+
+	/** The room for the centred title: short of the search field, which sits in the same row. */
+	private int titleWidth() {
+		UiRect field = search();
+		return field == null ? WIDTH - 220 : Math.min(WIDTH - 220, 2 * (field.x() - (LEFT + RIGHT) / 2) - 12);
+	}
+
+	/** The search field in the header's right corner. */
+	protected static UiRect headerSearch() {
+		return new UiRect(RIGHT - 170, HEADER_Y, 170, HEADER_HEIGHT);
+	}
+
+	/** Draws a text wrapped to {@code width}, one line each {@code step} units from {@code y}; returns the height used. */
+	protected int paragraph(Canvas canvas, Text text, Face face, int x, int y, int width, int step, int color) {
+		List<OrderedText> lines = Canvas.wrap(text, face, width, layout());
+		for (int line = 0; line < lines.size(); line++) {
+			canvas.line(lines.get(line), face, x, y + step / 2 + line * step, color);
+		}
+		return lines.size() * step;
 	}
 
 	@Override
@@ -111,16 +136,14 @@ public abstract class DesignPage implements TablePage {
 			body(canvas);
 		}
 		inBody = false;
+		overlay(context);
 	}
 
 	@Override
 	public boolean click(double mouseX, double mouseY) {
 		for (Region region : List.copyOf(regions)) {
 			UiRect bounds = region.bounds();
-			// Header parts are always in view; body parts only inside the scrolling area.
-			boolean inView = bounds.y() < ui.view().contentTop() ? Viewport.inside(mouseX, mouseY, bounds.x(), bounds.y(), bounds.width(), bounds.height())
-					: ui.view().hit(mouseX, mouseY, bounds.x(), bounds.y(), bounds.width(), bounds.height());
-			if (inView) {
+			if (hits(ui.view(), bounds, region.body(), mouseX, mouseY)) {
 				if (region.enabled()) {
 					region.action().run();
 				}
@@ -128,6 +151,15 @@ public abstract class DesignPage implements TablePage {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Whether a click lands on a part. Header parts are always in view; a body part only inside the scrolling area, so
+	 * one scrolled up under the header never takes the header's clicks.
+	 */
+	static boolean hits(Viewport view, UiRect bounds, boolean body, double x, double y) {
+		return body ? view.hit(x, y, bounds.x(), bounds.y(), bounds.width(), bounds.height())
+				: Viewport.inside(x, y, bounds.x(), bounds.y(), bounds.width(), bounds.height());
 	}
 
 	@Override
@@ -152,14 +184,12 @@ public abstract class DesignPage implements TablePage {
 
 	/**
 	 * Registers a clickable part, in design units, under a key that stays the same between frames, and says whether the
-	 * mouse is over it while it can be used. Parts are reached by Tab in the order they are registered.
+	 * mouse is over it while it can be used. Parts are reached by Tab in the order they are registered. Changing page or
+	 * pressing a table button already clicks; an action that does neither plays the click itself.
 	 */
 	protected boolean region(String key, Text label, UiRect design, boolean enabled, Runnable action) {
 		UiRect bounds = onScreen(design);
-		regions.add(new Region(bounds, enabled, () -> {
-			ui.actions().click();
-			action.run();
-		}));
+		regions.add(new Region(bounds, inBody, enabled, action));
 		ui.region(key, label, bounds, enabled);
 		boolean visible = !inBody || ui.view().inContent(mouseX, mouseY);
 		return enabled && visible && Viewport.inside(mouseX, mouseY, bounds.x(), bounds.y(), bounds.width(), bounds.height());
@@ -201,11 +231,28 @@ public abstract class DesignPage implements TablePage {
 		return hovered;
 	}
 
+	/** The thick blue border of the chosen tile or card. */
+	protected void outline(Canvas canvas, UiRect r) {
+		Rounded.ring(canvas.context(), r.x(), r.y(), r.width(), r.height(), 6, 0, 2, BLUE);
+	}
+
+	/** A button with a second line under its label saying what it does, or why it is off. */
+	protected void button(Canvas canvas, String key, Text label, Text detail, UiRect r, Style style, boolean enabled, Runnable action) {
+		boolean hovered = region(key, Text.empty().append(label).append(". ").append(detail), r, enabled, action);
+		boolean primary = enabled && style == Style.PRIMARY;
+		int fill = !enabled ? DISABLED_FILL : primary ? hovered ? BLUE_HOVER : BLUE : hovered ? CARD_FILL_HOVER : CARD_FILL;
+		canvas.card(r.x(), r.y(), r.width(), r.height(), 6, fill, primary ? fill : hovered ? BLUE : EDGE);
+		int middle = r.x() + r.width() / 2;
+		canvas.text(label, Face.BUTTON, middle, r.y() + r.height() / 2 - 8, r.width() - 14, primary ? TITLE : enabled ? NAME : MUTED, Align.CENTER);
+		canvas.text(detail, Face.STATE, middle, r.y() + r.height() / 2 + 9, r.width() - 14, primary ? TITLE : HINT, Align.CENTER);
+		ring(canvas, key, r);
+	}
+
 	/** The ON or OFF pill at the right of a setting row, as in the design. */
 	protected void pill(Canvas canvas, int x, int y, boolean on) {
-		Rounded.fill(canvas.context(), x, y, 30, 15, 3, on ? BLUE : 0xFFD8CFBF);
+		Rounded.fill(canvas.context(), x, y, 30, 15, 3, on ? BLUE : 0xFFB5AC9B);
 		canvas.text(Text.translatable(on ? "gui.the_dream_table.pill_on" : "gui.the_dream_table.pill_off"), Face.STATE, x + 15, y + 8, 28,
-				on ? TITLE : 0xFFF7F3EA, Align.CENTER);
+				TITLE, Align.CENTER);
 	}
 
 	/** A rounded progress bar, {@code fraction} filled. */

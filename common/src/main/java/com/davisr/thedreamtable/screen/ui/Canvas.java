@@ -1,16 +1,24 @@
 package com.davisr.thedreamtable.screen.ui;
 
 import com.davisr.thedreamtable.TheDreamTableMod;
+import com.davisr.thedreamtable.farm.FarmOptions;
+import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.screen.ui.ScreenFont.Weight;
 import com.davisr.thedreamtable.screen.ui.layout.MenuLayout;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
+
+import java.util.List;
+import java.util.Map;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
@@ -35,6 +43,10 @@ public final class Canvas implements AutoCloseable {
 	public enum Align {
 		LEFT, CENTER, RIGHT
 	}
+
+	private static final Map<String, EntityType<? extends LivingEntity>> MOB_FARMS = Map.of(
+			"chicken", EntityType.CHICKEN, "creeper", EntityType.CREEPER, "iron_golem", EntityType.IRON_GOLEM,
+			"animal", EntityType.COW, "mob_dark_room", EntityType.ZOMBIE);
 
 	private final DrawContext context;
 	private final MenuLayout layout;
@@ -86,6 +98,28 @@ public final class Canvas implements AutoCloseable {
 		if (scrolls) {
 			context.disableScissor();
 		}
+	}
+
+	/** A text cut into lines no wider than {@code width} design units. */
+	public static List<OrderedText> wrap(Text label, Face face, int width, MenuLayout layout) {
+		return ScreenFont.wrap(face.weight, face.size, label, width, layout.scale() * ScreenFont.guiScale());
+	}
+
+	/** One line from {@link #wrap}, left aligned. */
+	public void line(OrderedText line, Face face, int x, int middle, int color) {
+		ScreenFont.draw(context, face.weight, face.size, line, x, middle, color);
+	}
+
+	/** A built-in farm's picture in a square: its mob, its machine or the item it makes; a structure block for the rest. */
+	public void farm(String farm, int x, int y, int size) {
+		String base = FarmTemplates.baseId(farm);
+		EntityType<? extends LivingEntity> mob = MOB_FARMS.get(base);
+		if (mob != null) {
+			MenuArt.mob(context, mob, x, y, size, size);
+			return;
+		}
+		ItemStack icon = FarmOptions.byId(base).map(option -> option.icon().getDefaultStack()).orElseGet(() -> new ItemStack(Items.STRUCTURE_BLOCK));
+		item(icon, x + size / 10, y + size / 10, size * 4 / 5);
 	}
 
 	/** An item {@code size} units wide. */

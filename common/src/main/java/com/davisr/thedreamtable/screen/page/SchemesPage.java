@@ -39,7 +39,7 @@ public final class SchemesPage implements TablePage {
 	}
 
 	/** The listed schematics. Each one's button id is BUTTON_SCHEME plus its index, so the list stops before the swap ids. */
-	private static List<FarmOption> schemes() {
+	public static List<FarmOption> schemes() {
 		return DreamTableScreenHandler.firstSchemes(FarmTemplates.imported());
 	}
 
@@ -93,16 +93,21 @@ public final class SchemesPage implements TablePage {
 		List<FarmOption> schemes = schemes();
 		for (int index = 0; index < schemes.size(); index++) {
 			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(ui.view(), index))) {
-				String id = schemes.get(index).id();
-				if (!id.equals(ui.farm()) && ProjectState.locked(ui.handler())) {
-					ui.message("gui.the_dream_table.farm_busy");
-					return true;
-				}
-				ui.go(id, DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_SCHEME + index);
+				open(index);
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/** Picks the listed schematic and opens its project, unless a started project keeps its own. */
+	public void open(int index) {
+		String id = schemes().get(index).id();
+		if (!id.equals(ui.farm()) && ProjectState.locked(ui.handler())) {
+			ui.message("gui.the_dream_table.farm_busy");
+			return;
+		}
+		ui.go(id, DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_SCHEME + index);
 	}
 
 	@Override
@@ -116,7 +121,7 @@ public final class SchemesPage implements TablePage {
 	}
 
 	/** Only a world running on this computer reads the folder the button opens; on a server the list comes from the server's folders. */
-	private static boolean localWorld() {
+	public static boolean localWorld() {
 		return MinecraftClient.getInstance().isIntegratedServerRunning();
 	}
 
@@ -137,7 +142,7 @@ public final class SchemesPage implements TablePage {
 		return view.collectionX() + halfWidth(view) + CARD_GAP;
 	}
 
-	private void openFolder() {
+	public void openFolder() {
 		Path folder = ImportedStructures.ownFolder(Platform.paths().gameDir());
 		try {
 			Files.createDirectories(folder);
