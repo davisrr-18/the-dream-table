@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The Build Queue and Clear Queue buttons are standard full-width buttons, stacked above the category cards. */
+/** The first menu page: the current queue with its buttons, then the category cards in their groups. */
 class SelectionPageLayoutTest {
 	@BeforeAll
 	static void bootstrap() {
@@ -28,22 +28,29 @@ class SelectionPageLayoutTest {
 	}
 
 	@Test
-	void theQueueButtonsAreStandardButtonsStackedAboveTheCards() {
+	void theQueueListsItsFarmsThenItsStandardButtonsThenTheCategories() {
 		for (int width : new int[] {416, 420}) {
 			Viewport view = view(width);
 			PageContext ui = new PageContext(null, view, null, null);
 			int x = view.collectionX();
-			int start = SelectionPage.startY(view);
-			int clear = SelectionPage.clearY(view);
+			assertEquals(view.cardY(0) + SelectionPage.HEADING, SelectionPage.queueCardY(view, 0));
+			assertEquals(SelectionPage.queueCardY(view, 0) + CARD_HEIGHT + CARD_GAP, SelectionPage.queueCardY(view, 1), "one farm under the other");
+			int start = SelectionPage.startY(view, 3);
+			int clear = SelectionPage.clearY(view, 3);
+			assertTrue(start >= SelectionPage.queueCardY(view, 2) + CARD_HEIGHT, "the buttons come after the last farm");
 
-			// The hit area is the standard button's: the whole collection width, as the Back button has.
+			// The hit area is the standard button's: the whole collection width, as the Back button has. A one-farm queue keeps
+			// both buttons inside this small view, since a click outside what is shown hits nothing.
+			start = SelectionPage.startY(view, 1);
+			clear = SelectionPage.clearY(view, 1);
 			assertTrue(ui.buttonHit(x + 1, start + 1, x, start));
 			assertTrue(ui.buttonHit(x + view.flowWidth() - 1, clear + 1, x, clear));
 			assertFalse(ui.buttonHit(x + view.flowWidth(), start + 1, x, start), "not wider than the collection");
 			assertFalse(ui.buttonHit(x + 1, start + BUTTON_HEIGHT + 1, x, start), "the gap between the rows hits neither");
 			assertEquals(start + BUTTON_HEIGHT + BUTTON_GAP, clear);
-			assertTrue(SelectionPage.cardY(view, 0, true) >= clear + BUTTON_HEIGHT, "the cards start under the second button");
-			assertTrue(SelectionPage.cardY(view, 0, true) > SelectionPage.cardY(view, 0, false));
+			assertTrue(view.cardY(0) + SelectionPage.queueRoom(1) >= clear + BUTTON_HEIGHT, "the categories start under the second button");
+			assertEquals(0, SelectionPage.queueRoom(0), "no queue, no room");
+			assertEquals(SelectionPage.queueRoom(3), SelectionPage.cardY(view, 0, 3) - SelectionPage.cardY(view, 0, 0));
 		}
 	}
 
@@ -60,13 +67,13 @@ class SelectionPageLayoutTest {
 		for (int width : new int[] {416, 420}) {
 			Viewport view = view(width);
 			int farms = SelectionPage.FARM_CARDS;
-			assertEquals(view.gridCardY(0) + SelectionPage.HEADING, SelectionPage.cardY(view, 0, false));
-			int lastFarm = SelectionPage.cardY(view, farms - 1, false);
-			assertTrue(SelectionPage.cardY(view, farms, false) >= lastFarm + CARD_HEIGHT + SelectionPage.HEADING, "room for the Utilities heading");
+			assertEquals(view.gridCardY(0) + SelectionPage.HEADING, SelectionPage.cardY(view, 0, 0));
+			int lastFarm = SelectionPage.cardY(view, farms - 1, 0);
+			assertTrue(SelectionPage.cardY(view, farms, 0) >= lastFarm + CARD_HEIGHT + SelectionPage.HEADING, "room for the Utilities heading");
 			assertEquals(view.gridCardX(0), SelectionPage.cardX(view, farms), "the second group starts on the first column");
-			assertTrue(SelectionPage.contentHeight(view, farms + 1, false) >= SelectionPage.cardY(view, farms, false) + CARD_HEIGHT - view.contentTop());
-			assertEquals(SelectionPage.QUEUE_ROWS, SelectionPage.cardY(view, farms, true) - SelectionPage.cardY(view, farms, false));
-			assertEquals(SelectionPage.QUEUE_ROWS, SelectionPage.contentHeight(view, farms + 1, true) - SelectionPage.contentHeight(view, farms + 1, false));
+			assertTrue(SelectionPage.contentHeight(view, farms + 1, 0) >= SelectionPage.cardY(view, farms, 0) + CARD_HEIGHT - view.contentTop());
+			assertEquals(SelectionPage.queueRoom(2), SelectionPage.cardY(view, farms, 2) - SelectionPage.cardY(view, farms, 0));
+			assertEquals(SelectionPage.queueRoom(2), SelectionPage.contentHeight(view, farms + 1, 2) - SelectionPage.contentHeight(view, farms + 1, 0));
 		}
 	}
 }

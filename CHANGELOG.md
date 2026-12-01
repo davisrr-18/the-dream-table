@@ -15,6 +15,7 @@ An update for Minecraft 1.21.1.
 - Reordered buttons: on the build screen How It Works, Materials, Requirements, Build, Add to Queue, Discard and Back; on a farm's page How It Works, Keep Loaded, Repair, Track, Favorite, Take Down and Back.
 - The first menu page is split into two groups, Farms and Utilities, and the Farms tab and My Farms are now called My Builds, since they hold machines too. The first page now asks you to Choose What To Build, and each category page shows its name above its cards.
 - While the table holds a project, the first page starts with a Current Project card naming it; click it to go straight back, without browsing its category again. The Build tab now always opens this first page.
+- The build queue is now listed on the first page under Current Queue, one card per farm in building order, with Build Queue and Clear Queue below it.
 
 ## Fixes
 
