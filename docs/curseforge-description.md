@@ -34,6 +34,8 @@ Press G with a farm chosen to lift off into a free camera and place the farm fro
 - Animal Farm
 - Chicken Farm
 - Lava Farm
+- Auto Smelter
+- Auto Blast Smelter
 
 Each built-in farm has a **How It Works** page: how it works, what it needs to run, what it produces, and tips. More farms will be added over time.
 
