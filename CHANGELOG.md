@@ -21,6 +21,7 @@ An update for Minecraft 1.20.1.
 
 ## Fixes
 
+- The Honey Farm is no longer offered in the menu on Minecraft 1.20.1: its design uses copper bulbs, which this version does not have. Honey farms already built stay in My Builds.
 - Take Down now removes the minecarts the table placed, such as the hopper minecarts of the Chicken Farm and the smelters, and gives them back with their contents. Farms built before this version keep their carts.
 - A finished farm or repair now leaves the table by itself, so you can pick the next one without pressing Discard. It stays listed in My Builds, and a build queue still goes on to the next farm.
 - The placement hologram no longer draws a green, amber or red floor under the farm, which looked like extra blocks under farms with gaps at the bottom. The coloured frame still shows whether the spot is accepted.

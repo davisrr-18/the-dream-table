@@ -65,7 +65,8 @@ public final class FarmOptions {
 	public enum Category {
 		PLANTS(Items.SUGAR_CANE, "category.the_dream_table.plants", List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP, TREE)),
 		MOBS(Items.BONE, "category.the_dream_table.mobs", List.of(MOB_DARK_ROOM, CREEPER, ANIMAL, CHICKEN)),
-		RESOURCES(Items.IRON_INGOT, "category.the_dream_table.resources", List.of(HONEY, IRON_GOLEM, GOLD, LAVA)),
+		// HONEY stays in ALL for saved farms, but is not offered here: its design needs copper bulbs, which 1.20.1 lacks.
+		RESOURCES(Items.IRON_INGOT, "category.the_dream_table.resources", List.of(IRON_GOLEM, GOLD, LAVA)),
 		SMELTERS(Items.FURNACE, "category.the_dream_table.smelters", List.of(FURNACE_SMELTER, BLAST_SMELTER));
 
 		private final Item icon;

@@ -70,10 +70,10 @@ class BuiltInFarmsTest {
 	void everyFarmIsInExactlyOneCategory() {
 		for (FarmOptions.FarmOption option : FarmOptions.ALL) {
 			long categories = java.util.Arrays.stream(FarmOptions.Category.values()).filter(category -> category.farms().contains(option)).count();
-			assertEquals(1, categories, option.id());
+			assertEquals(option == FarmOptions.HONEY ? 0 : 1, categories, option.id());
 		}
 		int listed = java.util.Arrays.stream(FarmOptions.Category.values()).mapToInt(category -> category.farms().size()).sum();
-		assertEquals(FarmOptions.ALL.size(), listed);
+		assertEquals(FarmOptions.ALL.size() - 1, listed);
 	}
 
 	@Test
@@ -124,7 +124,7 @@ class BuiltInFarmsTest {
 		FarmOptions.FarmOption honey = FarmOptions.byId("honey").orElseThrow();
 
 		assertTrue(FarmOptions.Category.PLANTS.farms().contains(cactus));
-		assertTrue(FarmOptions.Category.RESOURCES.farms().contains(honey));
+		assertFalse(FarmOptions.Category.RESOURCES.farms().contains(honey));
 		assertNotNull(FarmTemplates.get("cactus"));
 		assertNotNull(FarmTemplates.get("honey"));
 	}
