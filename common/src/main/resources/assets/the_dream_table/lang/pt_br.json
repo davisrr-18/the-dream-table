@@ -330,6 +330,7 @@
 	"category.the_dream_table.plants": "Farms de Plantas",
 	"category.the_dream_table.mobs": "Farms de Mobs",
 	"category.the_dream_table.resources": "Farms de Recursos",
+	"category.the_dream_table.utilities": "Utilidades",
 	"gui.the_dream_table.farm_count": "%s farms",
 	"gui.the_dream_table.farm_count_one": "1 farm",
 	"gui.the_dream_table.farm_size": "%s blocos",

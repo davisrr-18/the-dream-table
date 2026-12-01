@@ -185,7 +185,7 @@ class BuiltInFarmsTest {
 			assertEquals(EntityType.HOPPER_MINECART, cart.entity(), file);
 			assertTrue(blocks.get(new BlockPos(cart.x(), cart.y(), cart.z())).isOf(Blocks.RAIL), file);
 		}
-		assertTrue(FarmOptions.Category.RESOURCES.farms().contains(FarmOptions.byId(id).orElseThrow()), file);
+		assertTrue(FarmOptions.Category.UTILITIES.farms().contains(FarmOptions.byId(id).orElseThrow()), file);
 	}
 
 	@Test

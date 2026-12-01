@@ -63,7 +63,8 @@ public final class FarmOptions {
 	public enum Category {
 		PLANTS(Items.SUGAR_CANE, "category.the_dream_table.plants", List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP)),
 		MOBS(Items.BONE, "category.the_dream_table.mobs", List.of(MOB_DARK_ROOM, CREEPER, ANIMAL, CHICKEN)),
-		RESOURCES(Items.IRON_INGOT, "category.the_dream_table.resources", List.of(HONEY, IRON_GOLEM, GOLD, LAVA, FURNACE_SMELTER, BLAST_SMELTER));
+		RESOURCES(Items.IRON_INGOT, "category.the_dream_table.resources", List.of(HONEY, IRON_GOLEM, GOLD, LAVA)),
+		UTILITIES(Items.HOPPER, "category.the_dream_table.utilities", List.of(FURNACE_SMELTER, BLAST_SMELTER));
 
 		private final Item icon;
 		private final String translationKey;
