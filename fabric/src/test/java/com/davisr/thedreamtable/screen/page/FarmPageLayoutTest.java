@@ -4,6 +4,8 @@ import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmListing;
 import com.davisr.thedreamtable.farm.FarmStorage;
 import com.davisr.thedreamtable.network.FarmDetailsPayload;
+import com.davisr.thedreamtable.screen.ui.Viewport;
+import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 import net.minecraft.text.Text;
 import net.minecraft.text.TranslatableTextContent;
 import net.minecraft.util.math.BlockPos;
@@ -75,6 +77,37 @@ class FarmPageLayoutTest {
 				false, false, false, false, FarmStorage.UNLOADED, 0, false, 0);
 		assertEquals(1, FarmPage.row(missing, FarmPage.TRACK), "no Repair row on a missing farm");
 		assertEquals(2, FarmPage.row(missing, FarmPage.FAVORITE));
+	}
+
+	@Test
+	void workPagePairsActionButtonsInWideModeAndStacksInCompactMode() {
+		Viewport wide = new Viewport();
+		wide.layout(ScreenGeometry.calculate(420, 240, 0, false), 0, 300);
+		assertEquals(wide.flowX(), WorkPage.buttonX(wide, WorkPage.INFO));
+		assertEquals(wide.flowWidth(), WorkPage.buttonWidth(wide, WorkPage.INFO));
+		assertEquals(wide.gridCardX(0), WorkPage.buttonX(wide, WorkPage.MATERIALS));
+		assertEquals(wide.gridCardX(1), WorkPage.buttonX(wide, WorkPage.REQUIREMENTS));
+		assertEquals(wide.gridCardX(0), WorkPage.buttonX(wide, WorkPage.BUILD));
+		assertEquals(wide.gridCardX(1), WorkPage.buttonX(wide, WorkPage.QUEUE));
+		assertEquals(wide.gridCardX(0), WorkPage.buttonX(wide, WorkPage.DISCARD));
+		assertEquals(wide.gridCardX(1), WorkPage.buttonX(wide, WorkPage.MENU));
+		assertEquals(168, WorkPage.buttonWidth(wide, WorkPage.BUILD));
+		assertEquals(0, WorkPage.buttonSlot(wide, WorkPage.INFO, true));
+		assertEquals(1, WorkPage.buttonSlot(wide, WorkPage.MATERIALS, true));
+		assertEquals(1, WorkPage.buttonSlot(wide, WorkPage.REQUIREMENTS, true));
+		assertEquals(2, WorkPage.buttonSlot(wide, WorkPage.BUILD, true));
+		assertEquals(2, WorkPage.buttonSlot(wide, WorkPage.QUEUE, true));
+		assertEquals(3, WorkPage.buttonSlot(wide, WorkPage.DISCARD, true));
+		assertEquals(3, WorkPage.buttonSlot(wide, WorkPage.MENU, true));
+		assertEquals(0, WorkPage.buttonSlot(wide, WorkPage.MATERIALS, false));
+		assertEquals(2, WorkPage.buttonSlot(wide, WorkPage.MENU, false));
+
+		Viewport compact = new Viewport();
+		compact.layout(ScreenGeometry.calculate(416, 240, 0, false), 0, 300);
+		assertEquals(compact.flowX(), WorkPage.buttonX(compact, WorkPage.REQUIREMENTS));
+		assertEquals(compact.flowWidth(), WorkPage.buttonWidth(compact, WorkPage.REQUIREMENTS));
+		assertEquals(6, WorkPage.buttonSlot(compact, WorkPage.MENU, true));
+		assertEquals(5, WorkPage.buttonSlot(compact, WorkPage.MENU, false));
 	}
 
 	private static void assertIncreasing(int... rows) {

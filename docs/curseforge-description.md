@@ -6,7 +6,7 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 ![How It Works](../curseforge/how-it-works.gif)
 
-**1. Craft** the table: lapis lazuli on the top row and in the center, paper on the sides, oak planks along the bottom.
+**1. Craft** the table: lapis lazuli on the top row and in the bottom corners, an amethyst shard in the center, oak planks on its sides and below it.
 
 **2. Choose** what to build in the menu.
 

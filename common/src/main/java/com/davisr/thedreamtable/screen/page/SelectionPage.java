@@ -38,21 +38,51 @@ public final class SelectionPage implements TablePage {
 	@Override
 	public void draw(DrawContext context, int mouseX, int mouseY) {
 		Category current = Category.of(ui.farm()).orElse(null);
-		FarmOptions.byId(ui.farm()).ifPresent(option -> drawCurrent(context, option, mouseX, mouseY));
+		if (hasCurrent(ui.farm())) {
+			drawCurrent(context, ui.farm(), mouseX, mouseY);
+		}
 		drawQueue(context, mouseX, mouseY);
 		heading(context, "gui.the_dream_table.group_farms", 0);
 		heading(context, "gui.the_dream_table.group_utilities", FARM_CARDS);
 		for (int index = 0; index < CATEGORIES.length; index++) {
 			Category category = CATEGORIES[index];
 			ui.cardAt("category." + category.name().toLowerCase(Locale.ROOT), context, category.icon().getDefaultStack(), category.title(), count(category),
-					cardX(ui.view(), index), cardY(index), mouseX, mouseY, category == current, true);
+					cardX(ui.view(), index), cardY(index), cardWidth(ui.view(), index), mouseX, mouseY, category == current, true);
 		}
 	}
 
-	private void drawCurrent(DrawContext context, FarmOption option, int mouseX, int mouseY) {
+	private void drawCurrent(DrawContext context, String farm, int mouseX, int mouseY) {
+		FarmOption option = FarmOptions.byId(farm).orElse(null);
+		ItemStack icon = option != null ? option.icon().getDefaultStack() : new ItemStack(Items.STRUCTURE_BLOCK);
+		Text title = option != null ? option.title() : SessionQueue.name(farm);
+		DreamTableScreenHandler handler = ui.handler();
+		Text detail = currentDetail(handler.getPhase(), handler.getBuildIndex(), handler.getTotal());
 		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.group_current"), ui.view().collectionX(), ui.view().cardY(0) + 3, ACCENT, false);
-		ui.cardAt("current", context, option.icon().getDefaultStack(), option.title(),
-				Text.translatable("gui.the_dream_table.current_open"), ui.view().collectionX(), currentY(), ui.view().flowWidth(), mouseX, mouseY, true, true);
+		ui.cardAt("current", context, icon, title, detail, ui.view().collectionX(), currentY(), ui.view().flowWidth(), mouseX, mouseY, true, true);
+	}
+
+	static boolean hasCurrent(String farm) {
+		return farm != null && !farm.isEmpty();
+	}
+
+	static Text currentDetail(int phase, int built, int total) {
+		if (phase == ProjectState.DONE) {
+			return Text.translatable("gui.the_dream_table.done_short");
+		}
+		if (total > 0) {
+			int percent = Math.min(100, Math.max(0, built * 100 / total));
+			String key = switch (phase) {
+				case ProjectState.BUILDING -> "gui.the_dream_table.current_building";
+				case ProjectState.PAUSED -> "gui.the_dream_table.current_paused";
+				case ProjectState.WAITING -> "gui.the_dream_table.current_waiting";
+				case ProjectState.BLOCKED -> "gui.the_dream_table.current_blocked";
+				default -> null;
+			};
+			if (key != null) {
+				return Text.translatable(key, built, total, percent);
+			}
+		}
+		return Text.translatable("gui.the_dream_table.current_open");
 	}
 
 	/** The room the current project takes at the top: its heading and its card. */
@@ -65,7 +95,7 @@ public final class SelectionPage implements TablePage {
 	}
 
 	private int currentRoom() {
-		return currentRoom(FarmOptions.byId(ui.farm()).isPresent());
+		return currentRoom(hasCurrent(ui.farm()));
 	}
 
 	/** The queued farms, one under the other, numbered in building order. The cards only inform. */
@@ -113,6 +143,13 @@ public final class SelectionPage implements TablePage {
 	/** A card's column, counted within its group, so each group starts on the left. */
 	static int cardX(Viewport view, int index) {
 		return view.gridCardX(index < FARM_CARDS ? index : index - FARM_CARDS);
+	}
+
+	/** A card left alone on its row spans both columns, so no group ends beside a hole. */
+	static int cardWidth(Viewport view, int index) {
+		int position = index < FARM_CARDS ? index : index - FARM_CARDS;
+		int size = index < FARM_CARDS ? FARM_CARDS : CATEGORIES.length - FARM_CARDS;
+		return position == size - 1 && position % view.columnCount() == 0 ? view.flowWidth() : CARD_WIDTH;
 	}
 
 	/** Each group sits under its heading, and both sit under the queue while one exists. */
@@ -168,7 +205,7 @@ public final class SelectionPage implements TablePage {
 			}
 		}
 		for (int index = 0; index < CATEGORIES.length; index++) {
-			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(index))) {
+			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(index), cardWidth(ui.view(), index))) {
 				ui.go(DreamTableScreenHandler.PAGE_CATEGORY + index, DreamTableScreenHandler.BUTTON_CATEGORY + index);
 				return true;
 			}

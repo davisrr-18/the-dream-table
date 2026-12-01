@@ -3,13 +3,13 @@
 	"category": "redstone",
 	"pattern": [
 		"LLL",
-		"PLP",
-		"OOO"
+		"OAO",
+		"LOL"
 	],
 	"key": {
 		"L": "minecraft:lapis_lazuli",
-		"P": "minecraft:paper",
-		"O": "minecraft:oak_planks"
+		"O": "minecraft:oak_planks",
+		"A": "minecraft:amethyst_shard"
 	},
 	"result": {
 		"id": "the_dream_table:dream_table",

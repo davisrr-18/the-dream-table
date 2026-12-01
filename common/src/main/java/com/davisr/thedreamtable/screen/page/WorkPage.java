@@ -15,6 +15,7 @@ import com.davisr.thedreamtable.network.PlaceFarmPayload;
 import com.davisr.thedreamtable.network.QueueFarmPayload;
 import com.davisr.thedreamtable.platform.Platform;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
+import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
@@ -75,21 +76,21 @@ public final class WorkPage implements TablePage {
 		ui.painter().progress(context, flowX(), barY(), ui.view().flowWidth(), handler.getBuildIndex(), handler.getTotal());
 
 		if (showsInfo()) {
-			ui.buttonAt("info", context, Text.translatable("gui.the_dream_table.info_button"), flowX(), rowY(INFO), mouseX, mouseY, true, false);
+			ui.buttonAt("info", context, Text.translatable("gui.the_dream_table.info_button"), buttonX(INFO), rowY(INFO), buttonWidth(INFO), mouseX, mouseY, true, false);
 		}
-		ui.buttonAt("materials", context, Text.translatable("gui.the_dream_table.materials"), flowX(), rowY(MATERIALS), mouseX, mouseY, true, false);
-		ui.buttonAt("requirements", context, Text.translatable("gui.the_dream_table.requirements"), flowX(), rowY(REQUIREMENTS), mouseX, mouseY, true, false);
-		ui.buttonAt("build", context, buildLabel(), flowX(), rowY(BUILD), mouseX, mouseY, ProjectState.canBuild(handler), true);
+		ui.buttonAt("materials", context, Text.translatable("gui.the_dream_table.materials"), buttonX(MATERIALS), rowY(MATERIALS), buttonWidth(MATERIALS), mouseX, mouseY, true, false);
+		ui.buttonAt("requirements", context, Text.translatable("gui.the_dream_table.requirements"), buttonX(REQUIREMENTS), rowY(REQUIREMENTS), buttonWidth(REQUIREMENTS), mouseX, mouseY, true, false);
+		ui.buttonAt("build", context, buildLabel(), buttonX(BUILD), rowY(BUILD), buttonWidth(BUILD), mouseX, mouseY, ProjectState.canBuild(handler), true);
 		// Planning is only for an idle session: the hologram shows one farm, so a build in progress leaves no spot to aim.
-		ui.buttonAt("queue", context, Text.translatable("gui.the_dream_table.queue"), flowX(), rowY(QUEUE), mouseX, mouseY, canQueue(), false);
+		ui.buttonAt("queue", context, Text.translatable("gui.the_dream_table.queue"), buttonX(QUEUE), rowY(QUEUE), buttonWidth(QUEUE), mouseX, mouseY, canQueue(), false);
 		ui.destructiveButtonAt("discard", context, Text.translatable(confirming() ? "gui.the_dream_table.confirm_discard" : "gui.the_dream_table.discard"),
-				flowX(), rowY(DISCARD), mouseX, mouseY, true);
-		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), flowX(), rowY(MENU), mouseX, mouseY, true, false);
+				buttonX(DISCARD), rowY(DISCARD), buttonWidth(DISCARD), mouseX, mouseY, true);
+		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), buttonX(MENU), rowY(MENU), buttonWidth(MENU), mouseX, mouseY, true, false);
 	}
 
 	@Override
 	public boolean click(double mouseX, double mouseY) {
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(MENU))) {
+		if (ui.buttonHit(mouseX, mouseY, buttonX(MENU), rowY(MENU), buttonWidth(MENU))) {
 			armedFarm = null;
 			Optional<Category> category = Category.of(FarmTemplates.baseId(ui.farm()));
 			if (category.isPresent()) {
@@ -100,27 +101,27 @@ public final class WorkPage implements TablePage {
 			}
 			return true;
 		}
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(REQUIREMENTS))) {
+		if (ui.buttonHit(mouseX, mouseY, buttonX(REQUIREMENTS), rowY(REQUIREMENTS), buttonWidth(REQUIREMENTS))) {
 			ui.go(DreamTableScreenHandler.PAGE_REQUIREMENTS, DreamTableScreenHandler.BUTTON_REQUIREMENTS);
 			return true;
 		}
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(MATERIALS))) {
+		if (ui.buttonHit(mouseX, mouseY, buttonX(MATERIALS), rowY(MATERIALS), buttonWidth(MATERIALS))) {
 			ui.go(DreamTableScreenHandler.PAGE_MATERIALS, DreamTableScreenHandler.BUTTON_MATERIALS);
 			return true;
 		}
-		if (showsInfo() && ui.buttonHit(mouseX, mouseY, flowX(), rowY(INFO))) {
+		if (showsInfo() && ui.buttonHit(mouseX, mouseY, buttonX(INFO), rowY(INFO), buttonWidth(INFO))) {
 			ui.go(DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.BUTTON_FARM_INFO);
 			return true;
 		}
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(BUILD))) {
+		if (ui.buttonHit(mouseX, mouseY, buttonX(BUILD), rowY(BUILD), buttonWidth(BUILD))) {
 			build();
 			return true;
 		}
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(QUEUE))) {
+		if (ui.buttonHit(mouseX, mouseY, buttonX(QUEUE), rowY(QUEUE), buttonWidth(QUEUE))) {
 			queue();
 			return true;
 		}
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(DISCARD))) {
+		if (ui.buttonHit(mouseX, mouseY, buttonX(DISCARD), rowY(DISCARD), buttonWidth(DISCARD))) {
 			if (!confirming()) {
 				requestDiscard();
 			} else if (FarmPage.confirms(Util.getMeasuringTimeMs() - armedAt)) {
@@ -346,8 +347,31 @@ public final class WorkPage implements TablePage {
 	}
 
 	private int rowY(int row) {
-		int slot = row > INFO && !showsInfo() ? row - 1 : row;
-		return barY() + 16 + slot * (BUTTON_HEIGHT + BUTTON_GAP);
+		return barY() + 16 + buttonSlot(ui.view(), row, showsInfo()) * (BUTTON_HEIGHT + BUTTON_GAP);
+	}
+
+	private int buttonX(int row) {
+		return buttonX(ui.view(), row);
+	}
+
+	private int buttonWidth(int row) {
+		return buttonWidth(ui.view(), row);
+	}
+
+	/** In wide mode, action buttons pair into the two grid columns; How It Works and compact buttons span full width. */
+	static int buttonX(Viewport view, int row) {
+		return view.columnCount() > 1 && row != INFO ? view.gridCardX((row - MATERIALS) % 2) : view.flowX();
+	}
+
+	static int buttonWidth(Viewport view, int row) {
+		return view.columnCount() > 1 && row != INFO ? CARD_WIDTH : view.flowWidth();
+	}
+
+	static int buttonSlot(Viewport view, int row, boolean showsInfo) {
+		if (view.columnCount() <= 1) {
+			return row > INFO && !showsInfo ? row - 1 : row;
+		}
+		return row == INFO ? 0 : (showsInfo ? 1 : 0) + (row - MATERIALS) / 2;
 	}
 
 	private boolean showsInfo() {

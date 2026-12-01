@@ -16,5 +16,8 @@ public interface ScreenActions {
 
 	void close();
 
+	/** Closes the menu and starts Capture Area. */
+	void capture();
+
 	boolean creative();
 }

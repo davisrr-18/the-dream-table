@@ -5,11 +5,20 @@ import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ScreenGeometryTest {
+	@Test
+	void tabsFitTheirLabelsAndFillThePanel() {
+		// Label widths of the four tabs plus their chrome: equal tabs of 96 would cut the third.
+		assertArrayEquals(new int[]{78, 98, 121, 87}, ScreenGeometry.tabWidths(384, new int[]{57, 77, 101, 67}));
+		assertArrayEquals(new int[]{49, 49, 49, 49}, ScreenGeometry.tabWidths(196, new int[4]));
+		assertArrayEquals(new int[]{25, 25, 25, 25}, ScreenGeometry.tabWidths(100, new int[]{57, 77, 101, 67}));
+	}
+
 	@Test
 	void switchesFromCompactToWideAt420Pixels() {
 		assertEquals(LayoutMode.COMPACT, LayoutMode.forWidth(320));

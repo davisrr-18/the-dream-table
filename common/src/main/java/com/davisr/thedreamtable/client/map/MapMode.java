@@ -80,6 +80,11 @@ public final class MapMode {
 		}
 	}
 
+	/** Whether {@link #openCapture} would be refused for this player's rights. */
+	public static boolean captureAllowed(MinecraftClient client) {
+		return MapCapture.allowed(client);
+	}
+
 	/**
 	 * The capture key: opens the capture variant of the map, centred on the nearest Dream Table the client knows within the
 	 * distance the server accepts, with no farm needed. Says why not when the player may not capture or no table is near.

@@ -3,6 +3,7 @@ package com.davisr.thedreamtable.screen.page;
 import com.davisr.thedreamtable.GameSetup;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
+import net.minecraft.text.TranslatableTextContent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -59,6 +60,26 @@ class SelectionPageLayoutTest {
 	void theCurrentProjectsCardTakesTheTop() {
 		assertEquals(0, SelectionPage.currentRoom(false));
 		assertEquals(SelectionPage.HEADING + CARD_HEIGHT + CARD_GAP, SelectionPage.currentRoom(true), "its heading and its card");
+		assertFalse(SelectionPage.hasCurrent(""));
+		assertFalse(SelectionPage.hasCurrent(null));
+		assertTrue(SelectionPage.hasCurrent("iron_golem"));
+		assertTrue(SelectionPage.hasCurrent("imported:medieval_house"), "imported schematics also show the Current Project card");
+	}
+
+	@Test
+	void currentProjectDetailShowsStateAndProgress() {
+		TranslatableTextContent building = (TranslatableTextContent) SelectionPage.currentDetail(ProjectState.BUILDING, 142, 380).getContent();
+		assertEquals("gui.the_dream_table.current_building", building.getKey());
+		assertEquals(142, building.getArgs()[0]);
+		assertEquals(380, building.getArgs()[1]);
+		assertEquals(37, building.getArgs()[2]);
+
+		assertEquals("gui.the_dream_table.current_paused", ((TranslatableTextContent) SelectionPage.currentDetail(ProjectState.PAUSED, 85, 240).getContent()).getKey());
+		assertEquals("gui.the_dream_table.current_waiting", ((TranslatableTextContent) SelectionPage.currentDetail(ProjectState.WAITING, 10, 100).getContent()).getKey());
+		assertEquals("gui.the_dream_table.current_blocked", ((TranslatableTextContent) SelectionPage.currentDetail(ProjectState.BLOCKED, 10, 100).getContent()).getKey());
+		assertEquals("gui.the_dream_table.done_short", ((TranslatableTextContent) SelectionPage.currentDetail(ProjectState.DONE, 100, 100).getContent()).getKey());
+		assertEquals("gui.the_dream_table.current_open", ((TranslatableTextContent) SelectionPage.currentDetail(ProjectState.IDLE, 0, 100).getContent()).getKey());
+		assertEquals("gui.the_dream_table.current_open", ((TranslatableTextContent) SelectionPage.currentDetail(ProjectState.BUILDING, 0, 0).getContent()).getKey());
 	}
 
 	/** Farms (plants, mobs, resources) and Utilities (smelters) are two groups, each under its own heading. */

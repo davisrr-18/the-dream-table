@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * on this game, through the data fixers.
  */
 class BundledFarmsResolveTest {
-	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm"};
+	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm", "smoker_smelter"};
 
 	@BeforeAll
 	static void setUp() {
@@ -31,10 +31,14 @@ class BundledFarmsResolveTest {
 	}
 
 	private static SchematicReader.Result read(String file) throws IOException {
-		try (InputStream stream = BundledFarmsResolveTest.class.getResourceAsStream("/data/the_dream_table/structures/" + file + ".schem")) {
-			assertNotNull(stream, file + " is missing");
-			return SchematicReader.fromRoot(file, NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes()), false);
+		for (String extension : com.davisr.thedreamtable.farm.FarmTemplates.BUNDLED_EXTENSIONS) {
+			try (InputStream stream = BundledFarmsResolveTest.class.getResourceAsStream("/data/the_dream_table/structures/" + file + extension)) {
+				if (stream != null) {
+					return SchematicReader.fromRoot(file, NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes()), false);
+				}
+			}
 		}
+		throw new AssertionError(file + " is missing");
 	}
 
 	@Test

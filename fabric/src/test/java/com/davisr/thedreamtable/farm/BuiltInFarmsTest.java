@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Reads every bundled farm schematic and checks what the build relies on. */
 class BuiltInFarmsTest {
-	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm"};
+	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm", "smoker_smelter"};
 
 	@BeforeAll
 	static void setUp() {
@@ -30,10 +30,14 @@ class BuiltInFarmsTest {
 	}
 
 	private static FarmTemplate read(String file) throws IOException {
-		try (InputStream stream = BuiltInFarmsTest.class.getResourceAsStream("/data/the_dream_table/structures/" + file + ".schem")) {
-			assertNotNull(stream, file + " is missing");
-			return SchematicReader.read(file, stream);
+		for (String extension : com.davisr.thedreamtable.farm.FarmTemplates.BUNDLED_EXTENSIONS) {
+			try (InputStream stream = BuiltInFarmsTest.class.getResourceAsStream("/data/the_dream_table/structures/" + file + extension)) {
+				if (stream != null) {
+					return SchematicReader.read(file, stream);
+				}
+			}
 		}
+		throw new AssertionError(file + " is missing");
 	}
 
 	@Test
@@ -165,6 +169,7 @@ class BuiltInFarmsTest {
 	void smeltersFeedEveryFurnaceAndCarryTwoHopperMinecarts() throws IOException {
 		smelter("furnace_smelter", "furnace_smelter", Blocks.FURNACE);
 		smelter("blast_furnace_smelter", "blast_smelter", Blocks.BLAST_FURNACE);
+		smelter("smoker_smelter", "smoker_smelter", Blocks.SMOKER);
 	}
 
 	private static void smelter(String file, String id, net.minecraft.block.Block furnace) throws IOException {
@@ -176,7 +181,8 @@ class BuiltInFarmsTest {
 		for (BlockPos pos : furnaces) {
 			// Input from the hopper above, fuel from the hopper at the side, output into the hopper below.
 			assertEquals(Direction.DOWN, blocks.get(pos.up()).get(net.minecraft.block.HopperBlock.FACING), file);
-			assertEquals(Direction.EAST, blocks.get(pos.west()).get(net.minecraft.block.HopperBlock.FACING), file);
+			Direction back = blocks.get(pos).get(net.minecraft.block.AbstractFurnaceBlock.FACING).getOpposite();
+			assertEquals(back.getOpposite(), blocks.get(pos.offset(back)).get(net.minecraft.block.HopperBlock.FACING), file);
 			assertTrue(blocks.get(pos.down()).isOf(Blocks.HOPPER), file);
 		}
 		List<FarmStep> carts = farm.steps().stream().filter(FarmStep::isEntity).toList();

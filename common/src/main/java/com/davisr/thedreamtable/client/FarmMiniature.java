@@ -26,9 +26,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A small turning model of the local player's chosen farm floating above the table, with their material swaps.
- * It draws the visible faces from {@link FarmFaces}, worked out once per farm, and only within {@link #RENDER_DISTANCE}
- * blocks, since a large farm or schematic can have thousands of blocks.
+ * A small turning model of the local player's chosen farm floating above the table, with their material swaps. Without
+ * a chosen farm it draws the table's block hologram ({@link TableHologram}) instead. It draws the visible faces from
+ * {@link FarmFaces}, worked out once per farm, and only within {@link #RENDER_DISTANCE} blocks, since a large farm or
+ * schematic can have thousands of blocks.
  * <p>
  * 1.21.11 renders block entities in two steps: {@link #updateRenderState} reads the table and the player's session into a
  * {@link State} (the only place that touches the block entity, and where {@code isRemoved()} is checked), then {@link #render}
@@ -49,11 +50,12 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 	private record Fit(long signature, float centerX, float bottom, float centerZ, float scale) {
 	}
 
-	/** What one frame draws. An empty part list draws nothing: no farm chosen, no player, or the table is gone. */
+	/** What one frame draws. An empty part list without {@link #idleHologram} draws nothing: no session yet, no player, or the table is gone. */
 	public static final class State extends BlockEntityRenderState {
 		private List<FarmFaces.Part> parts = List.of();
 		private Fit fit;
 		private float time;
+		private boolean idleHologram;
 	}
 
 	@Override
@@ -66,13 +68,24 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 			ModelCommandRenderer.CrumblingOverlayCommand crumblingOverlay) {
 		BlockEntityRenderState.updateBlockEntityRenderState(table, state, crumblingOverlay);
 		state.parts = List.of();
+		state.idleHologram = false;
 		PlayerEntity player = MinecraftClient.getInstance().player;
 		// A broken table can stay in the renderer's list of unculled block entities: when its chunk section is left with only
 		// air, the game rebuilds the section without updating that list, so the model would float there until the chunk unloads.
 		if (player == null || table.getWorld() == null || table.isRemoved()) {
 			return;
 		}
+		// Until the server sent it, this copy can't tell an idle table from one whose farm it hasn't heard of.
+		if (!table.hasOwnSession()) {
+			OwnSessions.want(table.getPos());
+			return;
+		}
 		TableSession session = table.session(player);
+		if (session.getSelectedFarm().isEmpty()) {
+			state.idleHologram = true;
+			return;
+		}
+		// Null while a server schematic is on its way, or when the chosen file is gone.
 		FarmTemplate template = session.template();
 		if (template == null || template.steps().isEmpty()) {
 			return;
@@ -84,6 +97,10 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 
 	@Override
 	public void render(State state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState) {
+		if (state.idleHologram) {
+			TableHologram.draw(matrices, queue);
+			return;
+		}
 		if (state.parts.isEmpty()) {
 			return;
 		}

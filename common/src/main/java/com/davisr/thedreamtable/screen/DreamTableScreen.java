@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.screen;
 
+import com.davisr.thedreamtable.client.map.MapMode;
 import com.davisr.thedreamtable.client.DreamTableHologram;
 import com.davisr.thedreamtable.client.DreamTableKeys;
 import com.davisr.thedreamtable.screen.page.MaterialsPage;
@@ -39,6 +40,7 @@ import com.davisr.thedreamtable.screen.ui.Viewport;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 import com.davisr.thedreamtable.screen.ui.layout.LayoutMode;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -410,6 +412,16 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	}
 
 	@Override
+	public void capture() {
+		MinecraftClient game = this.client;
+		page().flush();
+		if (game != null && game.player != null) {
+			game.player.closeHandledScreen();
+			MapMode.openCapture(game);
+		}
+	}
+
+	@Override
 	public boolean creative() {
 		return this.client != null && this.client.player != null && this.client.player.isCreative();
 	}
@@ -459,11 +471,17 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 
 	private void layoutTabs() {
 		List<ControlSpec> specs = new ArrayList<>();
-		int width = geometry.tabs().width() / PrimaryTab.values().length;
-		int remainder = geometry.tabs().width() % PrimaryTab.values().length;
+		// Compact tabs show only their icon, so they stay equal.
+		int[] needed = new int[PrimaryTab.values().length];
+		if (geometry.mode() == LayoutMode.WIDE) {
+			for (PrimaryTab tab : PrimaryTab.values()) {
+				needed[tab.ordinal()] = this.textRenderer.getWidth(tabLabel(tab)) + Painter.TAB_CHROME;
+			}
+		}
+		int[] widths = ScreenGeometry.tabWidths(geometry.tabs().width(), needed);
 		int x = geometry.tabs().x();
 		for (PrimaryTab tab : PrimaryTab.values()) {
-			int tabWidth = width + (tab.ordinal() < remainder ? 1 : 0);
+			int tabWidth = widths[tab.ordinal()];
 			UiRect bounds = new UiRect(x, geometry.tabs().y(), tabWidth, geometry.tabs().height());
 			ControlSpec spec = tabSpec(tab, bounds);
 			tabControls.get(tab).update(spec, () -> openTab(tab));
@@ -663,7 +681,8 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			case BUILD -> Items.CRAFTING_TABLE;
 			case FARMS -> Items.LODESTONE;
 			case SCHEMATICS -> Items.BOOK;
-			case SETTINGS -> Items.REPEATER;
+			// An empty stack: the painter draws the gear.
+			case SETTINGS -> Items.AIR;
 		});
 	}
 

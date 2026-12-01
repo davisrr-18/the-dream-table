@@ -38,7 +38,7 @@ public final class CategoryPage implements TablePage {
 		for (int index = 0; index < farms.size(); index++) {
 			FarmOption option = farms.get(index);
 			boolean selected = option.id().equals(ui.farm());
-			drawCard(context, option, cardX(ui.view(), index), cardY(ui.view(), index), mouseX, mouseY, selected, !locked || selected);
+			drawCard(context, option, cardX(ui.view(), index), cardY(ui.view(), index), cardWidth(ui.view(), index, farms.size()), mouseX, mouseY, selected, !locked || selected);
 		}
 		ui.backButton(context, backY(), mouseX, mouseY);
 	}
@@ -47,7 +47,7 @@ public final class CategoryPage implements TablePage {
 	public boolean click(double mouseX, double mouseY) {
 		List<FarmOption> farms = category().farms();
 		for (int index = 0; index < farms.size(); index++) {
-			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(ui.view(), index))) {
+			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(ui.view(), index), cardWidth(ui.view(), index, farms.size()))) {
 				FarmOption option = farms.get(index);
 				if (!option.id().equals(ui.farm()) && ProjectState.locked(ui.handler())) {
 					ui.message("gui.the_dream_table.farm_busy");
@@ -83,6 +83,11 @@ public final class CategoryPage implements TablePage {
 		return view.gridCardX(index);
 	}
 
+	/** A card left alone on the last row spans both columns, matching the category screen. */
+	static int cardWidth(Viewport view, int index, int count) {
+		return index == count - 1 && index % view.columnCount() == 0 ? view.flowWidth() : CARD_WIDTH;
+	}
+
 	static int cardY(Viewport view, int index) {
 		return view.gridCardY(index) + SelectionPage.HEADING;
 	}
@@ -95,10 +100,10 @@ public final class CategoryPage implements TablePage {
 		return view.gridContentHeight(count) + SelectionPage.HEADING + BUTTON_HEIGHT + 8;
 	}
 
-	private void drawCard(DrawContext context, FarmOption option, int x, int y, int mouseX, int mouseY, boolean selected, boolean enabled) {
+	private void drawCard(DrawContext context, FarmOption option, int x, int y, int width, int mouseX, int mouseY, boolean selected, boolean enabled) {
 		int steps = FarmTemplates.stepCount(option.id());
 		if (steps < 0) {
-			ui.cardAt(option.id(), context, option.icon().getDefaultStack(), option.title(), x, y, mouseX, mouseY, selected, enabled);
+			ui.cardAt(option.id(), context, option.icon().getDefaultStack(), option.title(), x, y, width, mouseX, mouseY, selected, enabled);
 			return;
 		}
 		int seconds = BuildPace.secondsLeftAt(ui.handler().blocksPerSecondAt(ui.handler().getPace()), steps, 0);
@@ -108,6 +113,6 @@ public final class CategoryPage implements TablePage {
 			Text count = Text.translatable(warnings == 1 ? "gui.the_dream_table.warning_one" : "gui.the_dream_table.warnings", warnings);
 			detail = Text.translatable("gui.the_dream_table.joined", detail, count);
 		}
-		ui.cardAt(option.id(), context, option.icon().getDefaultStack(), option.title(), detail, x, y, mouseX, mouseY, selected, enabled);
+		ui.cardAt(option.id(), context, option.icon().getDefaultStack(), option.title(), detail, x, y, width, mouseX, mouseY, selected, enabled);
 	}
 }
