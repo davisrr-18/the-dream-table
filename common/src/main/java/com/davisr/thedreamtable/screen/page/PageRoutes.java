@@ -4,7 +4,7 @@ import static com.davisr.thedreamtable.screen.DreamTableScreenHandler.*;
 
 public final class PageRoutes {
 	public static final int NO_PARENT = -1;
-	public static final int CATEGORY_PAGE_COUNT = 3;
+	public static final int CATEGORY_PAGE_COUNT = 4;
 
 	private PageRoutes() {
 	}
