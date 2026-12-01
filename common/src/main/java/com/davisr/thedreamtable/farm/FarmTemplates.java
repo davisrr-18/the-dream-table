@@ -70,6 +70,8 @@ public final class FarmTemplates {
 		register(FarmOptions.ANIMAL, "animal_farm");
 		register(FarmOptions.CHICKEN, "chicken_farm");
 		register(FarmOptions.LAVA, "lava_farm");
+		register(FarmOptions.FURNACE_SMELTER, "furnace_smelter");
+		register(FarmOptions.BLAST_SMELTER, "blast_furnace_smelter");
 	}
 
 	private FarmTemplates() {

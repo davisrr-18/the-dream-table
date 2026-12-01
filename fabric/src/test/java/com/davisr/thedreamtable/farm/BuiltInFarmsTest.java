@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Reads every bundled farm schematic and checks what the build relies on. */
 class BuiltInFarmsTest {
-	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm"};
+	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter"};
 
 	@BeforeAll
 	static void setUp() {
@@ -159,6 +159,33 @@ class BuiltInFarmsTest {
 			assertEquals(Blocks.LAVA, blocks.get(cauldron.up(4)), cauldron.toShortString());
 		}
 		assertTrue(FarmOptions.Category.RESOURCES.farms().contains(FarmOptions.byId("lava").orElseThrow()));
+	}
+
+	@Test
+	void smeltersFeedEveryFurnaceAndCarryTwoHopperMinecarts() throws IOException {
+		smelter("furnace_smelter", "furnace_smelter", Blocks.FURNACE);
+		smelter("blast_furnace_smelter", "blast_smelter", Blocks.BLAST_FURNACE);
+	}
+
+	private static void smelter(String file, String id, net.minecraft.block.Block furnace) throws IOException {
+		FarmTemplate farm = read(file);
+		java.util.Map<BlockPos, net.minecraft.block.BlockState> blocks = new java.util.HashMap<>();
+		farm.steps().stream().filter(step -> !step.isEntity()).forEach(step -> blocks.put(new BlockPos(step.x(), step.y(), step.z()), step.state()));
+		List<BlockPos> furnaces = blocks.keySet().stream().filter(pos -> blocks.get(pos).isOf(furnace)).toList();
+		assertEquals(6, furnaces.size(), file);
+		for (BlockPos pos : furnaces) {
+			// Input from the hopper above, fuel from the hopper at the side, output into the hopper below.
+			assertEquals(Direction.DOWN, blocks.get(pos.up()).get(net.minecraft.block.HopperBlock.FACING), file);
+			assertEquals(Direction.EAST, blocks.get(pos.west()).get(net.minecraft.block.HopperBlock.FACING), file);
+			assertTrue(blocks.get(pos.down()).isOf(Blocks.HOPPER), file);
+		}
+		List<FarmStep> carts = farm.steps().stream().filter(FarmStep::isEntity).toList();
+		assertEquals(2, carts.size(), file);
+		for (FarmStep cart : carts) {
+			assertEquals(EntityType.HOPPER_MINECART, cart.entity(), file);
+			assertTrue(blocks.get(new BlockPos(cart.x(), cart.y(), cart.z())).isOf(Blocks.RAIL), file);
+		}
+		assertTrue(FarmOptions.Category.RESOURCES.farms().contains(FarmOptions.byId(id).orElseThrow()), file);
 	}
 
 	@Test
