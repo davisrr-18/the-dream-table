@@ -14,7 +14,7 @@ import java.util.List;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
-/** The farms of one category, each drawn as a {@link FarmCard} with its block count and how long it would take. */
+/** The builds of one category under its name, each drawn as a {@link FarmCard} with its block count and how long it would take. */
 public final class CategoryPage implements TablePage {
 	private final PageContext ui;
 
@@ -34,6 +34,7 @@ public final class CategoryPage implements TablePage {
 	public void draw(DrawContext context, int mouseX, int mouseY) {
 		List<FarmOption> farms = category().farms();
 		boolean locked = ProjectState.locked(ui.handler());
+		context.drawText(ui.painter().text(), category().title(), ui.view().collectionX(), cardY(ui.view(), 0) - SelectionPage.HEADING + 3, ACCENT, false);
 		for (int index = 0; index < farms.size(); index++) {
 			FarmOption option = farms.get(index);
 			boolean selected = option.id().equals(ui.farm());
@@ -83,7 +84,7 @@ public final class CategoryPage implements TablePage {
 	}
 
 	static int cardY(Viewport view, int index) {
-		return view.gridCardY(index);
+		return view.gridCardY(index) + SelectionPage.HEADING;
 	}
 
 	static int backY(Viewport view, int count) {
@@ -91,7 +92,7 @@ public final class CategoryPage implements TablePage {
 	}
 
 	static int contentHeight(Viewport view, int count) {
-		return view.gridContentHeight(count) + BUTTON_HEIGHT + 8;
+		return view.gridContentHeight(count) + SelectionPage.HEADING + BUTTON_HEIGHT + 8;
 	}
 
 	private void drawCard(DrawContext context, FarmOption option, int x, int y, int mouseX, int mouseY, boolean selected, boolean enabled) {
