@@ -136,10 +136,37 @@ public final class TableSession {
 		}
 		resumeForWater(world);
 		build.tick(world);
+		ServerPlayerEntity online = onlineOwner(world);
+		// A queued farm takes the table over by itself below; a finished repair never starts the queue.
+		boolean queueFollows = !queue.isEmpty() && !progress.repair();
+		if (clearsFinished(progress.is(PHASE_DONE), areas.finishedRecorded(), progress.legacyDone(), queueFollows, online != null, desk.holdsItems())) {
+			clearFinished(world, online);
+			return;
+		}
 		// After the build's own tick, which records a finished farm, and never from finish() itself.
 		ServerPlayerEntity queued = queue.isEmpty() ? null : onlineOwner(world);
 		if (SessionQueue.shouldStartNext(progress.is(PHASE_DONE), areas.finishedRecorded(), queue.isEmpty(), queued != null, progress.repair())) {
 			startNext(queued);
+		}
+	}
+
+	/**
+	 * Whether a finished project leaves the table now: its farm is on record, no queued farm is about to replace it, and
+	 * any leftover delivered items have an owner online to go back to.
+	 */
+	static boolean clearsFinished(boolean done, boolean recorded, boolean legacy, boolean queueFollows, boolean ownerOnline, boolean holdsItems) {
+		return done && recorded && !legacy && !queueFollows && (ownerOnline || !holdsItems);
+	}
+
+	/** Empties the table after a finished build; the farm stays standing and listed. A menu on a page of that project goes to the first page. */
+	private void clearFinished(ServerWorld world, @Nullable ServerPlayerEntity owner) {
+		int shown = page;
+		discard(world, owner, false);
+		boolean projectPage = shown == DreamTableScreenHandler.PAGE_WORK || shown == DreamTableScreenHandler.PAGE_REQUIREMENTS
+				|| shown == DreamTableScreenHandler.PAGE_MATERIALS || shown == DreamTableScreenHandler.PAGE_SWAP
+				|| shown == DreamTableScreenHandler.PAGE_FARM_INFO;
+		if (!projectPage) {
+			setPage(shown);
 		}
 	}
 
