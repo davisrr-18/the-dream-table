@@ -16,7 +16,7 @@ NORMALS = {"up": (0, 1, 0), "down": (0, -1, 0), "north": (0, 0, -1), "south": (0
 
 
 @lru_cache(maxsize=None)
-def texture(name):
+def texture(name, frame=0):
     space, path = name.split(":") if ":" in name else ("minecraft", name)
     if space == "minecraft":
         with zipfile.ZipFile(GAME_JAR) as jar:
@@ -24,8 +24,9 @@ def texture(name):
     else:
         found = [d / space / "textures" / f"{path}.png" for d in ASSET_DIRS]
         image = Image.open(next(p for p in found if p.exists())).convert("RGBA")
-    # animated textures are a vertical strip: keep the first frame
-    return image.crop((0, 0, image.width, image.width)) if image.height > image.width else image
+    # animated textures are a vertical strip of square frames
+    top = frame % max(1, image.height // image.width) * image.width
+    return image.crop((0, top, image.width, top + image.width)) if image.height > image.width else image
 
 
 def corners(face, a, b):
@@ -89,7 +90,7 @@ def faces(model):
                    face.get("uv") or default_uv(name, a, b), face.get("rotation", 0), element.get("shade", True) is False)
 
 
-def render(model, size=512, yaw=225, pitch=30, scale=0.625, lift=0.0, supersample=2):
+def render(model, size=512, yaw=225, pitch=30, scale=0.625, lift=0.0, supersample=2, frame=0):
     """RGBA image. `scale` is how much of the canvas one block edge takes, `lift` moves the view up in model units."""
     big = size * supersample
     unit = big * scale / 16
@@ -107,7 +108,7 @@ def render(model, size=512, yaw=225, pitch=30, scale=0.625, lift=0.0, supersampl
     for points, normal, name, uv, rotation, glows in faces(model):
         if view(normal)[2] <= 1e-6:
             continue
-        tex = texture(name)
+        tex = texture(name, frame)
         pixels = tex.load()
         light = 1.0 if glows else SHADE[max(NORMALS, key=lambda n: sum(i * j for i, j in zip(NORMALS[n], normal)))]
         p0, p1, p2 = map(project, points)

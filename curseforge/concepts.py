@@ -1,241 +1,249 @@
-"""Milestone 1 of 1.6.2: three shapes for the new table, as vanilla block models with their own 16x16 textures.
+"""Milestone 1 of 1.6.2: the chosen shape (C, projection table) as a vanilla block model with animated textures.
 
-usage: python3 curseforge/concepts.py  (writes curseforge/concepts/ and sheet.png)
-Throwaway: delete it once the chosen model is in the mod's assets.
+usage: python3 curseforge/concepts.py  (writes curseforge/concepts/, preview.gif and preview.png)
+Throwaway: delete it once the model is in the mod's assets.
 """
-import json, random
+import json, math, random
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
-from render import render
+from PIL import Image, ImageDraw
+from render import default_uv, render
 
 OUT = Path(__file__).resolve().parent / "concepts"
 TEXTURES = OUT / "assets/the_dream_table/textures/block/concept"
-FONT = "/home/davisr/.local/share/fonts/JetBrainsMono/fonts/ttf/JetBrainsMonoNL-ExtraBold.ttf"
+FRAMES, TICKS = 16, 2  # every animated texture loops in FRAMES * TICKS game ticks
 
 
 def hexes(*codes):
     return [tuple(bytes.fromhex(c)) + (255,) for c in codes]
 
 
-def canvas(color):
+NAVY, BLUE, SKY, CYAN, ICE, WHITE = hexes("0b2a55", "1b4f8a", "2b6da7", "38befb", "8ee0ff", "ffffff")
+
+
+def canvas(color=(0, 0, 0, 0)):
     image = Image.new("RGBA", (16, 16), color)
     return image, ImageDraw.Draw(image)
 
 
-def wood(codes, upright=False):
-    """Planks 4 pixels tall: dark seam, grain in short runs, a light top edge."""
-    seam, dark, mid, light = hexes(*codes)
-    image, d = canvas(mid)
-    rng = random.Random(codes[2])
-    for row in range(4):
-        y = row * 4
-        d.line([0, y, 15, y], fill=light)
-        d.line([0, y + 3, 15, y + 3], fill=seam)
-        for line in (y + 1, y + 2):
-            for _ in range(3):
-                x = rng.randrange(16)
-                d.line([x, line, x + rng.randrange(2, 5), line], fill=rng.choice((dark, dark, light)))
-        d.point(((row * 7 + 3) % 16, y + 1), fill=seam)
-    return image.transpose(Image.Transpose.ROTATE_90) if upright else image
-
-
-def speckle(codes, bevel=True):
+def speckle(codes, seed):
     dark, mid, light = hexes(*codes)
     image, d = canvas(mid)
-    rng = random.Random(codes[1])
+    rng = random.Random(seed)
     for _ in range(46):
         d.point((rng.randrange(16), rng.randrange(16)), fill=rng.choice((dark, light)))
-    if bevel:
-        d.line([0, 0, 15, 0], fill=light)
-        d.line([0, 15, 15, 15], fill=dark)
-    return image
-
-
-def blueprint():
-    """A floor plan on grid paper: a house outline, rooms, a door arc and a dimension line."""
-    paper, grid, ink, shine = hexes("1f5791", "2b6da7", "eaf4ff", "38befb")
-    image, d = canvas(paper)
-    for i in range(3, 16, 4):
-        d.line([i, 0, i, 15], fill=grid)
-        d.line([0, i, 15, i], fill=grid)
-    d.rectangle([2, 2, 12, 11], outline=ink)
-    d.line([7, 2, 7, 7], fill=ink)
-    d.line([7, 7, 12, 7], fill=ink)
-    d.line([4, 11, 5, 11], fill=paper)
-    d.point([(4, 10), (5, 9), (6, 9)], fill=shine)
-    d.rectangle([9, 4, 10, 5], fill=shine)
-    d.line([2, 13, 12, 13], fill=shine)
-    d.line([14, 2, 14, 11], fill=shine)
-    for p in ((2, 14), (12, 14), (2, 12), (12, 12), (15, 2), (15, 11)):
-        d.point(p, fill=shine)
-    return image
-
-
-def ruler():
-    base, mark, light = hexes("d9a441", "6b4a16", "f6d47a")
-    image, d = canvas(base)
-    for y in range(16):
-        if y % 4 == 0:
-            d.line([0, y, 15, y], fill=light)
-    for x in range(0, 16, 2):
-        d.line([x, 0, x, 2 if x % 4 == 0 else 1], fill=mark)
-    return image
-
-
-def paper_end():
-    edge, base, light = hexes("b7a98d", "ddd3c0", "f4ecdf")
-    image, d = canvas(base)
-    for inset, color in ((0, edge), (2, light), (4, edge), (6, light)):
-        d.rectangle([inset, inset, 15 - inset, 15 - inset], outline=color)
-    return image
-
-
-def roll():
-    edge, base, light, band = hexes("b7a98d", "ddd3c0", "f4ecdf", "2b6da7")
-    image, d = canvas(base)
     d.line([0, 0, 15, 0], fill=light)
-    d.line([0, 15, 15, 15], fill=edge)
-    d.rectangle([6, 0, 8, 15], fill=band)
+    d.line([0, 15, 15, 15], fill=dark)
     return image
 
 
-def glow():
-    rim, base, core = hexes("38befb", "8ee0ff", "ffffff")
-    image, d = canvas(rim)
-    d.rectangle([2, 2, 13, 13], fill=base)
-    d.rectangle([5, 5, 10, 10], fill=core)
+def brass():
+    dark, mid, light, shine = hexes("8a5f1c", "c99332", "f2cd70", "ffeeb8")
+    image, d = canvas(mid)
+    d.line([0, 0, 15, 0], fill=light)
+    d.line([0, 15, 15, 15], fill=dark)
+    for x in range(1, 16, 5):
+        d.point((x, 1), fill=shine)
+        d.point((x + 2, 14), fill=light)
     return image
+
+
+def lapis():
+    image = speckle(("10296b", "1d46a8", "3f74d8"), "lapis")
+    ImageDraw.Draw(image).point([(3, 3), (11, 6), (6, 11)], fill=ICE)
+    return image
+
+
+def blueprint(frame):
+    """The plan on the top: grid, a house outline, and a scan line that crosses it and lights the ink it touches."""
+    image, d = canvas(NAVY)
+    for i in range(1, 16, 3):
+        d.line([i, 0, i, 15], fill=BLUE)
+        d.line([0, i, 15, i], fill=BLUE)
+    ink = Image.new("1", (16, 16))
+    pen = ImageDraw.Draw(ink)
+    pen.rectangle([2, 2, 13, 13], outline=1)
+    pen.rectangle([5, 5, 10, 10], outline=1)
+    for a, b in (((2, 2), (5, 5)), ((13, 2), (10, 5)), ((2, 13), (5, 10)), ((13, 13), (10, 10))):
+        pen.line([a, b], fill=1)
+    scan = frame * 16 // FRAMES
+    for x in range(16):
+        for y in range(16):
+            near = (scan - y) % 16
+            if ink.getpixel((x, y)):
+                image.putpixel((x, y), WHITE if near < 2 else ICE if near < 5 else SKY)
+            elif near == 0:
+                image.putpixel((x, y), SKY)
+    return image
+
+
+def core(frame):
+    """Energy rising in the pillar: bright bands that climb and sway."""
+    image, _ = canvas()
+    for x in range(16):
+        for y in range(16):
+            wave = math.sin((y + frame) * math.pi / 4 + 1.6 * math.sin(x * math.pi / 8))
+            color = WHITE if wave > 0.75 else ICE if wave > 0.1 else CYAN if wave > -0.65 else SKY
+            image.putpixel((x, y), color)
+    return image
+
+
+def rune(frame):
+    """A slate rib with a cyan channel; a pulse climbs it. The channel repeats every pixel column pair of a face."""
+    image = speckle(("141a28", "232b3d", "333f56"), "rune")
+    pulse = 15 - frame * 16 // FRAMES
+    for y in range(1, 15):
+        near = abs(y - pulse)
+        color = WHITE if near == 0 else ICE if near < 3 else SKY
+        for x in range(4, 12):
+            image.putpixel((x, y), color if 5 < x < 10 else BLUE)
+    return image
+
+
+def crystal(frame):
+    image, d = canvas(CYAN)
+    d.rectangle([0, 0, 15, 15], outline=SKY)
+    glint = (frame * 32 // FRAMES) - 8
+    for y in range(16):
+        for x in range(16):
+            near = x + y - glint * 2
+            if 0 <= near < 6:
+                image.putpixel((x, y), WHITE if 2 <= near < 4 else ICE)
+    return image
+
+
+def beam(frame):
+    """Light going up from the lens to the hologram: cut-out columns with bright pieces that climb."""
+    image, _ = canvas()
+    for y in range(16):
+        for x, phase in ((2, 0), (6, 5), (7, 11), (8, 3), (9, 13), (13, 8)):
+            step = (y + frame + phase) % 8
+            if x in (7, 8):
+                image.putpixel((x, y), WHITE if step < 2 else ICE if step < 6 else CYAN)
+            elif step < 3:
+                image.putpixel((x, y), CYAN if step else ICE)
+    return image
+
+
+def cube(frame):
+    """The hologram block: a bright frame, see-through faces and a line that sweeps them."""
+    image, d = canvas()
+    d.rectangle([0, 0, 15, 15], outline=ICE)
+    d.rectangle([1, 1, 14, 14], outline=CYAN)
+    for x, y in ((0, 0), (15, 0), (0, 15), (15, 15), (1, 1), (14, 1), (1, 14), (14, 14)):
+        d.point((x, y), fill=WHITE)
+    sweep = 15 - frame * 16 // FRAMES
+    for x in range(2, 14):
+        if (x + sweep) % 2 == 0:
+            d.point((x, sweep), fill=ICE)
+    d.rectangle([6, 6, 9, 9], outline=CYAN)
+    return image
+
+
+ANIMATED = {"blueprint": blueprint, "core": core, "rune": rune, "crystal": crystal, "beam": beam, "cube": cube}
 
 
 def make_textures():
     TEXTURES.mkdir(parents=True, exist_ok=True)
-    for name, image in {
-        "walnut": wood(("2e1b12", "4a2d1d", "5f3b25", "7a5033")),
-        "walnut_upright": wood(("2e1b12", "4a2d1d", "5f3b25", "7a5033"), upright=True),
-        "birch": wood(("7d6038", "a98a56", "c2a36c", "d9bd85")),
-        "slate": speckle(("1b2130", "2a3244", "3d475e")),
-        "lapis": speckle(("10296b", "1d46a8", "3f74d8")),
-        "brass": speckle(("8a5f1c", "c99332", "f2cd70")),
-        "blueprint": blueprint(), "ruler": ruler(), "paper_end": paper_end(), "roll": roll(), "glow": glow(),
-    }.items():
+    for old in TEXTURES.iterdir():
+        old.unlink()
+    still = {"slate": speckle(("1b2130", "2a3244", "3d475e"), "slate"), "brass": brass(), "lapis": lapis()}
+    for name, image in still.items():
         image.save(TEXTURES / f"{name}.png")
+    for name, draw in ANIMATED.items():
+        strip = Image.new("RGBA", (16, 16 * FRAMES))
+        for frame in range(FRAMES):
+            strip.paste(draw(frame), (0, frame * 16))
+        strip.save(TEXTURES / f"{name}.png")
+        (TEXTURES / f"{name}.png.mcmeta").write_text(json.dumps({"animation": {"frametime": TICKS}}) + "\n")
+    return list(still) + list(ANIMATED)
 
 
-def uv_for(face, a, b):
-    """Vanilla's position-based UV, slid back inside 0..16 for parts that stick out of the block."""
-    from render import default_uv
-    u1, v1, u2, v2 = default_uv(face, a, b)
-
-    def inside(low, high):
-        shift = -low if low < 0 else min(0, 16 - high)
-        return low + shift, high + shift
-
-    (u1, u2), (v1, v2) = inside(u1, u2), inside(v1, v2)
-    return [round(n, 3) for n in (u1, v1, u2, v2)]
-
-
-def box(a, b, tex, tilt=None, glows=False, uv=None, **per_face):
-    """One element; `per_face` swaps the texture of a face, `uv` maps a face to its own rectangle."""
+def box(a, b, tex, turned=0, glows=False, full=False, faces=("north", "east", "south", "west", "up", "down")):
+    """One element. `turned` rotates it around its own vertical axis, `full` stretches the whole texture over each face."""
     element = {"from": list(a), "to": list(b), "faces": {}}
-    for face in ("north", "east", "south", "west", "up", "down"):
-        element["faces"][face] = {"uv": (uv or {}).get(face) or uv_for(face, a, b), "texture": "#" + per_face.get(face, tex)}
-    if tilt:
-        element["rotation"] = {"angle": tilt, "axis": "x", "origin": [8, 11, 8]}
+    for face in faces:
+        u1, v1, u2, v2 = [0, 0, 16, 16] if full else default_uv(face, a, b)
+        # slide parts that stick out of the block back inside the texture
+        du = -min(u1, u2) if min(u1, u2) < 0 else min(0, 16 - max(u1, u2))
+        dv = -min(v1, v2) if min(v1, v2) < 0 else min(0, 16 - max(v1, v2))
+        element["faces"][face] = {"uv": [round(n, 3) for n in (u1 + du, v1 + dv, u2 + du, v2 + dv)], "texture": "#" + tex}
+    if turned:
+        element["rotation"] = {"angle": turned, "axis": "y", "origin": [(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2]}
     if glows:
         element["shade"] = False
     return element
 
 
-def drafting():
-    """A: a draughtsman's table. Two trestle sides, a tilted board with the plan, a brass ruler, a rolled plan below."""
-    t = -22.5
-    parts = []
-    for x in (1.5, 12.5):
-        parts += [box((x, 0, 1.5), (x + 2, 1.5, 14.5), "walnut"),
-                  box((x + 0.25, 1.5, 3), (x + 1.75, 9.2, 5), "walnut_upright"),
-                  box((x + 0.25, 1.5, 10.5), (x + 1.75, 12.2, 12.5), "walnut_upright")]
-    parts += [
-        box((3.5, 3, 3.5), (12.5, 4, 4.5), "walnut"),
-        box((3.5, 3, 11), (12.5, 4, 12), "walnut"),
-        box((3.5, 4, 5), (12.5, 4.6, 11), "birch"),
-        box((3, 4.6, 6.4), (13, 6.8, 8.6), "roll", east="paper_end", west="paper_end",
-            uv={f: [0, 0, 16, 16] for f in ("north", "south", "up", "down", "east", "west")}),
-        box((0, 10.5, 1), (16, 12, 15), "walnut", tilt=t),
-        box((1.5, 12, 3), (14.5, 12.3, 13.7), "blueprint", tilt=t, uv={"up": [0, 0, 16, 16]}),
-        box((0, 12, 1), (16, 13.4, 2.2), "birch", tilt=t),
-        box((0.6, 12.3, 5.2), (15.4, 12.75, 6.7), "ruler", tilt=t, uv={"up": [0, 0, 16, 6]}),
-        box((0, 12.2, 4.8), (1.3, 13, 7.1), "brass", tilt=t),
-        box((2.5, 12.3, 12.4), (4, 13.3, 13.9), "brass", tilt=t),
-        box((12, 12.3, 12.4), (13.5, 13.3, 13.9), "brass", tilt=t),
-    ]
-    return parts
-
-
-def workbench():
-    """B: a low bench. Plan lying flat inside a lapis frame, four legs, a drawer, rolls and a small hologram block."""
-    parts = [box((x, 0, z), (x + 3, 9, z + 3), "walnut_upright") for x in (0.5, 12.5) for z in (0.5, 12.5)]
-    parts += [
-        box((1.5, 2.5, 1.5), (14.5, 3.5, 14.5), "birch"),
-        box((2.5, 3.5, 3), (13.5, 5.5, 5), "roll", east="paper_end", west="paper_end",
-            uv={f: [0, 0, 16, 16] for f in ("north", "south", "up", "down", "east", "west")}),
-        box((2, 6, 1), (14, 9, 15), "walnut"),
-        box((5, 6.7, 0.6), (11, 8.4, 1), "birch"),
-        box((7, 7.2, 0.2), (9, 7.9, 0.6), "brass"),
-        box((0, 9, 0), (16, 11, 16), "birch"),
-        box((0, 11, 0), (16, 12, 2), "lapis"), box((0, 11, 14), (16, 12, 16), "lapis"),
-        box((0, 11, 2), (2, 12, 14), "lapis"), box((14, 11, 2), (16, 12, 14), "lapis"),
-        box((2, 11, 2), (14, 11.2, 14), "blueprint", uv={"up": [0, 0, 16, 16]}),
-    ]
-    parts += [box((x, 12, z), (x + 2, 12.5, z + 2), "brass") for x in (0, 14) for z in (0, 14)]
-    parts += [box((8.2, 12.4, 8.2), (11.2, 15.4, 11.2), "glow", glows=True)]
-    return parts
-
-
 def projector():
-    """C: a projection table. Slate plinth, a glowing core between four ribs, a slate top with emitters at the corners."""
-    parts = [
-        box((1, 0, 1), (15, 2, 15), "slate"),
-        box((3, 2, 3), (13, 3, 13), "brass"),
-        box((5.5, 3, 5.5), (10.5, 9, 10.5), "glow", glows=True),
-    ]
-    parts += [box((x, 3, z), (x + 2, 9, z + 2), "walnut_upright") for x in (3.5, 10.5) for z in (3.5, 10.5)]
-    parts += [
-        box((3, 9, 3), (13, 10, 13), "brass"),
-        box((0, 10, 0), (16, 12.5, 16), "slate"),
-        box((1.5, 12.5, 1.5), (14.5, 12.8, 14.5), "blueprint", uv={"up": [0, 0, 16, 16]}),
-        box((6.5, 12.8, 6.5), (9.5, 13.2, 9.5), "glow", glows=True),
-    ]
+    sides = ("north", "east", "south", "west")
+    # plinth with lapis inlays, brass step, the energy pillar and its four rune ribs
+    parts = [box((1, 0, 1), (15, 2, 15), "slate"), box((3, 2, 3), (13, 3, 13), "brass"),
+             box((6, 3, 6), (10, 9, 10), "core", glows=True), box((6, 3, 6), (10, 9, 10), "core", turned=45, glows=True)]
+    for x, z in ((6, 0.7), (6, 15), (0.7, 6), (15, 6)):
+        parts.append(box((x, 0.5, z), (x + (4 if z in (0.7, 15) else 0.3), 1.5, z + (0.3 if z in (0.7, 15) else 4)), "lapis"))
+    for x in (3.25, 10.75):
+        for z in (3.25, 10.75):
+            parts.append(box((x, 3, z), (x + 2, 9, z + 2), "rune", full=True, faces=sides + ("up",)))
+    # collar, slab with lapis band, brass rim, the plan and the lens
+    parts += [box((3, 9, 3), (13, 10, 13), "brass"), box((0.5, 10, 0.5), (15.5, 12, 15.5), "slate"),
+              box((4, 10.5, 0.25), (12, 11.5, 0.5), "lapis"), box((4, 10.5, 15.5), (12, 11.5, 15.75), "lapis"),
+              box((0.25, 10.5, 4), (0.5, 11.5, 12), "lapis"), box((15.5, 10.5, 4), (15.75, 11.5, 12), "lapis"),
+              box((0, 12, 0), (16, 13, 1.25), "brass"), box((0, 12, 14.75), (16, 13, 16), "brass"),
+              box((0, 12, 1.25), (1.25, 13, 14.75), "brass"), box((14.75, 12, 1.25), (16, 13, 14.75), "brass"),
+              box((1.25, 12, 1.25), (14.75, 12.5, 14.75), "blueprint", glows=True, full=True, faces=("up",)),
+              box((6, 12.5, 6), (10, 13, 10), "brass"),
+              box((7, 13, 7), (9, 13.5, 9), "crystal", glows=True, full=True)]
+    # corner emitters, each with a crystal floating above it
     for x in (0, 13.5):
         for z in (0, 13.5):
-            parts += [box((x, 12.5, z), (x + 2.5, 14, z + 2.5), "brass"),
-                      box((x + 0.6, 14, z + 0.6), (x + 1.9, 16, z + 1.9), "glow", glows=True)]
+            parts += [box((x, 13, z), (x + 2.5, 14, z + 2.5), "brass"),
+                      box((x + 0.9, 15, z + 0.9), (x + 1.6, 15.8, z + 1.6), "crystal", turned=45, glows=True, full=True),
+                      box((x + 0.35, 15.8, z + 0.35), (x + 2.15, 17.4, z + 2.15), "crystal", turned=45, glows=True, full=True),
+                      box((x + 0.9, 17.4, z + 0.9), (x + 1.6, 18.6, z + 1.6), "crystal", turned=45, glows=True, full=True)]
+    # the hologram: a stem of light and a see-through block turning corner-first above the lens
+    for angle in (45, -45):
+        parts.append(box((6, 13.5, 8), (10, 16.5, 8), "beam", turned=angle, glows=True, full=True, faces=("north", "south")))
+    parts += [box((5.5, 16.5, 5.5), (10.5, 21.5, 10.5), "cube", turned=45, glows=True, full=True),
+              box((7.25, 18.25, 7.25), (8.75, 19.75, 8.75), "crystal", turned=45, glows=True, full=True)]
     return parts
 
 
-CONCEPTS = [("a_drafting", "A  Drafting table", drafting), ("b_workbench", "B  Plan workbench", workbench),
-            ("c_projector", "C  Projection table", projector)]
-NAMES = ("walnut", "walnut_upright", "birch", "slate", "lapis", "brass", "blueprint", "ruler", "paper_end", "roll", "glow")
+def sparkles(image, frame):
+    """Rough stand-in for the particles the block would spawn in game; the model itself does not draw these."""
+    d = ImageDraw.Draw(image)
+    rng = random.Random(7)
+    for _ in range(14):
+        x, start, phase = rng.randrange(90, image.width - 90), rng.randrange(110, 260), rng.randrange(FRAMES)
+        age = (frame + phase) % FRAMES
+        y = start - age * 5
+        r = 3 if age < FRAMES // 2 else 2
+        d.rectangle([x - r, y - r, x + r, y + r], fill=ICE[:3] if age % 4 else WHITE[:3])
+
 
 if __name__ == "__main__":
-    make_textures()
-    size, head = 480, 56
-    sheet = Image.new("RGB", (size * 3, head + size * 2), (28, 32, 42))
-    draw, font = ImageDraw.Draw(sheet), ImageFont.truetype(FONT, 26)
-    for column, (name, title, build) in enumerate(CONCEPTS):
-        elements = build()
-        for element in elements:
-            angle = element.get("rotation", {}).get("angle", 0)
-            assert angle in (-45, -22.5, 0, 22.5, 45), (name, angle)
-            assert all(-16 <= n <= 32 for n in element["from"] + element["to"]), (name, element)
-        used = {face["texture"][1:] for element in elements for face in element["faces"].values()}
-        model = {"parent": "minecraft:block/block",
-                 "textures": {"particle": "#walnut", **{n: f"the_dream_table:block/concept/{n}" for n in NAMES if n in used | {"walnut"}}},
-                 "elements": elements}
-        (OUT / f"{name}.json").write_text(json.dumps(model, indent="\t") + "\n")
-        draw.text((column * size + 24, 14), title, font=font, fill=(244, 236, 223))
-        # front-right as in the inventory, then the other front corner
-        for row, yaw in enumerate((225, 135)):
-            shot = render(model, size=size, yaw=yaw, scale=0.56, lift=0.5)
-            sheet.paste(shot, (column * size, head + row * size), shot)
-    sheet.save(OUT / "sheet.png")
-    print(OUT / "sheet.png")
+    names = make_textures()
+    elements = projector()
+    for element in elements:
+        assert element.get("rotation", {}).get("angle", 0) in (-45, -22.5, 0, 22.5, 45), element
+        assert all(-16 <= n <= 32 for n in element["from"] + element["to"]), element
+    model = {"parent": "minecraft:block/block", "render_type": "minecraft:cutout",
+             "textures": {"particle": "#slate", **{n: f"the_dream_table:block/concept/{n}" for n in names}},
+             "elements": elements}
+    for old in OUT.glob("*.json"):
+        old.unlink()
+    (OUT / "c_projector.json").write_text(json.dumps(model, indent="\t") + "\n")
+    size = 520
+    shots = []
+    for frame in range(FRAMES):
+        sheet = Image.new("RGB", (size * 2, size), (20, 23, 32))
+        for column, (yaw, pitch) in enumerate(((225, 30), (200, 12))):
+            view = Image.new("RGB", (size, size), (20, 23, 32))
+            shot = render(model, size=size, yaw=yaw, pitch=pitch, scale=0.5, lift=3.0, frame=frame)
+            view.paste(shot, (0, 0), shot)
+            sparkles(view, frame)
+            sheet.paste(view, (column * size, 0))
+        shots.append(sheet)
+    shots[0].save(OUT / "preview.png")
+    shots[0].save(OUT / "preview.gif", save_all=True, append_images=shots[1:], duration=TICKS * 50, loop=0)
+    assert Image.open(OUT / "preview.gif").n_frames == FRAMES
+    print(OUT / "preview.gif")
