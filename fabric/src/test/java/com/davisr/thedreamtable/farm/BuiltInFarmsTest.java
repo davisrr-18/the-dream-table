@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Reads every bundled farm schematic and checks what the build relies on. */
 class BuiltInFarmsTest {
-	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm"};
+	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm"};
 
 	@BeforeAll
 	static void setUp() {
@@ -142,6 +142,23 @@ class BuiltInFarmsTest {
 		assertTrue(farm.steps().stream().anyMatch(step -> !step.isEntity() && step.state().isOf(Blocks.RAIL)
 				&& step.x() == cart.x() && step.y() == cart.y() && step.z() == cart.z()), "the cart sits on its rail");
 		assertEquals(7, farm.steps().stream().filter(step -> !step.isEntity() && step.state().isOf(Blocks.LADDER)).count());
+	}
+
+	@Test
+	void lavaFarmDripsFourLavaSourcesIntoFourCauldrons() throws IOException {
+		FarmTemplate farm = read("lava_farm");
+		java.util.Map<BlockPos, net.minecraft.block.Block> blocks = new java.util.HashMap<>();
+		farm.steps().forEach(step -> blocks.put(new BlockPos(step.x(), step.y(), step.z()), step.state().getBlock()));
+		List<BlockPos> cauldrons = blocks.keySet().stream().filter(pos -> blocks.get(pos) == Blocks.CAULDRON).toList();
+		assertEquals(4, cauldrons.size());
+		// Dripping needs, from the cauldron up: air, the dripstone tip, its block, and a lava source.
+		for (BlockPos cauldron : cauldrons) {
+			assertEquals(null, blocks.get(cauldron.up()), cauldron.toShortString());
+			assertEquals(Blocks.POINTED_DRIPSTONE, blocks.get(cauldron.up(2)), cauldron.toShortString());
+			assertEquals(Blocks.SMOOTH_STONE, blocks.get(cauldron.up(3)), cauldron.toShortString());
+			assertEquals(Blocks.LAVA, blocks.get(cauldron.up(4)), cauldron.toShortString());
+		}
+		assertTrue(FarmOptions.Category.RESOURCES.farms().contains(FarmOptions.byId("lava").orElseThrow()));
 	}
 
 	@Test

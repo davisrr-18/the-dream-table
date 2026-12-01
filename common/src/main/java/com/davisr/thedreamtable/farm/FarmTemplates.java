@@ -69,6 +69,7 @@ public final class FarmTemplates {
 		register(FarmOptions.IRON_GOLEM, "iron_farm", () -> MobFarms.iron(FarmOptions.IRON_GOLEM.id()));
 		register(FarmOptions.ANIMAL, "animal_farm");
 		register(FarmOptions.CHICKEN, "chicken_farm");
+		register(FarmOptions.LAVA, "lava_farm");
 	}
 
 	private FarmTemplates() {
