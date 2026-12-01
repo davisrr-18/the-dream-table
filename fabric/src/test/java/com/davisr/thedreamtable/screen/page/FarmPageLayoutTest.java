@@ -66,6 +66,23 @@ class FarmPageLayoutTest {
 		assertFalse(FarmPage.armed(5000));
 	}
 
+	/** Help first, then the actions in the order they are used, the destructive one near the end and Back last. */
+	@Test
+	void bothPagesOrderTheirButtonsByUse() {
+		assertIncreasing(WorkPage.INFO, WorkPage.MATERIALS, WorkPage.REQUIREMENTS, WorkPage.BUILD, WorkPage.QUEUE, WorkPage.DISCARD, WorkPage.MENU);
+		assertIncreasing(FarmPage.LOADED, FarmPage.REPAIR, FarmPage.TRACK, FarmPage.FAVORITE, FarmPage.TAKE_DOWN);
+		FarmLoader.Entry missing = new FarmLoader.Entry("overworld|farm", "farm", "", "", "minecraft:overworld", BlockPos.ORIGIN,
+				false, false, false, false, FarmStorage.UNLOADED, 0, false, 0);
+		assertEquals(1, FarmPage.row(missing, FarmPage.TRACK), "no Repair row on a missing farm");
+		assertEquals(2, FarmPage.row(missing, FarmPage.FAVORITE));
+	}
+
+	private static void assertIncreasing(int... rows) {
+		for (int index = 0; index < rows.length; index++) {
+			assertEquals(index, rows[index]);
+		}
+	}
+
 	@Test
 	void farmSummaryNamesItsOperatingState() throws ReflectiveOperationException {
 		FarmLoader.Entry farm = new FarmLoader.Entry("overworld|farm", "farm", "", "", "minecraft:overworld", new BlockPos(10, 64, 20),

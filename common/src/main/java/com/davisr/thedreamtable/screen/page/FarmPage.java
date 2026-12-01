@@ -32,11 +32,11 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
  * Works, the first button, opens the same help page the Work page does.
  */
 public final class FarmPage implements TablePage {
-	private static final int FAVORITE = 0;
-	private static final int TRACK = 1;
-	private static final int LOADED = 2;
-	private static final int REPAIR = 3;
-	private static final int TAKE_DOWN = 4;
+	static final int LOADED = 0;
+	static final int REPAIR = 1;
+	static final int TRACK = 2;
+	static final int FAVORITE = 3;
+	static final int TAKE_DOWN = 4;
 	private static final long CONFIRM_MS = 5000L;
 	/** Clicks sooner than this after arming are the tail of a double click, not a confirmation. */
 	private static final long DOUBLE_CLICK_MS = 500L;
@@ -86,23 +86,25 @@ public final class FarmPage implements TablePage {
 		drawStorage(context, mouseX, mouseY);
 		drawCondition(context, farm, mouseX, mouseY);
 		drawAlerts(context, farm);
-		ui.buttonAt("favorite", context, Text.translatable(farm.favorite() ? "gui.the_dream_table.unfavorite" : "gui.the_dream_table.favorite"),
-				flowX(), rowY(FAVORITE), mouseX, mouseY, true, farm.favorite());
-		ui.buttonAt("track", context, Text.translatable(farm.tracked() ? "gui.the_dream_table.untrack" : "gui.the_dream_table.track"),
-				flowX(), rowY(TRACK), mouseX, mouseY, true, farm.tracked());
+		drawInfo(context, farm, mouseX, mouseY);
 		Text loadedReason = keepLoadedReason(LoadedFarmsView.limit(), farm.loaded(), farm.ownerQuotaFull());
 		reasonButton("keep_loaded", context, loadedLabel(farm), loadedReason, LOADED, mouseX, mouseY, farm.loaded());
 		if (farm.available()) {
 			boolean busy = ProjectState.locked(ui.handler());
 			reasonButton("repair", context, busy ? Text.translatable("gui.the_dream_table.repair_table_busy") : repairLabel(farm),
 					repairReason(busy, farm.missing()), REPAIR, mouseX, mouseY, false);
+		}
+		ui.buttonAt("track", context, Text.translatable(farm.tracked() ? "gui.the_dream_table.untrack" : "gui.the_dream_table.track"),
+				flowX(), rowY(row(farm, TRACK)), mouseX, mouseY, true, farm.tracked());
+		ui.buttonAt("favorite", context, Text.translatable(farm.favorite() ? "gui.the_dream_table.unfavorite" : "gui.the_dream_table.favorite"),
+				flowX(), rowY(row(farm, FAVORITE)), mouseX, mouseY, true, farm.favorite());
+		if (farm.available()) {
 			ui.destructiveButtonAt("take_down", context, Text.translatable(confirming(farm) ? "gui.the_dream_table.confirm_take_down" : "gui.the_dream_table.take_down"),
 					flowX(), rowY(takeDownRow(farm)), mouseX, mouseY, true);
 		} else {
 			ui.destructiveButtonAt("forget", context, Text.translatable("gui.the_dream_table.forget"), flowX(), rowY(takeDownRow(farm)), mouseX, mouseY, true);
 		}
 		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), flowX(), rowY(backRow(farm)), mouseX, mouseY, true, false);
-		drawInfo(context, farm, mouseX, mouseY);
 	}
 
 	private void drawInfo(DrawContext context, FarmLoader.Entry farm, int mouseX, int mouseY) {
@@ -136,11 +138,11 @@ public final class FarmPage implements TablePage {
 			ui.go(DreamTableScreenHandler.PAGE_MY_FARM_INFO, DreamTableScreenHandler.BUTTON_MY_FARM_INFO);
 			return true;
 		}
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(FAVORITE))) {
+		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(row(farm, FAVORITE)))) {
 			LoadedFarmsView.preference(farm.key(), farm.favorite() ? FarmPreferencePayload.Operation.UNFAVORITE : FarmPreferencePayload.Operation.FAVORITE);
 			return true;
 		}
-		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(TRACK))) {
+		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(row(farm, TRACK)))) {
 			LoadedFarmsView.preference(farm.key(), farm.tracked() ? FarmPreferencePayload.Operation.UNTRACK : FarmPreferencePayload.Operation.TRACK);
 			return true;
 		}
@@ -580,17 +582,19 @@ public final class FarmPage implements TablePage {
 		}
 	}
 
-	/**
-	 * The row of Take Down, which Forget takes for a farm the mod no longer has, since it has no Repair row above it to
-	 * leave empty. Rows run without gaps: favorite, track, keep loaded, repair, take down and Back.
-	 */
-	static int takeDownRow(FarmLoader.Entry farm) {
-		return farm.available() ? TAKE_DOWN : REPAIR;
+	/** The row a button takes on this farm: a farm the mod no longer has has no Repair, so what follows it moves up. */
+	static int row(FarmLoader.Entry farm, int row) {
+		return farm != null && !farm.available() && row > REPAIR ? row - 1 : row;
 	}
 
-	/** Back follows Take Down, or Forget. */
+	/** The row of Take Down, which Forget takes for a farm the mod no longer has. */
+	static int takeDownRow(FarmLoader.Entry farm) {
+		return row(farm, TAKE_DOWN);
+	}
+
+	/** Back is last. */
 	static int backRow(FarmLoader.Entry farm) {
-		return farm != null && !farm.available() ? REPAIR + 1 : TAKE_DOWN + 1;
+		return row(farm, TAKE_DOWN + 1);
 	}
 
 }
