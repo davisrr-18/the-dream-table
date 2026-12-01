@@ -14,7 +14,7 @@ PLP
 OOO
 ```
 
-Lapis lazuli on the top row and in the center, paper on the sides, and oak planks along the bottom.
+Lapis lazuli on the top row and in the bottom corners, an amethyst shard in the center, and oak planks on its sides and below it.
 
 1. Place the table, pick a category (Plant Farms, Mob Farms or Resource Farms), then a farm. Each farm shows its block count and how long it takes at your build speed. My Schematics shows the same for your own files.
 2. A small turning model of the chosen farm floats above the table. Close the menu. A yellow marker follows the crosshair.

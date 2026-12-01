@@ -17,7 +17,6 @@ import net.minecraft.block.entity.BlockEntityTicker;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
@@ -28,7 +27,6 @@ import net.minecraft.state.StateManager;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
@@ -89,16 +87,6 @@ public class DreamTableBlock extends BlockWithEntity {
 	@Override
 	protected VoxelShape getSidesShape(BlockState state, BlockView world, BlockPos pos) {
 		return SIDES_SHAPE;
-	}
-
-	/** Sparks drifting up from the table. The game calls this on the client only, for random blocks near the player. */
-	@Override
-	public void randomDisplayTick(BlockState state, World world, BlockPos pos, Random random) {
-		for (int spark = 0; spark < 2; spark++) {
-			world.addParticle(ParticleTypes.END_ROD,
-					pos.getX() + 0.1 + 0.8 * random.nextDouble(), pos.getY() + 0.9 + 0.5 * random.nextDouble(),
-					pos.getZ() + 0.1 + 0.8 * random.nextDouble(), 0.0, 0.01, 0.0);
-		}
 	}
 
 	@Override

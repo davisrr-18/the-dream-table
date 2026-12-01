@@ -22,9 +22,9 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
  */
 public final class SpeedPage implements TablePage {
 	private static final Level[] LEVELS = {
-			new Level(BuildPace.SLOW, Items.CLOCK, "gui.the_dream_table.pace_slow"),
-			new Level(BuildPace.NORMAL, Items.REPEATER, "gui.the_dream_table.pace_normal"),
-			new Level(BuildPace.FAST, Items.REDSTONE_BLOCK, "gui.the_dream_table.pace_fast"),
+			new Level(BuildPace.SLOW, Items.LEATHER_BOOTS, "gui.the_dream_table.pace_slow"),
+			new Level(BuildPace.NORMAL, Items.IRON_BOOTS, "gui.the_dream_table.pace_normal"),
+			new Level(BuildPace.FAST, Items.DIAMOND_BOOTS, "gui.the_dream_table.pace_fast"),
 	};
 	private static final int SLIDER_INSET = 6;
 	private static final int SLIDER_HEIGHT = 12;
