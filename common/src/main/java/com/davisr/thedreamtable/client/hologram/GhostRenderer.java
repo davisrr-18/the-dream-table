@@ -91,19 +91,14 @@ public final class GhostRenderer {
 	}
 
 	/**
-	 * The farm's footprint as a frame of camera-facing ribbons and a translucent floor, coloured by what the server said about the spot, and the
+	 * The farm's footprint as a frame of camera-facing ribbons, coloured by what the server said about the spot, and the
 	 * aimed block marked with L-shaped corner brackets on its edges and a short fading beam above it when the player is still aiming (a null footprint draws only that mark). Ribbons keep one width on screen, so the frame reads the same near and far.
+	 * There is no filled floor: under a farm with gaps in its lowest layer it looked like extra blocks.
 	 */
-	public static void drawOutline(MatrixStack matrices, Box footprint, BlockPos anchor, PlacementOutline.Status status, Vec3d camera, Vec3d forward, float wave) {
-		drawOutline(matrices, footprint, anchor, status, camera, forward, wave, true);
-	}
-
-	/** As above; without {@code floor} the footprint is only its frame, with no translucent floor over the ground. */
-	public static void drawOutline(MatrixStack matrices, Box footprint, BlockPos anchor, PlacementOutline.Status status, Vec3d camera, Vec3d forward, float wave,
-			boolean floor) {
+	public static void drawOutline(MatrixStack matrices, Box footprint, BlockPos anchor, PlacementOutline.Status status, Vec3d camera, Vec3d forward) {
 		float[] rgb = status.rgb();
 		// The frame is drawn as ribbons that face the camera and widen with distance, so it keeps one width on screen
-		// and never splits or stretches; the aimed block gets corner brackets and a short beam that fades upward, and only the floor and the beam are translucent.
+		// and never splits or stretches; the aimed block gets corner brackets and a short beam that fades upward, and only the beam is translucent.
 		Matrix4f matrix = matrices.peek().getPositionMatrix();
 		Matrix4f view = GhostDraw.view();
 		// One buffer at a time: the passes share the tessellator's memory, so each is drawn before the next is begun.
@@ -111,11 +106,6 @@ public final class GhostRenderer {
 			BufferBuilder frame = colorBuffer();
 			emit(frame, matrix, PlacementOutline.ribbons(footprint.expand(OUTLINE_GROW), camera, forward, RIBBON_NEAR, RIBBON_HALF_WIDTH), rgb);
 			drawColor(GhostDraw.SOLID, frame, view);
-			if (floor) {
-				BufferBuilder ground = colorBuffer();
-				fill(ground, matrix, new Box(footprint.minX, footprint.minY, footprint.minZ, footprint.maxX, footprint.minY + 0.04, footprint.maxZ), rgb, 0.2F + 0.1F * wave);
-				drawColor(GhostDraw.TRANSLUCENT, ground, view);
-			}
 		}
 		if (anchor != null) {
 			// The block's corners are bracketed right on its edges, and a beam fading upward finds the spot from far away.
@@ -165,29 +155,6 @@ public final class GhostRenderer {
 		for (Vec3d[] ribbon : ribbons) {
 			for (Vec3d corner : ribbon) {
 				buffer.vertex(matrix, (float) corner.x, (float) corner.y, (float) corner.z).color(rgb[0], rgb[1], rgb[2], 1.0F);
-			}
-		}
-	}
-
-	/** The six faces of the box as quads of one colour (the pipeline does not cull, so the winding does not matter). */
-	private static void fill(BufferBuilder buffer, Matrix4f matrix, Box box, float[] rgb, float alpha) {
-		float x0 = (float) box.minX;
-		float y0 = (float) box.minY;
-		float z0 = (float) box.minZ;
-		float x1 = (float) box.maxX;
-		float y1 = (float) box.maxY;
-		float z1 = (float) box.maxZ;
-		float[][] faces = {
-				{x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1},
-				{x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0},
-				{x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0},
-				{x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1},
-				{x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0},
-				{x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1}
-		};
-		for (float[] face : faces) {
-			for (int corner = 0; corner < 4; corner++) {
-				buffer.vertex(matrix, face[corner * 3], face[corner * 3 + 1], face[corner * 3 + 2]).color(rgb[0], rgb[1], rgb[2], alpha);
 			}
 		}
 	}

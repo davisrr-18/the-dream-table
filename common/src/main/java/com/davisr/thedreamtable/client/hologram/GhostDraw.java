@@ -40,7 +40,7 @@ import java.util.OptionalInt;
 final class GhostDraw {
 	/** Opaque quads that write depth: the frame ribbons and the brackets. */
 	static final RenderPipeline SOLID = pipeline("ghost_solid", false, true);
-	/** Blended quads that do not write depth: the floor and the beam. */
+	/** Blended quads that do not write depth: the beam. */
 	static final RenderPipeline TRANSLUCENT = pipeline("ghost_translucent", true, true);
 	/** Opaque quads drawn over everything, depth test off: the map's edge brackets. */
 	static final RenderPipeline OVER_TERRAIN = pipeline("ghost_over_terrain", false, false);
