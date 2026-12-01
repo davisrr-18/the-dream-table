@@ -82,13 +82,6 @@ The mod also provides a block tag for blocks that should never be cleared during
 ## Languages
 English and Brazilian Portuguese.
 
-## Inspiration and Credits
-The Dream Table was inspired by a Minecraft Bedrock idea for automated farm construction.
-The Dream Table is an independently developed Minecraft Java Edition implementation, with its own features and ongoing development.
-Credit and thanks to the original creator for the inspiration.
-Original project:
-https://www.curseforge.com/minestone-br
-
 ## Requirements
 Minecraft 1.21.1 with either of the following:
 - Fabric: Fabric Loader 0.16 or newer and Fabric API.
