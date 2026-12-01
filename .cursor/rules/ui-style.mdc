@@ -11,6 +11,7 @@ alwaysApply: false
 - Header, primary tabs, and toolbar stay fixed. Only the viewport content scrolls, and resizing must preserve the active page and stable control focus.
 - Slot coordinates are final, so only the Requirements page moves them: `RequirementsLayout` computes every position from the card columns (one on compact, two on wide) and the material count, and `DreamTableScreenHandler.alignSlots` makes the client replace the slots (same ids and inventories, new coordinates) when either changes. The server never reads slot coordinates. `DreamTableScreen.x/y` are the current slot origin; slot drawing, highlighting, tooltips, and hit testing must use that origin and reject every partially clipped slot. On a slot page the slot region is the whole panel width.
 - Wide tabs are sized by their label (`ScreenGeometry.tabWidths`); compact tabs are equal. A Build category card alone on its row spans both columns.
+- The Settings tab draws `textures/gui/gear.png` (the game has no gear item); Settings lists one full-width card per option.
 - The four primary tabs are persistent. Build owns catalog/work/material flows, Farms owns finished-farm operations and Keep Loaded, Schematics owns imports, and Settings owns client/build preferences.
 - Custom-drawn interactive elements must register stable `ControlId` values and expose a vanilla widget for focus and narration. Mouse and keyboard activation must invoke the same page action.
 - Draw text without shadow on the cream panel. Vanilla text fields draw with shadow, so use them only for input, as `SearchBox` does.

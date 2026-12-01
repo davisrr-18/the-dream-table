@@ -5,6 +5,7 @@ import com.davisr.thedreamtable.client.OtherFarms;
 import com.davisr.thedreamtable.farm.BuildPace;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.FeedbackForm;
+import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -13,9 +14,9 @@ import net.minecraft.text.Text;
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /**
- * The options: Build Speed, which opens {@link SpeedPage}; the "Show Other Farms", tracker and "Deliver from Nearby"
+ * The options, one card per row: Build Speed, which opens {@link SpeedPage}; the "Show Other Farms", tracker and "Deliver from Nearby"
  * switches, kept on this player's computer; the "Protect My Farms" switch, which the server keeps because it enforces
- * it; and the feedback card below the grid. Each card carries its own description, or the reason it is off, as its
+ * it; and the feedback card below them. Each card carries its own description, or the reason it is off, as its
  * detail line, never as hover text. "Show Other Farms" is also off, and says so, when the server sends no other farms
  * (a privacy switch).
  */
@@ -41,45 +42,45 @@ public final class OptionsPage implements TablePage {
 		Text speed = Text.translatable("gui.the_dream_table.with_eta", SpeedPage.chosen(handler),
 				Text.translatable("gui.the_dream_table.pace_share", BuildPace.percent(handler.getPace())));
 		ui.cardAt("speed", context, new ItemStack(Items.CLOCK), Text.translatable("gui.the_dream_table.speed"), speed,
-				ui.view().gridCardX(SPEED), ui.view().gridCardY(SPEED), mouseX, mouseY, false, true);
+				ui.view().flowX(), cardY(SPEED), ui.view().flowWidth(), mouseX, mouseY, false, true);
 		boolean othersAllowed = handler.otherFarmsAllowed();
 		boolean shown = othersAllowed && ClientSettings.showOtherFarms();
 		Text others = Text.translatable(shown ? "gui.the_dream_table.show_others_on" : "gui.the_dream_table.show_others_off");
 		if (othersAllowed) {
 			ui.cardAt("show_other_farms", context, new ItemStack(Items.SPYGLASS), others,
-					ui.view().gridCardX(OTHERS), ui.view().gridCardY(OTHERS), mouseX, mouseY, shown, true);
+					ui.view().flowX(), cardY(OTHERS), ui.view().flowWidth(), mouseX, mouseY, shown, true);
 		} else {
 			ui.cardAt("show_other_farms", context, new ItemStack(Items.SPYGLASS), others,
 					Text.translatable("gui.the_dream_table.show_others_off_server"),
-					ui.view().gridCardX(OTHERS), ui.view().gridCardY(OTHERS), mouseX, mouseY, false, false);
+					ui.view().flowX(), cardY(OTHERS), ui.view().flowWidth(), mouseX, mouseY, false, false);
 		}
 		boolean tracker = ClientSettings.showTrackedFarm();
 		ui.cardAt("show_tracked_farm", context, new ItemStack(Items.COMPASS),
 				Text.translatable(tracker ? "gui.the_dream_table.show_tracker_on" : "gui.the_dream_table.show_tracker_off"),
-				ui.view().gridCardX(TRACKER), ui.view().gridCardY(TRACKER), mouseX, mouseY, tracker, true);
+				ui.view().flowX(), cardY(TRACKER), ui.view().flowWidth(), mouseX, mouseY, tracker, true);
 		boolean serverAllows = handler.nearbyDeliveryAllowed();
 		boolean nearby = serverAllows && ClientSettings.deliverFromNearby();
 		ui.cardAt("deliver_nearby", context, new ItemStack(Items.CHEST),
 				Text.translatable(nearby ? "gui.the_dream_table.deliver_nearby_on" : "gui.the_dream_table.deliver_nearby_off"),
 				Text.translatable(serverAllows ? "gui.the_dream_table.deliver_nearby_hint" : "gui.the_dream_table.deliver_nearby_off_server"),
-				ui.view().gridCardX(NEARBY), ui.view().gridCardY(NEARBY), mouseX, mouseY, nearby, serverAllows);
+				ui.view().flowX(), cardY(NEARBY), ui.view().flowWidth(), mouseX, mouseY, nearby, serverAllows);
 		int protection = handler.farmProtection();
 		boolean protecting = protection == DreamTableScreenHandler.PROTECTION_ON;
 		boolean protectionAllowed = protection != DreamTableScreenHandler.PROTECTION_OFF_SERVER;
 		ui.cardAt("protect_farms", context, new ItemStack(Items.SHIELD),
 				Text.translatable(protecting ? "gui.the_dream_table.protect_farms_on" : "gui.the_dream_table.protect_farms_off"),
 				Text.translatable(protectionAllowed ? "gui.the_dream_table.protect_farms_hint" : "gui.the_dream_table.protect_farms_off_server"),
-				ui.view().gridCardX(PROTECT), ui.view().gridCardY(PROTECT), mouseX, mouseY, protecting, protectionAllowed);
+				ui.view().flowX(), cardY(PROTECT), ui.view().flowWidth(), mouseX, mouseY, protecting, protectionAllowed);
 		feedback.draw(context, mouseX, mouseY, sectionTop());
 	}
 
 	@Override
 	public boolean click(double mouseX, double mouseY) {
-		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(SPEED), ui.view().gridCardY(SPEED))) {
+		if (ui.cardHit(mouseX, mouseY, ui.view().flowX(), cardY(SPEED), ui.view().flowWidth())) {
 			ui.go(DreamTableScreenHandler.PAGE_SPEED, DreamTableScreenHandler.BUTTON_SPEED_OPEN);
 			return true;
 		}
-		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(OTHERS), ui.view().gridCardY(OTHERS))) {
+		if (ui.cardHit(mouseX, mouseY, ui.view().flowX(), cardY(OTHERS), ui.view().flowWidth())) {
 			if (!ui.handler().otherFarmsAllowed()) {
 				ui.message("gui.the_dream_table.show_others_off_server");
 				return true;
@@ -88,12 +89,12 @@ public final class OptionsPage implements TablePage {
 			ui.actions().click();
 			return true;
 		}
-		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(TRACKER), ui.view().gridCardY(TRACKER))) {
+		if (ui.cardHit(mouseX, mouseY, ui.view().flowX(), cardY(TRACKER), ui.view().flowWidth())) {
 			ClientSettings.setShowTrackedFarm(!ClientSettings.showTrackedFarm());
 			ui.actions().click();
 			return true;
 		}
-		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(NEARBY), ui.view().gridCardY(NEARBY))) {
+		if (ui.cardHit(mouseX, mouseY, ui.view().flowX(), cardY(NEARBY), ui.view().flowWidth())) {
 			if (!ui.handler().nearbyDeliveryAllowed()) {
 				ui.message("gui.the_dream_table.deliver_nearby_off_server");
 				return true;
@@ -102,7 +103,7 @@ public final class OptionsPage implements TablePage {
 			ui.actions().click();
 			return true;
 		}
-		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(PROTECT), ui.view().gridCardY(PROTECT))) {
+		if (ui.cardHit(mouseX, mouseY, ui.view().flowX(), cardY(PROTECT), ui.view().flowWidth())) {
 			if (ui.handler().farmProtection() == DreamTableScreenHandler.PROTECTION_OFF_SERVER) {
 				ui.message("gui.the_dream_table.protect_farms_off_server");
 				return true;
@@ -115,13 +116,17 @@ public final class OptionsPage implements TablePage {
 
 	@Override
 	public int contentHeight() {
-		return ui.view().gridContentHeight(CARDS) + CARD_GAP + feedback.height();
+		return PAD + Viewport.listHeight(CARDS) + 6 + CARD_GAP + feedback.height();
 	}
 
-	/** The top of the feedback section: the row after the last row of the card grid, one gap below it. */
+	/** One option per row, so each card has the whole width for its description. */
+	private int cardY(int option) {
+		return ui.view().cardY(option);
+	}
+
+	/** The top of the feedback section: the row after the last option. */
 	private int sectionTop() {
-		int columns = ui.view().columnCount();
-		return ui.view().cardY((CARDS + columns - 1) / columns);
+		return cardY(CARDS);
 	}
 
 	@Override

@@ -657,7 +657,8 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			case BUILD -> Items.CRAFTING_TABLE;
 			case FARMS -> Items.LODESTONE;
 			case SCHEMATICS -> Items.BOOK;
-			case SETTINGS -> Items.REPEATER;
+			// An empty stack: the painter draws the gear.
+			case SETTINGS -> Items.AIR;
 		});
 	}
 
