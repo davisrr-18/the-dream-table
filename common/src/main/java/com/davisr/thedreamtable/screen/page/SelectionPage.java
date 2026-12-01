@@ -14,7 +14,7 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /**
  * The first menu page: the category cards in two groups, Farms and Utilities. While the table holds a project, a card at
- * the top names it in capitals and goes straight back to it; its category is highlighted too.
+ * the top names it and goes straight back to it; its category is highlighted too.
  */
 public final class SelectionPage implements TablePage {
 	private static final Category[] CATEGORIES = Category.values();
@@ -51,7 +51,7 @@ public final class SelectionPage implements TablePage {
 	}
 
 	private void drawCurrent(DrawContext context, FarmOption option, int mouseX, int mouseY) {
-		ui.cardAt("current", context, option.icon().getDefaultStack(), Text.literal(option.title().getString().toUpperCase(Locale.ROOT)),
+		ui.cardAt("current", context, option.icon().getDefaultStack(), option.title(),
 				Text.translatable("gui.the_dream_table.current_open"), ui.view().collectionX(), ui.view().cardY(0), ui.view().flowWidth(), mouseX, mouseY, true, true);
 	}
 
