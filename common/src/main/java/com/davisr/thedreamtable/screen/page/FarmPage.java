@@ -27,8 +27,9 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
 /**
  * One finished farm from My Farms: where it is, whether it is running, its storage, and its condition. Keep Loaded
  * switches it on or off, Repair rebuilds only what is missing at this table, showing first what that takes, and Take
- * Down, after a second click that names the farm, removes it and hands the blocks back. A farm the mod no longer has
- * can only be forgotten. How It Works, under Back, opens the farm's help text below itself.
+ * Down removes it and hands the blocks back: the first click turns the same button into a confirmation, with a warning
+ * that names the farm, and it turns back after five seconds. A farm the mod no longer has can only be forgotten. How It
+ * Works, the first button, opens the farm's help text below itself and moves the other buttons down.
  */
 public final class FarmPage implements TablePage {
 	private static final int FAVORITE = 0;
@@ -36,7 +37,9 @@ public final class FarmPage implements TablePage {
 	private static final int LOADED = 2;
 	private static final int REPAIR = 3;
 	private static final int TAKE_DOWN = 4;
-	private static final long CONFIRM_MS = 3000L;
+	private static final long CONFIRM_MS = 5000L;
+	/** Clicks sooner than this after arming are the tail of a double click, not a confirmation. */
+	private static final long DOUBLE_CLICK_MS = 500L;
 	private static final int ITEM_SPACING = 21;
 	private static final int ITEM_SIZE = 16;
 	private static final int ITEM_ROW_HEIGHT = 28;
@@ -47,7 +50,9 @@ public final class FarmPage implements TablePage {
 	static final int PRODUCTION_MINUTES = 10;
 
 	private final PageContext ui;
-	private long confirmUntil;
+	/** The farm whose Take Down waits for its confirming click, and when it started waiting; empty when none does. */
+	private String armedKey = "";
+	private long armedAt;
 	private String acknowledged = "";
 	private Layout layout;
 	/** The key of the farm whose help is open; empty when none is, so choosing another farm starts closed. */
@@ -96,12 +101,8 @@ public final class FarmPage implements TablePage {
 			boolean busy = ProjectState.locked(ui.handler());
 			reasonButton("repair", context, busy ? Text.translatable("gui.the_dream_table.repair_table_busy") : repairLabel(farm),
 					repairReason(busy, farm.missing()), REPAIR, mouseX, mouseY, false);
-			if (confirming()) {
-				ui.buttonAt("cancel_take_down", context, Text.translatable("gui.the_dream_table.cancel"), flowX(), rowY(takeDownRow(farm)), mouseX, mouseY, true, false);
-				ui.destructiveButtonAt("confirm_take_down", context, Text.translatable("gui.the_dream_table.confirm_take_down"), flowX(), rowY(confirmRow()), mouseX, mouseY, true);
-			} else {
-				ui.destructiveButtonAt("take_down", context, Text.translatable("gui.the_dream_table.take_down"), flowX(), rowY(takeDownRow(farm)), mouseX, mouseY, true);
-			}
+			ui.destructiveButtonAt("take_down", context, Text.translatable(confirming(farm) ? "gui.the_dream_table.confirm_take_down" : "gui.the_dream_table.take_down"),
+					flowX(), rowY(takeDownRow(farm)), mouseX, mouseY, true);
 		} else {
 			ui.destructiveButtonAt("forget", context, Text.translatable("gui.the_dream_table.forget"), flowX(), rowY(takeDownRow(farm)), mouseX, mouseY, true);
 		}
@@ -113,7 +114,7 @@ public final class FarmPage implements TablePage {
 		if (!FarmInfo.hasInfo(infoId(farm))) {
 			return;
 		}
-		ui.buttonAt("info", context, Text.translatable("gui.the_dream_table.info_button"), flowX(), rowY(infoRow(farm)), mouseX, mouseY, true, infoShown(farm));
+		ui.buttonAt("info", context, Text.translatable("gui.the_dream_table.info_button"), flowX(), infoButtonY(), mouseX, mouseY, true, infoShown(farm));
 		if (!infoShown(farm)) {
 			return;
 		}
@@ -131,7 +132,11 @@ public final class FarmPage implements TablePage {
 	}
 
 	private int infoTextY(FarmLoader.Entry farm) {
-		return rowY(infoRow(farm)) + BUTTON_HEIGHT + BUTTON_GAP;
+		return infoButtonY() + BUTTON_HEIGHT + BUTTON_GAP;
+	}
+
+	private int infoButtonY() {
+		return ui.view().cardY(0) + layout().rows;
 	}
 
 	/** Wrapped once per farm and width, like the Work page's help. */
@@ -156,14 +161,14 @@ public final class FarmPage implements TablePage {
 	public boolean click(double mouseX, double mouseY) {
 		FarmLoader.Entry farm = farm();
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(backRow(farm)))) {
-			confirmUntil = 0L;
+			armedKey = "";
 			ui.go(DreamTableScreenHandler.PAGE_LOADED, DreamTableScreenHandler.BUTTON_FARM_BACK);
 			return true;
 		}
 		if (farm == null) {
 			return false;
 		}
-		if (FarmInfo.hasInfo(infoId(farm)) && ui.buttonHit(mouseX, mouseY, flowX(), rowY(infoRow(farm)))) {
+		if (FarmInfo.hasInfo(infoId(farm)) && ui.buttonHit(mouseX, mouseY, flowX(), infoButtonY())) {
 			infoOpen = infoShown(farm) ? "" : farm.key();
 			ui.actions().click();
 			return true;
@@ -205,22 +210,17 @@ public final class FarmPage implements TablePage {
 			return false;
 		}
 		if (ui.buttonHit(mouseX, mouseY, flowX(), rowY(takeDownRow(farm)))) {
-			if (confirming()) {
-				confirmUntil = 0L;
-				ui.actions().click();
-				return true;
-			} else {
-				confirmUntil = Util.getMeasuringTimeMs() + CONFIRM_MS;
+			if (!confirming(farm)) {
+				armedKey = farm.key();
+				armedAt = Util.getMeasuringTimeMs();
 				ui.actions().click();
 				ui.hint("gui.the_dream_table.take_down_click", LoadedFarmsPage.name(farm));
+			} else if (confirms(Util.getMeasuringTimeMs() - armedAt)) {
+				armedKey = "";
+				LoadedFarmsView.care(ui.handler().getTablePos(), farm.key(), FarmCarePayload.Action.TAKE_DOWN);
+				ui.actions().click();
+				ui.go(DreamTableScreenHandler.PAGE_LOADED, DreamTableScreenHandler.BUTTON_FARM_BACK);
 			}
-			return true;
-		}
-		if (confirming() && ui.buttonHit(mouseX, mouseY, flowX(), rowY(confirmRow()))) {
-			confirmUntil = 0L;
-			LoadedFarmsView.care(ui.handler().getTablePos(), farm.key(), FarmCarePayload.Action.TAKE_DOWN);
-			ui.actions().click();
-			ui.go(DreamTableScreenHandler.PAGE_LOADED, DreamTableScreenHandler.BUTTON_FARM_BACK);
 			return true;
 		}
 		return false;
@@ -307,7 +307,7 @@ public final class FarmPage implements TablePage {
 			return;
 		}
 		drawWrapped(context, condition(details), conditionY(), Integer.MAX_VALUE, HINT);
-		if (confirming()) {
+		if (confirming(farm)) {
 			int y = needsY();
 			int bottom = needsY() + NEEDS_HEIGHT;
 			y = drawWrapped(context, takeDownWarning(farm), y, bottom, NAME);
@@ -470,18 +470,23 @@ public final class FarmPage implements TablePage {
 		return Text.translatable("gui.the_dream_table.repair_missing", farm.missing());
 	}
 
-	private boolean confirming() {
-		return Util.getMeasuringTimeMs() < confirmUntil;
+	private boolean confirming(FarmLoader.Entry farm) {
+		return farm.key().equals(armedKey) && armed(Util.getMeasuringTimeMs() - armedAt);
+	}
+
+	/** Whether the Take Down button still asks for confirmation this long after the first click. */
+	static boolean armed(long elapsed) {
+		return elapsed < CONFIRM_MS;
+	}
+
+	/** Whether a click this long after the first one takes the farm down. */
+	static boolean confirms(long elapsed) {
+		return elapsed >= DOUBLE_CLICK_MS && armed(elapsed);
 	}
 
 	@Override
 	public int contentHeight() {
-		FarmLoader.Entry farm = farm();
-		int last = rowY(backRow(farm));
-		if (farm != null && FarmInfo.hasInfo(infoId(farm))) {
-			last = infoShown(farm) ? infoTextY(farm) + info(farm).height() - BUTTON_HEIGHT : rowY(infoRow(farm));
-		}
-		return last - ui.view().cardY(0) + PAD + BUTTON_HEIGHT + 8;
+		return rowY(backRow(farm())) - ui.view().cardY(0) + PAD + BUTTON_HEIGHT + 8;
 	}
 
 	@Override
@@ -530,8 +535,17 @@ public final class FarmPage implements TablePage {
 		return ui.view().cardY(0) + layout().alerts;
 	}
 
+	/** The y of a button that follows How It Works, moved down by the help text while it is open. */
 	private int rowY(int row) {
-		return ui.view().cardY(0) + layout().rows + row * (BUTTON_HEIGHT + BUTTON_GAP);
+		FarmLoader.Entry farm = farm();
+		boolean help = farm != null && FarmInfo.hasInfo(infoId(farm));
+		int opened = help && infoShown(farm) ? info(farm).height() + BUTTON_GAP : 0;
+		return ui.view().cardY(0) + layout().rows + slot(row, help) * (BUTTON_HEIGHT + BUTTON_GAP) + opened;
+	}
+
+	/** Where a row sits counting How It Works, which takes the first place on farms that have help. */
+	static int slot(int row, boolean help) {
+		return help ? row + 1 : row;
 	}
 
 	/**
@@ -606,24 +620,15 @@ public final class FarmPage implements TablePage {
 
 	/**
 	 * The row of Take Down, which Forget takes for a farm the mod no longer has, since it has no Repair row above it to
-	 * leave empty. Rows run without gaps: favorite, track, keep loaded, repair, take down, then the confirm row (only
-	 * while confirming, its room kept so Back doesn't jump) and Back.
+	 * leave empty. Rows run without gaps: favorite, track, keep loaded, repair, take down and Back.
 	 */
 	static int takeDownRow(FarmLoader.Entry farm) {
 		return farm.available() ? TAKE_DOWN : REPAIR;
 	}
 
-	static int confirmRow() {
-		return TAKE_DOWN + 1;
-	}
-
-	/** Back follows Take Down, after the confirm row's room when the farm can be taken down, or right under Forget. */
+	/** Back follows Take Down, or Forget. */
 	static int backRow(FarmLoader.Entry farm) {
-		return farm != null && !farm.available() ? REPAIR + 1 : TAKE_DOWN + 2;
-	}
-
-	static int infoRow(FarmLoader.Entry farm) {
-		return backRow(farm) + 1;
+		return farm != null && !farm.available() ? REPAIR + 1 : TAKE_DOWN + 1;
 	}
 
 }

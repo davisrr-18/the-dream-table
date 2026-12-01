@@ -25,15 +25,14 @@ class FarmPageLayoutTest {
 		assertEquals(2, FarmPage.itemRows(9));
 	}
 
-	/** Favorite, track, Keep Loaded, Repair, then Take Down: one row each, with no hole where a removed row was. */
+	/** Favorite, track, Keep Loaded, Repair, Take Down, then Back right under it: confirming reuses the Take Down button, so no row is kept for it. */
 	@Test
 	void aFinishedFarmsButtonsFollowEachOtherWithoutGaps() {
 		FarmLoader.Entry farm = new FarmLoader.Entry("overworld|farm", "farm", "", "", "minecraft:overworld", BlockPos.ORIGIN,
 				false, false, false, false, FarmStorage.RUNNING, 0, true, 0);
 
 		assertEquals(4, FarmPage.takeDownRow(farm));
-		assertEquals(5, FarmPage.confirmRow());
-		assertEquals(6, FarmPage.backRow(farm));
+		assertEquals(5, FarmPage.backRow(farm));
 	}
 
 	/** A farm the mod no longer has has no Repair, so Forget takes Repair's row and Back follows it. */
@@ -46,14 +45,25 @@ class FarmPageLayoutTest {
 		assertEquals(4, FarmPage.backRow(farm));
 	}
 
-	/** How It Works sits under Back, so its text can open below it without moving the other buttons; saved designs use their farm's help. */
+	/** How It Works is the first button of a farm that has help, and saved designs use their farm's help. */
 	@Test
-	void howItWorksFollowsBackAndUsesTheBaseFarmsHelp() {
+	void howItWorksComesFirstAndUsesTheBaseFarmsHelp() {
 		FarmLoader.Entry farm = new FarmLoader.Entry("overworld|farm", "saved:iron_golem#1a", "", "", "minecraft:overworld", BlockPos.ORIGIN,
 				false, false, false, false, FarmStorage.RUNNING, 0, true, 0);
 
-		assertEquals(FarmPage.backRow(farm) + 1, FarmPage.infoRow(farm));
+		assertEquals(1, FarmPage.slot(0, true), "Favorite moves under How It Works");
+		assertEquals(0, FarmPage.slot(0, false), "no gap for a farm without help");
 		assertEquals("iron_golem", FarmPage.infoId(farm));
+	}
+
+	/** The second click takes the farm down only within five seconds, and not as the tail of a double click. */
+	@Test
+	void takeDownConfirmsOnTheSameButtonForFiveSeconds() {
+		assertFalse(FarmPage.confirms(100));
+		assertTrue(FarmPage.confirms(600));
+		assertTrue(FarmPage.confirms(4999));
+		assertTrue(FarmPage.armed(0));
+		assertFalse(FarmPage.armed(5000));
 	}
 
 	@Test
