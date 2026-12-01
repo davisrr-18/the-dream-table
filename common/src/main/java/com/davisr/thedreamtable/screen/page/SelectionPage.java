@@ -40,8 +40,8 @@ public final class SelectionPage implements TablePage {
 		Category current = Category.of(ui.farm()).orElse(null);
 		FarmOptions.byId(ui.farm()).ifPresent(option -> drawCurrent(context, option, mouseX, mouseY));
 		drawQueue(context, mouseX, mouseY);
-		heading(context, "gui.the_dream_table.group_farms", cardY(0) - HEADING + 3);
-		heading(context, "gui.the_dream_table.group_utilities", cardY(FARM_CARDS) - HEADING + 3);
+		heading(context, "gui.the_dream_table.group_farms", 0);
+		heading(context, "gui.the_dream_table.group_utilities", FARM_CARDS);
 		for (int index = 0; index < CATEGORIES.length; index++) {
 			Category category = CATEGORIES[index];
 			ui.cardAt("category." + category.name().toLowerCase(Locale.ROOT), context, category.icon().getDefaultStack(), category.title(), count(category),
@@ -50,7 +50,7 @@ public final class SelectionPage implements TablePage {
 	}
 
 	private void drawCurrent(DrawContext context, FarmOption option, int mouseX, int mouseY) {
-		heading(context, "gui.the_dream_table.group_current", ui.view().cardY(0) + 3);
+		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.group_current"), ui.view().collectionX(), ui.view().cardY(0) + 3, ACCENT, false);
 		ui.cardAt("current", context, option.icon().getDefaultStack(), option.title(),
 				Text.translatable("gui.the_dream_table.current_open"), ui.view().collectionX(), currentY(), ui.view().flowWidth(), mouseX, mouseY, true, true);
 	}
@@ -75,7 +75,7 @@ public final class SelectionPage implements TablePage {
 			return;
 		}
 		int top = currentRoom();
-		heading(context, "gui.the_dream_table.group_queue", ui.view().cardY(0) + top + 3);
+		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.group_queue"), ui.view().collectionX(), ui.view().cardY(0) + top + 3, ACCENT, false);
 		for (int index = 0; index < queued.size(); index++) {
 			String farm = queued.get(index);
 			ItemStack icon = FarmOptions.byId(farm).map(option -> option.icon().getDefaultStack()).orElseGet(() -> new ItemStack(Items.STRUCTURE_BLOCK));
@@ -138,9 +138,9 @@ public final class SelectionPage implements TablePage {
 		return (count + view.columnCount() - 1) / view.columnCount();
 	}
 
-	/** A group's name and its line, across the collection. */
-	private void heading(DrawContext context, String key, int y) {
-		ui.painter().heading(context, Text.translatable(key), ui.view().collectionX(), y, ui.view().collectionX() + ui.view().collectionWidth());
+	/** The group's name, just above its first card. */
+	private void heading(DrawContext context, String key, int firstCard) {
+		context.drawText(ui.painter().text(), Text.translatable(key), ui.view().collectionX(), cardY(firstCard) - HEADING + 3, ACCENT, false);
 	}
 
 	private int cardY(int index) {
