@@ -57,6 +57,9 @@ public final class FarmMiniature implements BlockEntityRenderer<DreamTableBlockE
 		// Until the server sent it, this copy can't tell an idle table from one whose farm it hasn't heard of.
 		if (!table.hasOwnSession()) {
 			OwnSessions.want(table.getPos());
+			if (table.placedHere()) {
+				TableHologram.draw(matrices, consumers, time);
+			}
 			return;
 		}
 		TableSession session = table.session(player);

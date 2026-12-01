@@ -75,6 +75,8 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 	private final List<NbtCompound> unreadableSessions = new ArrayList<>();
 	private final List<NbtCompound> unreadableJobs = new ArrayList<>();
 	private boolean ownSessionReceived;
+	/** On the client: this copy was made by the local player's own placement, so it is idle until the server says otherwise. */
+	private boolean placedHere;
 
 	public DreamTableBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.DREAM_TABLE.get(), pos, state);
@@ -122,6 +124,14 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 	}
 
 	/** On the client: false until the server sent this player's session for this copy of the table. */
+	public boolean placedHere() {
+		return placedHere;
+	}
+
+	public void markPlacedHere() {
+		placedHere = true;
+	}
+
 	public boolean hasOwnSession() {
 		return ownSessionReceived;
 	}

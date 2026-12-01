@@ -73,10 +73,10 @@ public final class SpeedPage implements TablePage {
 		int pace = shownPace();
 		for (int index = 0; index < LEVELS.length; index++) {
 			Level level = LEVELS[index];
-			ui.cardAt("pace." + index, context, new ItemStack(level.icon()), Text.translatable(level.label()), detail(handler, level.pace()),
+			ui.cardAt("pace." + index, context, ItemStack.EMPTY, Text.translatable(level.label()), detail(handler, level.pace()),
 					flowX(), ui.view().cardY(index), flowWidth(), mouseX, mouseY, pace == level.pace(), true);
 		}
-		ui.cardAt("pace.custom", context, new ItemStack(Items.COMPARATOR), Text.translatable("gui.the_dream_table.pace_custom"), detail(handler, pace),
+		ui.cardAt("pace.custom", context, ItemStack.EMPTY, Text.translatable("gui.the_dream_table.pace_custom"), detail(handler, pace),
 				flowX(), customY(), flowWidth(), mouseX, mouseY, !BuildPace.isLevel(pace), true);
 		float fraction = (BuildPace.percent(pace) - BuildPace.MIN_PERCENT) / (float) (BuildPace.MAX_PERCENT - BuildPace.MIN_PERCENT);
 		ui.painter().slider(context, sliderX(), sliderY(), sliderWidth(), fraction, dragging >= 0 || !BuildPace.isLevel(pace));
