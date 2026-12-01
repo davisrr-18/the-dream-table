@@ -43,12 +43,12 @@ class PageRoutesTest {
 	}
 
 	@Test
-	void resolvesPrimaryRootsAndActiveBuildWork() {
-		assertEquals(PAGE_SELECT, PageRoutes.rootFor(PrimaryTab.BUILD, false));
-		assertEquals(PAGE_WORK, PageRoutes.rootFor(PrimaryTab.BUILD, true));
-		assertEquals(PAGE_LOADED, PageRoutes.rootFor(PrimaryTab.FARMS, false));
-		assertEquals(PAGE_SCHEMES, PageRoutes.rootFor(PrimaryTab.SCHEMATICS, false));
-		assertEquals(PAGE_OPTIONS, PageRoutes.rootFor(PrimaryTab.SETTINGS, false));
+	void resolvesPrimaryRoots() {
+		assertEquals(PAGE_SELECT, PageRoutes.rootFor(PrimaryTab.BUILD));
+		assertEquals(PAGE_SELECT, PageRoutes.rootFor(PrimaryTab.BUILD), "with a project open too: its card on that page opens it");
+		assertEquals(PAGE_LOADED, PageRoutes.rootFor(PrimaryTab.FARMS));
+		assertEquals(PAGE_SCHEMES, PageRoutes.rootFor(PrimaryTab.SCHEMATICS));
+		assertEquals(PAGE_OPTIONS, PageRoutes.rootFor(PrimaryTab.SETTINGS));
 	}
 
 	@Test

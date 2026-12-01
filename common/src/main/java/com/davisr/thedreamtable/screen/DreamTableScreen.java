@@ -495,7 +495,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	}
 
 	private void openTab(PrimaryTab tab) {
-		int page = PageRoutes.rootFor(tab, !handler.getSelectedFarm().isEmpty());
+		int page = PageRoutes.rootFor(tab);
 		int button = switch (tab) {
 			case BUILD -> DreamTableScreenHandler.BUTTON_TAB_BUILD;
 			case FARMS -> DreamTableScreenHandler.BUTTON_TAB_FARMS;
