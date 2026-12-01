@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.screen.page;
 
+import com.davisr.thedreamtable.client.LoadedFarmsView;
 import com.davisr.thedreamtable.farm.FarmInfo;
 import com.davisr.thedreamtable.farm.FarmOptions;
 import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
@@ -14,8 +15,9 @@ import java.util.List;
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /**
- * How the selected built-in farm works, when it works, what it produces and some tips, from the language files
- * ({@link FarmInfo}). Opened from the Work page; the text wraps to the card width and the viewport scrolls it.
+ * How a built-in farm works, when it works, what it produces and some tips, from the language files ({@link FarmInfo}).
+ * Opened from the Work page for the selected farm, or from a finished farm's page in My Farms; Back returns to where it
+ * was opened. The text wraps to the card width and the viewport scrolls it.
  */
 public final class FarmInfoPage implements TablePage {
 	private static final int TEXT_GAP = 8;
@@ -32,9 +34,12 @@ public final class FarmInfoPage implements TablePage {
 
 	@Override
 	public void draw(DrawContext context, int mouseX, int mouseY) {
-		FarmOption option = FarmOptions.byId(ui.farm()).orElse(null);
+		if (fromMyFarms()) {
+			LoadedFarmsView.ensure();
+		}
+		FarmOption option = FarmOptions.byId(farm()).orElse(null);
 		ItemStack icon = option == null ? new ItemStack(Items.STRUCTURE_BLOCK) : option.icon().getDefaultStack();
-		Text name = option == null ? Text.literal(ui.farm()) : option.title();
+		Text name = option == null ? Text.literal(farm()) : option.title();
 		ui.cardAt("farm", context, icon, name, flowX(), ui.view().cardY(0), ui.view().flowWidth(), mouseX, mouseY, true, true);
 		int textY = textY();
 		for (FarmInfoText.Row row : layout().rows()) {
@@ -50,7 +55,11 @@ public final class FarmInfoPage implements TablePage {
 	@Override
 	public boolean click(double mouseX, double mouseY) {
 		if (ui.buttonHit(mouseX, mouseY, flowX(), backY())) {
-			ui.go(DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_FARM_INFO_BACK);
+			if (fromMyFarms()) {
+				ui.go(DreamTableScreenHandler.PAGE_FARM, DreamTableScreenHandler.BUTTON_FARM_OPEN);
+			} else {
+				ui.go(DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_FARM_INFO_BACK);
+			}
 			return true;
 		}
 		return false;
@@ -68,7 +77,7 @@ public final class FarmInfoPage implements TablePage {
 
 	/** Wrapped once per farm: the lines are asked for several times per frame. The screen is rebuilt on a language change. */
 	private FarmInfoText.Layout layout() {
-		String farm = ui.farm();
+		String farm = farm();
 		int width = ui.view().flowWidth();
 		if (!farm.equals(laidOutFarm) || width != laidOutWidth) {
 			layout = FarmInfoText.layout(sections(farm), width, (text, wrapWidth) -> ui.painter().text().wrapLines(text, wrapWidth));
@@ -76,6 +85,19 @@ public final class FarmInfoPage implements TablePage {
 			laidOutWidth = width;
 		}
 		return layout;
+	}
+
+	private boolean fromMyFarms() {
+		return ui.handler().getPage() == DreamTableScreenHandler.PAGE_MY_FARM_INFO;
+	}
+
+	/** The farm the help is about; empty while My Farms has not listed the opened farm. */
+	private String farm() {
+		if (!fromMyFarms()) {
+			return ui.farm();
+		}
+		int index = LoadedFarmsView.selectedIndex();
+		return index < 0 ? "" : FarmPage.infoId(LoadedFarmsView.farms().get(index));
 	}
 
 	private static List<FarmInfoText.Heading> sections(String farm) {
