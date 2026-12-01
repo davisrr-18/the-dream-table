@@ -21,7 +21,6 @@ public final class Theme {
 	public static final int PANEL = 0xFFF4EFE5;
 	public static final int PANEL_EDGE = 0xFFB9CBDD;
 	public static final int EDGE = 0xFFE0D7C5;
-	public static final int SHADOW = 0x18301E08;
 	public static final int CARD_FILL = 0xFFFBF9F4;
 	public static final int CARD_FILL_HOVER = 0xFFFFFFFF;
 	public static final int CARD_FILL_SELECTED = 0xFFEAF2FA;

@@ -58,8 +58,7 @@ public final class Canvas implements AutoCloseable {
 
 	/** A card: soft shadow, rounded, outlined. */
 	public void card(int x, int y, int width, int height, int radius, int fill, int edge) {
-		Rounded.fill(context, x, y + 2, width, height, radius, SHADOW);
-		Rounded.fill(context, x - 1, y + 1, width + 2, height + 3, radius + 1, SHADOW);
+		Rounded.cardShadow(context, x, y, width, height, radius);
 		Rounded.box(context, x, y, width, height, radius, fill, edge);
 	}
 

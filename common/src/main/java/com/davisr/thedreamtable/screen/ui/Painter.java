@@ -108,7 +108,7 @@ public final class Painter {
 		} else {
 			surface(context, x, y, w, CARD_HEIGHT, selected ? CARD_FILL_SELECTED : hover ? CARD_FILL_HOVER : CARD_FILL, selected || hover ? BLUE : EDGE);
 			if (selected) {
-				Rounded.outline(context, x + 1, y + 1, w - 2, CARD_HEIGHT - 2, 4, 1, BLUE);
+				Rounded.ring(context, x, y, w, CARD_HEIGHT, 4, 1, 1, BLUE);
 			}
 		}
 		Rounded.fill(context, x + 7, y + 6, 20, 20, 3, ICON_FILL);
@@ -187,9 +187,9 @@ public final class Painter {
 	 * reads on both the cream panel and a selected (blue) card or menu entry.
 	 */
 	public void focusRing(DrawContext context, int x, int y, int w, int h) {
-		Rounded.outline(context, x, y, w, h, 5, 1, NAVY);
-		Rounded.outline(context, x + 1, y + 1, w - 2, h - 2, 4, 1, TITLE);
-		Rounded.outline(context, x + 2, y + 2, w - 4, h - 4, 3, 1, CYAN);
+		Rounded.ring(context, x, y, w, h, 5, 0, 1, NAVY);
+		Rounded.ring(context, x, y, w, h, 5, 1, 1, TITLE);
+		Rounded.ring(context, x, y, w, h, 5, 2, 1, CYAN);
 	}
 
 	public void field(DrawContext context, int x, int y, int width, int height, boolean focused) {
@@ -249,7 +249,7 @@ public final class Painter {
 
 	/** A card or button body: a soft shadow under a rounded, outlined box. */
 	private void surface(DrawContext context, int x, int y, int w, int h, int fill, int edge) {
-		Rounded.fill(context, x, y + 1, w, h, 4, SHADOW);
+		Rounded.cardShadow(context, x, y, w, h, 4);
 		Rounded.box(context, x, y, w, h, 4, fill, edge);
 	}
 

@@ -8,6 +8,7 @@ import java.util.function.IntUnaryOperator;
 /**
  * Rounded rectangles in screen pixels, not in the current drawing units, so corners stay smooth at every GUI scale and
  * under the menu's own scale: one fill per corner row, with a partly transparent pixel where the curve crosses it.
+ * Borders and rings are measured in screen pixels too ({@link #edge}), so they stay as thin as the design's at any size.
  */
 public final class Rounded {
 	private Rounded() {
@@ -40,44 +41,82 @@ public final class Rounded {
 		});
 	}
 
+	/** A filled box with a thin border. */
+	public static void box(DrawContext context, int x, int y, int width, int height, int radius, int fill, int edge) {
+		box(context, x, y, width, height, radius, fill, edge, 1);
+	}
+
+	/** A filled box whose border is {@code weight} thin borders wide, as a chosen card's. */
+	public static void box(DrawContext context, int x, int y, int width, int height, int radius, int fill, int edge, int weight) {
+		scaled(context, scale -> {
+			int left = px(x, scale);
+			int top = px(y, scale);
+			int right = px(x + width, scale);
+			int bottom = px(y + height, scale);
+			int r = px(radius, scale);
+			int e = edge(scale) * weight;
+			shape(context, left, top, right, bottom, r, row -> edge);
+			shape(context, left + e, top + e, right - e, bottom - e, Math.max(0, r - e), row -> fill);
+		});
+	}
+
+	/** A ring {@code weight} thin borders wide, inside the bounds and {@code inset} thin borders in from them. */
+	public static void ring(DrawContext context, int x, int y, int width, int height, int radius, int inset, int weight, int color) {
+		scaled(context, scale -> {
+			int e = edge(scale);
+			int left = px(x, scale) + inset * e;
+			int top = px(y, scale) + inset * e;
+			ringPixels(context, left, top, px(x + width, scale) - inset * e - left, px(y + height, scale) - inset * e - top,
+					Math.max(0, px(radius, scale) - inset * e), weight * e, color);
+		});
+	}
+
 	/** The border only, {@code thickness} units wide, inside the bounds. */
 	public static void outline(DrawContext context, int x, int y, int width, int height, int radius, int thickness, int color) {
 		scaled(context, scale -> {
 			int left = px(x, scale);
 			int top = px(y, scale);
-			int w = px(x + width, scale) - left;
-			int h = px(y + height, scale) - top;
-			int t = Math.max(1, px(thickness, scale));
-			int r = Math.max(0, Math.min(px(radius, scale), Math.min(w, h) / 2));
-			int inner = Math.max(0, r - t);
-			int edge = Math.max(r, t);
-			context.fill(left, top + edge, left + t, top + h - edge, color);
-			context.fill(left + w - t, top + edge, left + w, top + h - edge, color);
-			for (int row = 0; row < edge; row++) {
-				float outer = row < r ? inset(r, row) : 0;
-				for (int line : new int[] {top + row, top + h - 1 - row}) {
-					if (row < t) {
-						span(context, left + outer, left + w - outer, line, color);
-					} else {
-						float hole = t + (row - t < inner ? inset(inner, row - t) : 0);
-						span(context, left + outer, left + hole, line, color);
-						span(context, left + w - hole, left + w - outer, line, color);
-					}
-				}
+			ringPixels(context, left, top, px(x + width, scale) - left, px(y + height, scale) - top, px(radius, scale), Math.max(1, px(thickness, scale)), color);
+		});
+	}
+
+	/** A window's soft shadow: wide and faint. */
+	public static void shadow(DrawContext context, int x, int y, int width, int height, int radius) {
+		shadow(context, x, y, width, height, radius, 7, 3, 0.16F);
+	}
+
+	/** A card's soft shadow, as in the design: short and faint. */
+	public static void cardShadow(DrawContext context, int x, int y, int width, int height, int radius) {
+		shadow(context, x, y, width, height, radius, 3, 1, 0.09F);
+	}
+
+	/**
+	 * A blurred shadow under a box, {@code offset} units lower: a faint copy of the box, then rings one pixel wide that
+	 * fade out over {@code spread} units, as the design's blurred shadows do.
+	 */
+	public static void shadow(DrawContext context, int x, int y, int width, int height, int radius, int spread, int offset, float strength) {
+		scaled(context, scale -> {
+			int left = px(x, scale);
+			int top = px(y + offset, scale);
+			int right = px(x + width, scale);
+			int bottom = px(y + offset + height, scale);
+			int r = px(radius, scale);
+			int reach = Math.max(1, px(spread, scale));
+			shape(context, left, top, right, bottom, r, row -> shade(strength));
+			for (int ring = 1; ring <= reach; ring++) {
+				float fade = 1.0F - ring / (reach + 1.0F);
+				ringPixels(context, left - ring, top - ring, right - left + 2 * ring, bottom - top + 2 * ring, r + ring, 1, shade(strength * fade * fade));
 			}
 		});
 	}
 
-	/** A filled box with a one unit border. */
-	public static void box(DrawContext context, int x, int y, int width, int height, int radius, int fill, int edge) {
-		fill(context, x, y, width, height, radius, edge);
-		fill(context, x + 1, y + 1, width - 2, height - 2, Math.max(0, radius - 1), fill);
+	/** One thin border in screen pixels for a drawing unit of {@code scale} screen pixels: about two at the usual sizes. */
+	static int edge(float scale) {
+		return Math.max(1, Math.round(scale * 0.7F));
 	}
 
-	public static void shadow(DrawContext context, int x, int y, int width, int height, int radius) {
-		for (int spread = 3; spread > 0; spread--) {
-			fill(context, x - spread + 1, y - spread + 3, width + 2 * spread - 2, height + 2 * spread - 2, radius + spread, Theme.SHADOW);
-		}
+	private static int shade(float strength) {
+		return Math.round(255 * Math.max(0, Math.min(1, strength))) << 24 | 0x2C1E0C;
 	}
 
 	/** How far from the straight side a corner of {@code radius} starts on {@code row}, counted from the flat edge. */
@@ -96,6 +135,31 @@ public final class Rounded {
 			int fromEdge = Math.min(line - top, bottom - 1 - line);
 			float inset = fromEdge < r ? inset(r, fromEdge) : 0;
 			span(context, left + inset, right - inset, line, color.applyAsInt(line));
+		}
+	}
+
+	/** A ring in screen pixels: straight sides as single fills, curved rows as spans. */
+	private static void ringPixels(DrawContext context, int left, int top, int w, int h, int radius, int thickness, int color) {
+		if (w <= 0 || h <= 0) {
+			return;
+		}
+		int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+		int t = Math.max(1, Math.min(thickness, Math.min(w, h) / 2));
+		int inner = Math.max(0, r - t);
+		int edge = Math.max(r, t);
+		context.fill(left, top + edge, left + t, top + h - edge, color);
+		context.fill(left + w - t, top + edge, left + w, top + h - edge, color);
+		for (int row = 0; row < edge; row++) {
+			float outer = row < r ? inset(r, row) : 0;
+			for (int line : new int[] {top + row, top + h - 1 - row}) {
+				if (row < t) {
+					span(context, left + outer, left + w - outer, line, color);
+				} else {
+					float hole = t + (row - t < inner ? inset(inner, row - t) : 0);
+					span(context, left + outer, left + hole, line, color);
+					span(context, left + w - hole, left + w - outer, line, color);
+				}
+			}
 		}
 	}
 

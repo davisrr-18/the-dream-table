@@ -96,7 +96,7 @@ public final class HomePage implements TablePage {
 	private void drawProject() {
 		panel(PROJECT, "gui.the_dream_table.group_current");
 		String farm = ui.farm();
-		canvas.card(191, 116, 78, 76, 6, PANEL, EDGE);
+		Rounded.box(canvas.context(), 191, 116, 78, 76, 6, PANEL, EDGE);
 		if (farm.isEmpty()) {
 			canvas.text(Text.translatable("gui.the_dream_table.no_project"), Face.NAME, 282, 140, 210, NAME, Align.LEFT);
 			canvas.text(Text.translatable("gui.the_dream_table.no_project_hint"), Face.STATUS, 282, 163, 210, HINT, Align.LEFT);
@@ -190,10 +190,10 @@ public final class HomePage implements TablePage {
 	private void hero(String key, UiRect card, String title, String lines, int top, int bottom, Runnable action) {
 		Text name = Text.translatable(title);
 		boolean hovered = region(key, name, card, true, action);
-		Rounded.shadow(canvas.context(), card.x(), card.y(), card.width(), card.height(), 8);
+		Rounded.shadow(canvas.context(), card.x(), card.y(), card.width(), card.height(), 8, 6, 3, 0.18F);
 		Rounded.gradient(canvas.context(), card.x(), card.y(), card.width(), card.height(), 8, top, bottom);
 		if (hovered) {
-			Rounded.outline(canvas.context(), card.x(), card.y(), card.width(), card.height(), 8, 2, CYAN);
+			Rounded.ring(canvas.context(), card.x(), card.y(), card.width(), card.height(), 8, 0, 2, CYAN);
 		}
 		int middle = card.x() + card.width() / 2;
 		canvas.text(Text.literal(name.getString().toUpperCase(Locale.ROOT)), Face.HERO, middle, card.y() + 25, card.width() - 12, TITLE, Align.CENTER);

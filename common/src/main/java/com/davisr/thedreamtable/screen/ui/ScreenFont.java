@@ -9,7 +9,6 @@ import net.minecraft.client.font.FontFilterType;
 import net.minecraft.client.font.FontStorage;
 import net.minecraft.client.font.FreeTypeUtil;
 import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.font.TrueTypeFont;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.StringVisitable;
@@ -33,9 +32,9 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The menu's text. Glyphs are rasterized at the exact size they have on the screen and drawn one texel to one screen
- * pixel, snapped to whole pixels: a font prepared at a fixed size and scaled to the screen loses and doubles pixel
- * columns, which makes uneven letters. A line with a character the menu's font lacks is drawn with the game's font.
+ * The menu's text. Glyphs are rasterized ({@link SmoothFont}) at the exact size they have on the screen and drawn one
+ * texel to one screen pixel, snapped to whole pixels: a font prepared at a fixed size and scaled to the screen loses and
+ * doubles pixel columns, which makes uneven letters. A line with a character the menu's font lacks is drawn with the game's font.
  */
 public final class ScreenFont {
 	public enum Weight {
@@ -60,7 +59,7 @@ public final class ScreenFont {
 	/** More prepared sizes than this (a window resized many times) are all dropped when a menu opens. */
 	private static final int KEPT = 48;
 
-	private record Sized(TextRenderer renderer, FontStorage storage, TrueTypeFont font, IntSet glyphs) {
+	private record Sized(TextRenderer renderer, FontStorage storage, SmoothFont font, IntSet glyphs) {
 		/** A storage closes only its glyph textures, so the font, which owns the face and the file's bytes, is closed here. */
 		void close() {
 			storage.close();
@@ -154,13 +153,13 @@ public final class ScreenFont {
 		return SIZES.get(name);
 	}
 
-	/** The same steps as the game's own TrueType provider, at the size asked for. */
+	/** The font file at the size asked for, in a glyph store of its own. */
 	private static Sized load(Weight weight, int pixels, Identifier id) {
 		MinecraftClient client = MinecraftClient.getInstance();
 		// Whoever owns the memory at the moment of a failure frees it: the bytes, then the face, then the font, then the storage.
 		ByteBuffer buffer = null;
 		FT_Face face = null;
-		TrueTypeFont font = null;
+		SmoothFont font = null;
 		FontStorage storage = null;
 		try (InputStream stream = client.getResourceManager().open(Identifier.of(TheDreamTableMod.MOD_ID, weight.path()))) {
 			buffer = TextureUtil.readResource(stream);
@@ -173,7 +172,7 @@ public final class ScreenFont {
 					FreeTypeUtil.checkFatalError(FreeType.FT_Select_Charmap(face, FreeType.FT_ENCODING_UNICODE), "Finding unicode charmap");
 				}
 			}
-			font = new TrueTypeFont(buffer, face, pixels, 1.0F, 0.0F, 0.0F, "");
+			font = new SmoothFont(buffer, face, pixels);
 			IntSet glyphs = font.getProvidedGlyphs();
 			storage = new FontStorage(client.getTextureManager(), id);
 			storage.setFonts(new ArrayList<>(List.of(new Font.FontFilterPair(font, FontFilterType.FilterMap.NO_FILTER))), Set.of());
