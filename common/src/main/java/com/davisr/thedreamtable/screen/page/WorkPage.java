@@ -122,22 +122,14 @@ public final class WorkPage implements TablePage {
 			return true;
 		}
 		if (ui.buttonHit(mouseX, mouseY, buttonX(DISCARD), rowY(DISCARD), buttonWidth(DISCARD))) {
-			discard();
+			if (!confirming()) {
+				requestDiscard();
+			} else if (FarmPage.confirms(Util.getMeasuringTimeMs() - armedAt)) {
+				discardNow();
+			}
 			return true;
 		}
 		return false;
-	}
-
-	void discard() {
-		if (!confirming()) {
-			requestDiscard();
-		} else if (FarmPage.confirms(Util.getMeasuringTimeMs() - armedAt)) {
-			discardNow();
-		}
-	}
-
-	void clearArmed() {
-		armedFarm = null;
 	}
 
 	/** Discarding a started build takes it apart, so the same button asks for a second click within five seconds. */
@@ -160,7 +152,7 @@ public final class WorkPage implements TablePage {
 		ui.actions().press(DreamTableScreenHandler.BUTTON_DISCARD);
 	}
 
-	boolean confirming() {
+	private boolean confirming() {
 		return ui.farm().equals(armedFarm) && FarmPage.armed(Util.getMeasuringTimeMs() - armedAt);
 	}
 
@@ -180,7 +172,7 @@ public final class WorkPage implements TablePage {
 				: Text.translatable("gui.the_dream_table.project");
 	}
 
-	void build() {
+	private void build() {
 		if (!ProjectState.canBuild(ui.handler())) {
 			return;
 		}
@@ -198,12 +190,12 @@ public final class WorkPage implements TablePage {
 		ui.actions().click();
 	}
 
-	boolean canQueue() {
+	private boolean canQueue() {
 		return ui.handler().getPhase() == ProjectState.IDLE && ProjectState.canBuild(ui.handler());
 	}
 
 	/** Lines the farm up at the aimed spot; the server checks the spot and the queue's limit and says why when it refuses. */
-	void queue() {
+	private void queue() {
 		if (!canQueue()) {
 			return;
 		}
@@ -218,7 +210,7 @@ public final class WorkPage implements TablePage {
 	}
 
 	/** "Next: A, B (+n)" while farms wait behind this one. */
-	private void addQueueLine(List<OrderedText> lines, List<Integer> colors, int width) {
+	private void addQueueLine(List<OrderedText> lines, List<Integer> colors) {
 		List<String> queued = ui.handler().getQueuedFarms();
 		if (queued.isEmpty()) {
 			return;
@@ -228,10 +220,10 @@ public final class WorkPage implements TablePage {
 			names.append(index == 0 ? Text.empty() : Text.literal(", ")).append(SessionQueue.name(queued.get(index)));
 		}
 		int more = queued.size() - NAMED_QUEUED;
-		addLines(lines, colors, more > 0 ? Text.translatable("gui.the_dream_table.queue_next_more", names, more) : Text.translatable("gui.the_dream_table.queue_next", names), HINT, width);
+		addLines(lines, colors, more > 0 ? Text.translatable("gui.the_dream_table.queue_next_more", names, more) : Text.translatable("gui.the_dream_table.queue_next", names), HINT);
 	}
 
-	Text buildLabel() {
+	private Text buildLabel() {
 		return switch (ui.handler().getPhase()) {
 			case ProjectState.BUILDING -> Text.translatable("gui.the_dream_table.pause");
 			case ProjectState.BLOCKED -> Text.translatable("gui.the_dream_table.retry");
@@ -256,24 +248,20 @@ public final class WorkPage implements TablePage {
 
 	/** The wrapped status lines, with each line's color added to {@code colors}. */
 	private List<OrderedText> statusLines(List<Integer> colors) {
-		return statusLines(colors, ui.view().flowWidth(), HINT);
-	}
-
-	List<OrderedText> statusLines(List<Integer> colors, int width, int statusColor) {
 		BuildIssue issue = currentIssue();
 		List<OrderedText> lines = new ArrayList<>();
 		if (issue == null) {
 			if (ui.handler().getPhase() == ProjectState.IDLE) {
 				for (ImportNote note : FarmTemplates.notes(ui.farm())) {
-					addLines(lines, colors, note.text(), NAME, width);
+					addLines(lines, colors, note.text(), NAME);
 				}
 			}
-			addLines(lines, colors, status(), statusColor, width);
+			addLines(lines, colors, status(), HINT);
 		} else {
-			addLines(lines, colors, issue.what(), NAME, width);
-			addLines(lines, colors, issue.fix(), HINT, width);
+			addLines(lines, colors, issue.what(), NAME);
+			addLines(lines, colors, issue.fix(), HINT);
 		}
-		addQueueLine(lines, colors, width);
+		addQueueLine(lines, colors);
 		return lines;
 	}
 
@@ -284,8 +272,8 @@ public final class WorkPage implements TablePage {
 		return lines;
 	}
 
-	private void addLines(List<OrderedText> lines, List<Integer> colors, Text text, int color, int width) {
-		for (OrderedText line : ui.painter().text().wrapLines(text, width)) {
+	private void addLines(List<OrderedText> lines, List<Integer> colors, Text text, int color) {
+		for (OrderedText line : ui.painter().text().wrapLines(text, ui.view().flowWidth())) {
 			lines.add(line);
 			colors.add(color);
 		}
@@ -386,7 +374,7 @@ public final class WorkPage implements TablePage {
 		return row == INFO ? 0 : (showsInfo ? 1 : 0) + (row - MATERIALS) / 2;
 	}
 
-	boolean showsInfo() {
+	private boolean showsInfo() {
 		String farm = ui.farm();
 		if (!farm.equals(infoFarm)) {
 			infoFarm = farm;

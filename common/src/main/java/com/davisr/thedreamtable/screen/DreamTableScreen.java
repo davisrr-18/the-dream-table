@@ -6,9 +6,6 @@ import com.davisr.thedreamtable.client.DreamTableKeys;
 import com.davisr.thedreamtable.screen.page.MaterialsPage;
 import com.davisr.thedreamtable.screen.page.CategoryPage;
 import com.davisr.thedreamtable.screen.page.FarmInfoPage;
-import com.davisr.thedreamtable.screen.page.FarmsPage;
-import com.davisr.thedreamtable.screen.page.HomePage;
-import com.davisr.thedreamtable.screen.page.QueuePage;
 import com.davisr.thedreamtable.screen.page.FarmPage;
 import com.davisr.thedreamtable.screen.page.FeedbackSection;
 import com.davisr.thedreamtable.screen.page.LoadedFarmsPage;
@@ -33,9 +30,6 @@ import com.davisr.thedreamtable.screen.ui.ControlGroup;
 import com.davisr.thedreamtable.screen.ui.ControlId;
 import com.davisr.thedreamtable.screen.ui.Adjustment;
 import com.davisr.thedreamtable.screen.ui.ControlRegistry;
-import com.davisr.thedreamtable.screen.ui.HomeArt;
-import com.davisr.thedreamtable.screen.ui.MenuArt;
-import com.davisr.thedreamtable.screen.ui.MenuIcons;
 import com.davisr.thedreamtable.screen.ui.ControlSpec;
 import com.davisr.thedreamtable.screen.ui.FeedbackForm;
 import com.davisr.thedreamtable.screen.ui.Painter;
@@ -43,7 +37,6 @@ import com.davisr.thedreamtable.screen.ui.SearchBox;
 import com.davisr.thedreamtable.screen.ui.Tooltips;
 import com.davisr.thedreamtable.screen.ui.UiControl;
 import com.davisr.thedreamtable.screen.ui.Viewport;
-import com.davisr.thedreamtable.screen.ui.layout.HomeLayout;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 import com.davisr.thedreamtable.screen.ui.layout.LayoutMode;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
@@ -55,7 +48,6 @@ import net.minecraft.client.gui.widget.EditBoxWidget;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
 import net.minecraft.item.Items;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.sound.SoundEvents;
@@ -84,18 +76,13 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private static final ControlId SEARCH_CONTROL = new ControlId("toolbar.search");
 	private Painter painter;
 	private ScreenGeometry geometry;
-	/** Where the home window stands while the Build first page shows as the home page, or null on any other page or a small screen. */
-	private HomeLayout home;
 	private SearchBox search;
 	private String searchText = "";
 	private FeedbackForm feedback;
 	/** The feedback box this screen has registered as a child; FeedbackForm may replace it when its width changes. */
 	private EditBoxWidget feedbackChild;
 	private TablePage selection;
-	private TablePage homePage;
-	private TablePage queue;
-	private TablePage farms;
-	private WorkPage work;
+	private TablePage work;
 	private TablePage requirements;
 	private TablePage schemes;
 	private TablePage options;
@@ -147,9 +134,6 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		ui = new PageContext(this.handler, view, painter, this);
 		selection = new SelectionPage(ui);
 		work = new WorkPage(ui);
-		homePage = new HomePage(ui, () -> home, this::openTab, search, work);
-		queue = new QueuePage(ui);
-		farms = new FarmsPage(ui);
 		requirements = new RequirementsPage(ui);
 		schemes = new SchemesPage(ui);
 		options = new OptionsPage(ui, feedback);
@@ -211,20 +195,15 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
 		// A click or a server update can change the page after this frame's first layout; draw it with its own geometry,
 		// not the previous page's (the search bar's room moved the content by a bar's height for one frame).
-		if (this.handler.getPage() != laidOutPage || (search.visible() && home == null ? SEARCH_SPACE : 0) != geometry.toolbar().height()) {
+		if (this.handler.getPage() != laidOutPage || (search.visible() ? SEARCH_SPACE : 0) != geometry.toolbar().height()) {
 			layout();
 		}
 		TablePage page = page();
-		if (home != null) {
-			painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(), home.header(), Text.empty(), Text.empty());
-			HomeArt.header(painter, context, home);
-		} else {
-			painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(),
-					Text.translatable("gui.the_dream_table.title"), page.subtitle());
-			drawTabs(context, mouseX, mouseY);
-		}
+		painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(),
+				Text.translatable("gui.the_dream_table.title"), page.subtitle());
+		drawTabs(context, mouseX, mouseY);
 		view.drawScrollbar(context, painter, mouseX, mouseY);
-		search.draw(context, painter, searchBounds().x(), searchBounds().y(), searchBounds().width());
+		search.draw(context, painter, searchX(), geometry.toolbar().y() + 4, searchWidth());
 		boolean drawable = view.clip(context);
 		ui.beginControls(this.handler.getPage(), page);
 		ui.setFocusedControl(keyboardFocus && getFocused() instanceof UiControl focused ? focused.id() : null);
@@ -275,11 +254,9 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		if (button == 0 && view.beginDrag(mouseX, mouseY)) {
 			return true;
 		}
-		if (this.client != null && this.client.interactionManager != null) {
-			if (button == 0) {
-				focusPageControlAt(mouseX, mouseY);
-			}
-			if (page().click(mouseX, mouseY, button)) {
+		if (button == 0 && this.client != null && this.client.interactionManager != null) {
+			focusPageControlAt(mouseX, mouseY);
+			if (page().click(mouseX, mouseY)) {
 				return true;
 			}
 		}
@@ -295,10 +272,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	@Override
 	public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
 		layout();
-		if (button == 0 && view.drag(mouseY)) {
-			return true;
-		}
-		if (page().drag(mouseX, mouseY, button, deltaX, deltaY)) {
+		if (button == 0 && (view.drag(mouseY) || page().drag(mouseX, mouseY))) {
 			return true;
 		}
 		return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
@@ -309,9 +283,9 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		layout();
 		if (button == 0) {
 			view.endDrag();
-		}
-		if (page().release(mouseX, mouseY, button)) {
-			return true;
+			if (page().release(mouseX, mouseY)) {
+				return true;
+			}
 		}
 		return super.mouseReleased(mouseX, mouseY, button);
 	}
@@ -319,9 +293,6 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
 		layout();
-		if (page().scroll(mouseX, mouseY, verticalAmount)) {
-			return true;
-		}
 		if (view.scrollBy(verticalAmount)) {
 			layout();
 			return true;
@@ -430,12 +401,6 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	}
 
 	@Override
-	public void removed() {
-		super.removed();
-		MenuArt.forget();
-	}
-
-	@Override
 	public void close() {
 		page().flush();
 		if (this.client != null) {
@@ -463,7 +428,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			return category;
 		}
 		return switch (this.handler.getPage()) {
-			case DreamTableScreenHandler.PAGE_WORK -> home != null ? homePage : work;
+			case DreamTableScreenHandler.PAGE_WORK -> work;
 			case DreamTableScreenHandler.PAGE_REQUIREMENTS -> requirements;
 			case DreamTableScreenHandler.PAGE_SCHEMES -> schemes;
 			case DreamTableScreenHandler.PAGE_OPTIONS -> options;
@@ -474,9 +439,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			case DreamTableScreenHandler.PAGE_SWAP -> swap;
 			case DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.PAGE_MY_FARM_INFO -> farmInfo;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> schemesHelp;
-			case DreamTableScreenHandler.PAGE_QUEUE -> queue;
-			case DreamTableScreenHandler.PAGE_FARMS -> home != null ? homePage : farms;
-			default -> home != null ? homePage : selection;
+			default -> selection;
 		};
 	}
 
@@ -486,12 +449,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private void layout() {
 		int current = this.handler.getPage();
 		laidOutPage = current;
-		HomeLayout window = current == DreamTableScreenHandler.PAGE_SELECT
-				|| current == DreamTableScreenHandler.PAGE_FARMS
-				|| current == DreamTableScreenHandler.PAGE_WORK
-				? HomeLayout.fitting(this.width, this.height) : null;
-		boolean searches = current == DreamTableScreenHandler.PAGE_SWAP || current == DreamTableScreenHandler.PAGE_LOADED
-				|| current == DreamTableScreenHandler.PAGE_FARMS && window != null;
+		boolean searches = current == DreamTableScreenHandler.PAGE_SWAP || current == DreamTableScreenHandler.PAGE_LOADED;
 		search.setHint(Text.translatable("gui.the_dream_table.search"));
 		if (search.sync(current, searches, (from, to) -> false)
 				&& pendingFocusRestore == null) {
@@ -499,10 +457,8 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		} else if (!search.visible() && getFocused() == search.widget()) {
 			setFocused(null);
 		}
-		home = window;
 		int toolbarHeight = search.visible() ? SEARCH_SPACE : 0;
-		geometry = home != null ? ScreenGeometry.home(home)
-				: ScreenGeometry.calculate(this.width, this.height, toolbarHeight, current == DreamTableScreenHandler.PAGE_REQUIREMENTS);
+		geometry = ScreenGeometry.calculate(this.width, this.height, toolbarHeight, current == DreamTableScreenHandler.PAGE_REQUIREMENTS);
 		view.layout(geometry, current, () -> page().contentHeight());
 		this.backgroundWidth = geometry.panel().width();
 		this.backgroundHeight = geometry.panel().height();
@@ -516,17 +472,6 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 
 	private void layoutTabs() {
 		List<ControlSpec> specs = new ArrayList<>();
-		if (home != null) {
-			// The home page has a side menu instead of tabs: every tab control is switched off and out of the control list.
-			for (PrimaryTab tab : PrimaryTab.values()) {
-				UiRect bounds = new UiRect(0, 0, 0, 0);
-				ControlSpec spec = tabSpec(tab, bounds);
-				spec = new ControlSpec(spec.id(), spec.group(), bounds, spec.label(), spec.state(), false, false, spec.disabledReason(), spec.row(), spec.column());
-				tabControls.get(tab).update(spec, () -> openTab(tab));
-			}
-			chromeControls = search.visible() ? List.of(searchSpec()) : List.of();
-			return;
-		}
 		// Compact tabs show only their icon, so they stay equal.
 		int[] needed = new int[PrimaryTab.values().length];
 		if (geometry.mode() == LayoutMode.WIDE) {
@@ -545,18 +490,19 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			x += tabWidth;
 		}
 		if (search.visible()) {
-			specs.add(searchSpec());
+			UiRect bounds = new UiRect(searchX(), geometry.toolbar().y() + 4, searchWidth(), 18);
+			specs.add(new ControlSpec(SEARCH_CONTROL, ControlGroup.CONTENT, bounds,
+					Text.translatable("gui.the_dream_table.search"), Text.empty(), true, false, Text.empty(), -1, 0));
 		}
 		chromeControls = List.copyOf(specs);
 	}
 
-	private UiRect searchBounds() {
-		return home != null ? home.farmsSearch() : new UiRect(view.collectionX(), geometry.toolbar().y() + 4, view.collectionWidth(), 18);
+	private int searchX() {
+		return view.collectionX();
 	}
 
-	private ControlSpec searchSpec() {
-		return new ControlSpec(SEARCH_CONTROL, ControlGroup.CONTENT, searchBounds(),
-				Text.translatable("gui.the_dream_table.search"), Text.empty(), true, false, Text.empty(), -1, 0);
+	private int searchWidth() {
+		return view.collectionWidth();
 	}
 
 	private ControlSpec tabSpec(PrimaryTab tab, UiRect bounds) {
@@ -606,7 +552,6 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			case DreamTableScreenHandler.PAGE_FARM_INFO -> DreamTableScreenHandler.BUTTON_FARM_INFO_BACK;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> DreamTableScreenHandler.BUTTON_SCHEMES_HELP_BACK;
 			case DreamTableScreenHandler.PAGE_SPEED -> DreamTableScreenHandler.BUTTON_SPEED_BACK;
-			case DreamTableScreenHandler.PAGE_QUEUE, DreamTableScreenHandler.PAGE_FARMS -> DreamTableScreenHandler.BUTTON_MENU;
 			case DreamTableScreenHandler.PAGE_FARM -> DreamTableScreenHandler.BUTTON_FARM_BACK;
 			case DreamTableScreenHandler.PAGE_MY_FARM_INFO -> DreamTableScreenHandler.BUTTON_FARM_OPEN;
 			default -> throw new IllegalStateException("No back button for page " + page);
@@ -731,13 +676,14 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		return Text.translatable("gui.the_dream_table.tab." + tab.name().toLowerCase(Locale.ROOT));
 	}
 
-	private static Identifier tabIcon(PrimaryTab tab) {
-		return switch (tab) {
-			case BUILD -> MenuIcons.BUILD;
-			case FARMS -> MenuIcons.MY_BUILDS;
-			case SCHEMATICS -> MenuIcons.SCHEMATICS;
-			case SETTINGS -> MenuIcons.GEAR;
-		};
+	private static ItemStack tabIcon(PrimaryTab tab) {
+		return new ItemStack(switch (tab) {
+			case BUILD -> Items.CRAFTING_TABLE;
+			case FARMS -> Items.LODESTONE;
+			case SCHEMATICS -> Items.BOOK;
+			// An empty stack: the painter draws the gear.
+			case SETTINGS -> Items.AIR;
+		});
 	}
 
 	private void updateHologram() {

@@ -3,7 +3,6 @@ package com.davisr.thedreamtable.screen.page;
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
-import com.davisr.thedreamtable.screen.ui.MenuIcons;
 import com.davisr.thedreamtable.screen.ui.Painter;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import com.davisr.thedreamtable.screen.ui.ControlGroup;
@@ -172,11 +171,7 @@ public final class PageContext {
 	public void buttonAt(String stableKey, DrawContext context, Text label, int x, int y, int width, int mouseX, int mouseY, boolean enabled, boolean primary) {
 		ControlId id = register(stableKey, label, Text.empty(), Text.empty(), x, y, width, BUTTON_HEIGHT, false, enabled);
 		boolean hit = view.hit(mouseX, mouseY, x, y, width, BUTTON_HEIGHT);
-		if ("back".equals(stableKey)) {
-			painter.button(context, MenuIcons.BACK, label, x, y, width, hit, enabled, primary);
-		} else {
-			painter.button(context, label, x, y, width, hit, enabled, primary);
-		}
+		painter.button(context, label, x, y, width, hit, enabled, primary);
 		focusRing(context, id, x, y, width, BUTTON_HEIGHT);
 	}
 
@@ -186,19 +181,6 @@ public final class PageContext {
 		boolean hit = view.hit(mouseX, mouseY, x, y, width, BUTTON_HEIGHT);
 		painter.button(context, label, x, y, width, hit, enabled, selected);
 		focusRing(context, id, x, y, width, BUTTON_HEIGHT);
-	}
-
-	/**
-	 * A part the page draws and hit-tests itself, such as a box of the home page. It registers for the keyboard and the
-	 * narrator like a card; the mouse still reaches the page through {@link TablePage#click}.
-	 */
-	public void region(String stableKey, Text label, Text state, Text disabledReason, UiRect bounds, boolean selected, boolean enabled) {
-		register(stableKey, label, state, disabledReason, bounds.x(), bounds.y(), bounds.width(), bounds.height(), selected, enabled);
-	}
-
-	/** Draws the keyboard focus ring over a {@link #region} when it has focus. */
-	public void regionRing(DrawContext context, String stableKey, UiRect bounds) {
-		focusRing(context, idOf(stableKey), bounds.x(), bounds.y(), bounds.width(), bounds.height());
 	}
 
 	/** A text box the keyboard reaches in page order; the screen gives the box itself the focus when this control is focused. */

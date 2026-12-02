@@ -94,20 +94,6 @@ class FarmInfoTest {
 		}
 	}
 
-	@Test
-	void everyBuiltInFarmHasADescriptionInBothLanguageFiles() throws IOException {
-		for (String code : List.of("en_us", "pt_br")) {
-			JsonObject lang = lang(code);
-			for (FarmOptions.FarmOption option : FarmOptions.ALL) {
-				String key = "farm.the_dream_table." + option.id() + ".description";
-				assertTrue(lang.has(key), code + " missing " + key);
-				assertFalse(lang.get(key).getAsString().isBlank(), code + " blank " + key);
-			}
-			assertTrue(lang.has("gui.the_dream_table.home.model_hint"), code + " missing model_hint");
-			assertFalse(lang.get("gui.the_dream_table.home.model_hint").getAsString().isBlank(), code + " blank model_hint");
-		}
-	}
-
 	private static JsonObject lang(String code) throws IOException {
 		try (InputStream stream = FarmInfoTest.class.getResourceAsStream("/assets/the_dream_table/lang/" + code + ".json")) {
 			assertNotNull(stream, code + ".json is missing");

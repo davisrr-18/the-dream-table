@@ -59,22 +59,6 @@ public record ScreenGeometry(
 	}
 
 	/**
-	 * The Build home page's window: the header over one body with no tabs or toolbar, since the page has its own side menu.
-	 * The body is the viewport, so it never scrolls.
-	 */
-	public static ScreenGeometry home(HomeLayout layout) {
-		UiRect panel = layout.panel();
-		UiRect header = new UiRect(panel.x(), panel.y(), panel.width(), layout.header());
-		UiRect tabs = new UiRect(panel.x(), header.bottom(), panel.width(), 0);
-		UiRect toolbar = new UiRect(panel.x(), tabs.bottom(), panel.width(), 0);
-		UiRect viewport = new UiRect(panel.x(), toolbar.bottom(), panel.width(), panel.bottom() - toolbar.bottom());
-		UiRect column = column(panel.x() + CONTENT_INSET, viewport);
-		return new ScreenGeometry(LayoutMode.WIDE, panel, header, tabs, toolbar, viewport,
-				new UiPoint(column.x(), viewport.y()), List.of(column), new UiRect(panel.x(), viewport.y(), 0, viewport.height()),
-				new UiPoint(panel.x(), viewport.y() - DreamTableLayout.HEADER));
-	}
-
-	/**
 	 * The width of each tab: what its label needs plus an equal share of the room left, so no label is cut while the
 	 * others have room. When the needs do not fit, the tabs are equal.
 	 */

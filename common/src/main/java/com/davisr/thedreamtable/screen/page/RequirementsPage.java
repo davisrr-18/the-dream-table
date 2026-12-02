@@ -86,7 +86,7 @@ public final class RequirementsPage implements TablePage {
 		boolean holds = handler.holdsDelivered();
 		ui.button("return_all", context, Text.translatable("gui.the_dream_table.return_all"),
 				Text.translatable(holds ? "gui.the_dream_table.return_all_hint" : "gui.the_dream_table.return_all_none"), returnAllY(), mouseX, mouseY, holds, false);
-		ui.button("back", context, Text.translatable("gui.the_dream_table.back"), backY(), mouseX, mouseY, true, false);
+		ui.button(context, Text.translatable("gui.the_dream_table.back"), backY(), mouseX, mouseY, true, false);
 	}
 
 	private static boolean waterBucketsDelivered(FarmTemplate template, DreamTableScreenHandler handler) {

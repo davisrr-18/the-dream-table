@@ -1,6 +1,5 @@
 package com.davisr.thedreamtable.screen.ui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
@@ -30,11 +29,7 @@ public final class Painter {
 	}
 
 	public void panel(DrawContext context, int x, int y, int w, int height, Text title, Text subtitle) {
-		panel(context, x, y, w, height, ScreenGeometry.HEADER_HEIGHT, title, subtitle);
-	}
-
-	/** The panel with a header {@code header} pixels tall, for a page that draws its own header contents. */
-	public void panel(DrawContext context, int x, int y, int w, int height, int header, Text title, Text subtitle) {
+		int header = ScreenGeometry.HEADER_HEIGHT;
 		context.fill(x + 3, y + 4, x + w + 3, y + height + 4, 0x30000000);
 
 		fillTop(context, x - 1, y - 1, x + w + 1, y + header, 0xFF0A2A4E);
@@ -65,44 +60,21 @@ public final class Painter {
 	/** The Settings tab's icon, since the game has no gear item; drawn where a tab gets no item. */
 	private static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
 
-	/** The gear icon, 16 by 16, for the Settings entries. */
-	public void gear(DrawContext context, int x, int y) {
-		context.drawTexture(GEAR, x, y, 0.0F, 0.0F, 16, 16, 16, 16);
-	}
-
-	/** Draws one of the mod's own 16 by 16 icons at {@code size} pixels (a whole multiple of 16 keeps it sharp). */
-	public void icon(DrawContext context, Identifier icon, int x, int y, int size) {
-		context.drawTexture(icon, x, y, size, size, 0.0F, 0.0F, 16, 16, 16, 16);
-	}
-
-	/** Draws one of the mod's own square icons that is {@code size} pixels wide, at its own size. */
-	public void iconAtOwnSize(DrawContext context, Identifier icon, int x, int y, int size) {
-		iconAtOwnSize(context, icon, x, y, size, true);
-	}
-
-	/** Draws one of the mod's own square icons that is {@code size} pixels wide, at its own size, dimmed when disabled. */
-	public void iconAtOwnSize(DrawContext context, Identifier icon, int x, int y, int size, boolean enabled) {
-		if (!enabled) {
-			RenderSystem.enableBlend();
-			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.4F);
-		}
-		context.drawTexture(icon, x, y, 0.0F, 0.0F, size, size, size, size);
-		if (!enabled) {
-			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-		}
-	}
-
 	/** A wide tab's room around its label: the icon on the left and the border on the right. */
 	public static final int TAB_CHROME = 31;
 
-	public void tab(DrawContext context, Identifier icon, Text label, UiRect bounds, boolean hovered, boolean selected, boolean compact) {
+	public void tab(DrawContext context, ItemStack icon, Text label, UiRect bounds, boolean hovered, boolean selected, boolean compact) {
 		int fill = selected ? CARD_FILL_SELECTED : hovered ? CARD_FILL_HOVER : CARD_FILL;
 		int edge = selected ? CYAN : BLUE;
 		ring(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), NAVY);
 		ring(context, bounds.x() + 1, bounds.y() + 1, bounds.width() - 2, bounds.height() - 2, edge);
 		context.fill(bounds.x() + 2, bounds.y() + 2, bounds.right() - 2, bounds.bottom() - 2, fill);
 		int iconX = compact ? bounds.x() + (bounds.width() - 16) / 2 : bounds.x() + 7;
-		icon(context, icon, iconX, bounds.y() + 7, 16);
+		if (icon.isEmpty()) {
+			context.drawTexture(GEAR, iconX, bounds.y() + 7, 0.0F, 0.0F, 16, 16, 16, 16);
+		} else {
+			context.drawItem(icon, iconX, bounds.y() + 7);
+		}
 		if (!compact) {
 			fitted(context, label, bounds.x() + 27, bounds.y() + 11, bounds.width() - TAB_CHROME, NAME, false);
 		}
@@ -158,34 +130,19 @@ public final class Painter {
 	}
 
 	public void button(DrawContext context, Text label, int x, int y, int w, boolean hovered, boolean enabled, boolean primary) {
-		int color = buttonFrame(context, x, y, w, BUTTON_HEIGHT, hovered, enabled, primary);
-		fitted(context, label, x + 8, y + 10, w - 16, color, true);
-	}
-
-	/** A button with a 16 by 16 icon left of its label, both centered together when they fit. */
-	public void button(DrawContext context, Identifier icon, Text label, int x, int y, int w, boolean hovered, boolean enabled, boolean primary) {
-		int color = buttonFrame(context, x, y, w, BUTTON_HEIGHT, hovered, enabled, primary);
-		int gap = 5;
-		int total = 16 + gap + text.getWidth(label);
-		int iconX = total <= w - 16 ? x + (w - total) / 2 : x + 8;
-		iconAtOwnSize(context, icon, iconX, y + (BUTTON_HEIGHT - 16) / 2, 16, enabled);
-		int labelX = iconX + 16 + gap;
-		fitted(context, label, labelX, y + 10, x + w - 8 - labelX, color, false);
-	}
-
-	/** The frame of a button of any size in the standard, disabled or primary look; returns the color its label takes. */
-	public int buttonFrame(DrawContext context, int x, int y, int w, int h, boolean hovered, boolean enabled, boolean primary) {
 		boolean hover = enabled && hovered;
+		int color;
 		if (!enabled) {
-			disabledFrame(context, x, y, w, h);
-			return MUTED;
+			disabledFrame(context, x, y, w, BUTTON_HEIGHT);
+			color = MUTED;
+		} else if (primary) {
+			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? 0xFF5BB8F0 : 0xFF3FA6E0, NAVY, hover ? 0xFF3B82BE : ACCENT, 0xFF1F5E98, 0xFF63A8E0);
+			color = TITLE;
+		} else {
+			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
+			color = NAME;
 		}
-		if (primary) {
-			frame(context, x, y, w, h, NAVY, hover ? 0xFF5BB8F0 : 0xFF3FA6E0, NAVY, hover ? 0xFF3B82BE : ACCENT, 0xFF1F5E98, 0xFF63A8E0);
-			return TITLE;
-		}
-		frame(context, x, y, w, h, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
-		return NAME;
+		fitted(context, label, x + 8, y + 10, w - 16, color, true);
 	}
 
 	/** A button with a smaller second line under the label, such as what it does or why it is off. */
@@ -205,18 +162,14 @@ public final class Painter {
 	}
 
 	public void destructiveButton(DrawContext context, Text label, int x, int y, int w, boolean hovered, boolean enabled) {
-		int color = destructiveFrame(context, x, y, w, BUTTON_HEIGHT, hovered, enabled);
-		fitted(context, label, x + 8, y + 10, w - 16, color, true);
-	}
-
-	public int destructiveFrame(DrawContext context, int x, int y, int w, int h, boolean hovered, boolean enabled) {
+		int color = enabled ? TITLE : MUTED;
 		if (!enabled) {
-			disabledFrame(context, x, y, w, h);
-			return MUTED;
+			disabledFrame(context, x, y, w, BUTTON_HEIGHT);
+		} else {
+			frame(context, x, y, w, BUTTON_HEIGHT, 0xFF5B1714, hovered ? 0xFFD65A52 : ERROR,
+					0xFF5B1714, hovered ? 0xFFC64A43 : 0xFFA8322D, 0xFF76221E, 0xFFE97B74);
 		}
-		frame(context, x, y, w, h, 0xFF5B1714, hovered ? 0xFFD65A52 : ERROR,
-				0xFF5B1714, hovered ? 0xFFC64A43 : 0xFFA8322D, 0xFF76221E, 0xFFE97B74);
-		return TITLE;
+		fitted(context, label, x + 8, y + 10, w - 16, color, true);
 	}
 
 	/** A small button, {@code height} pixels tall, for filters and sorting. */
@@ -304,7 +257,7 @@ public final class Painter {
 		frame(context, x, y, w, h, 0xFF7C8794, 0xFFA9B3BE, 0xFF7C8794, 0xFFE4DDCF, 0xFFD3CBBB, 0xFFEFE9DD);
 	}
 
-	public void frame(DrawContext context, int x, int y, int w, int h, int outer, int middle, int inner, int fill, int shade, int highlight) {
+	private void frame(DrawContext context, int x, int y, int w, int h, int outer, int middle, int inner, int fill, int shade, int highlight) {
 		ring(context, x, y, w, h, outer);
 		ring(context, x + 1, y + 1, w - 2, h - 2, middle);
 		ring(context, x + 2, y + 2, w - 4, h - 4, inner);

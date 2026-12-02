@@ -10,28 +10,12 @@ public interface TablePage {
 
 	boolean click(double mouseX, double mouseY);
 
-	default boolean click(double mouseX, double mouseY, int button) {
-		return button == 0 && click(mouseX, mouseY);
-	}
-
 	/** Called while the left button is held after a click this page handled, such as on a slider. */
 	default boolean drag(double mouseX, double mouseY) {
 		return false;
 	}
 
-	default boolean drag(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-		return button == 0 && drag(mouseX, mouseY);
-	}
-
 	default boolean release(double mouseX, double mouseY) {
-		return false;
-	}
-
-	default boolean release(double mouseX, double mouseY, int button) {
-		return button == 0 && release(mouseX, mouseY);
-	}
-
-	default boolean scroll(double mouseX, double mouseY, double amount) {
 		return false;
 	}
 
