@@ -233,7 +233,15 @@ class HomeLayoutTest {
 
 	@Test
 	void theFarmsPagePartsAreInsideTheContentAreaBesideTheSideMenuAndApart() {
+		assertEquals(56, at(0).farmsBack().width());
+		assertEquals(28, at(0).farmsBack().height());
+		assertEquals(28, at(0).farmsFilter(0).height());
+		assertEquals(52, at(0).farmsPager(0).width());
+		assertEquals(28, at(0).farmsPager(0).height());
+		assertEquals(52, at(0).farmsPager(1).width());
+		assertEquals(28, at(0).farmsPager(1).height());
 		atEverySize(home -> {
+			assertTrue(home.farmsPager(1).x() - home.farmsPager(0).right() >= 76, "room for 2x page number");
 			List<UiRect> parts = new ArrayList<>(List.of(home.farmsBack(), home.farmsSearch(), home.farmsPager(0), home.farmsPager(1)));
 			for (int index = 0; index < HomeLayout.FARM_FILTERS; index++) {
 				parts.add(home.farmsFilter(index));

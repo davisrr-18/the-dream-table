@@ -9,10 +9,11 @@ import net.minecraft.util.Identifier;
  * {@code textures/gui/gear.png}.
  */
 public final class MenuIcons {
-	/** The 16 by 16 icons of the tabs. */
+	/** The 16 by 16 icons of the tabs and buttons. */
 	public static final Identifier BUILD = icon("build");
 	public static final Identifier MY_BUILDS = icon("my_builds");
 	public static final Identifier SCHEMATICS = icon("schematics");
+	public static final Identifier BACK = icon("back");
 	public static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
 	/** The size of the icons below, which are drawn for the home page's bigger buttons. */
 	public static final int LARGE = 24;
@@ -26,6 +27,7 @@ public final class MenuIcons {
 	public static final Identifier MATERIALS_LARGE = icon("materials_l");
 	public static final Identifier REQUIREMENTS_LARGE = icon("requirements_l");
 	public static final Identifier BACK_LARGE = icon("back_l");
+	public static final Identifier FORWARD_LARGE = icon("forward_l");
 
 	private MenuIcons() {
 	}

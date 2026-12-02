@@ -3,6 +3,7 @@ package com.davisr.thedreamtable.screen.page;
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
+import com.davisr.thedreamtable.screen.ui.MenuIcons;
 import com.davisr.thedreamtable.screen.ui.Painter;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import com.davisr.thedreamtable.screen.ui.ControlGroup;
@@ -171,7 +172,11 @@ public final class PageContext {
 	public void buttonAt(String stableKey, DrawContext context, Text label, int x, int y, int width, int mouseX, int mouseY, boolean enabled, boolean primary) {
 		ControlId id = register(stableKey, label, Text.empty(), Text.empty(), x, y, width, BUTTON_HEIGHT, false, enabled);
 		boolean hit = view.hit(mouseX, mouseY, x, y, width, BUTTON_HEIGHT);
-		painter.button(context, label, x, y, width, hit, enabled, primary);
+		if ("back".equals(stableKey)) {
+			painter.button(context, MenuIcons.BACK, label, x, y, width, hit, enabled, primary);
+		} else {
+			painter.button(context, label, x, y, width, hit, enabled, primary);
+		}
 		focusRing(context, id, x, y, width, BUTTON_HEIGHT);
 	}
 

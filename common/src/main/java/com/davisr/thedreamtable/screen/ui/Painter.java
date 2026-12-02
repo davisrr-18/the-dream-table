@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.screen.ui;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
@@ -76,7 +77,19 @@ public final class Painter {
 
 	/** Draws one of the mod's own square icons that is {@code size} pixels wide, at its own size. */
 	public void iconAtOwnSize(DrawContext context, Identifier icon, int x, int y, int size) {
+		iconAtOwnSize(context, icon, x, y, size, true);
+	}
+
+	/** Draws one of the mod's own square icons that is {@code size} pixels wide, at its own size, dimmed when disabled. */
+	public void iconAtOwnSize(DrawContext context, Identifier icon, int x, int y, int size, boolean enabled) {
+		if (!enabled) {
+			RenderSystem.enableBlend();
+			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.4F);
+		}
 		context.drawTexture(icon, x, y, 0.0F, 0.0F, size, size, size, size);
+		if (!enabled) {
+			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+		}
 	}
 
 	/** A wide tab's room around its label: the icon on the left and the border on the right. */
@@ -147,6 +160,17 @@ public final class Painter {
 	public void button(DrawContext context, Text label, int x, int y, int w, boolean hovered, boolean enabled, boolean primary) {
 		int color = buttonFrame(context, x, y, w, BUTTON_HEIGHT, hovered, enabled, primary);
 		fitted(context, label, x + 8, y + 10, w - 16, color, true);
+	}
+
+	/** A button with a 16 by 16 icon left of its label, both centered together when they fit. */
+	public void button(DrawContext context, Identifier icon, Text label, int x, int y, int w, boolean hovered, boolean enabled, boolean primary) {
+		int color = buttonFrame(context, x, y, w, BUTTON_HEIGHT, hovered, enabled, primary);
+		int gap = 5;
+		int total = 16 + gap + text.getWidth(label);
+		int iconX = total <= w - 16 ? x + (w - total) / 2 : x + 8;
+		iconAtOwnSize(context, icon, iconX, y + (BUTTON_HEIGHT - 16) / 2, 16, enabled);
+		int labelX = iconX + 16 + gap;
+		fitted(context, label, labelX, y + 10, x + w - 8 - labelX, color, false);
 	}
 
 	/** The frame of a button of any size in the standard, disabled or primary look; returns the color its label takes. */

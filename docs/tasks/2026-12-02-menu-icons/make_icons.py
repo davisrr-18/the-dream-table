@@ -298,6 +298,28 @@ def back_l():  # arrow pointing left
     return c
 
 
+def flip_x(src):
+    c = Canvas(src.n)
+    c.g = [row[::-1] for row in src.g]
+    return c
+
+
+def forward_l():  # arrow pointing right, same pixels as back_l flipped
+    return flip_x(back_l())
+
+
+def back():  # 16 px arrow pointing left, same style as back_l
+    c = Canvas()
+    c.rect(6, 6, 14, 9, "B"); c.rect(6, 6, 14, 6, "L")
+    for x in range(1, 7):
+        half = (x - 1) * 1.15
+        for y in range(16):
+            if abs(y - 7.5) <= half:
+                c.px(x, y, "L" if y < 7.5 else "B")
+    c.outline("N")
+    return c
+
+
 def gear_l():
     c = L()
     import math
@@ -328,12 +350,12 @@ def builds():  # the same house for the 16 px tabs
 
 
 ICONS = {
-    "build": build, "my_builds": builds, "schematics": schematics,
+    "build": build, "my_builds": builds, "schematics": schematics, "back": back,
 }
 
 LARGE = {
     "build": build_l, "my_builds": builds_l, "schematics": schematics_l, "capture": capture_l, "queue": queue_l,
-    "requirements": requirements_l, "materials": materials_l, "how_it_works": how_l, "back": back_l, "gear": gear_l,
+    "requirements": requirements_l, "materials": materials_l, "how_it_works": how_l, "back": back_l, "forward": forward_l, "gear": gear_l,
 }
 
 if __name__ == "__main__":

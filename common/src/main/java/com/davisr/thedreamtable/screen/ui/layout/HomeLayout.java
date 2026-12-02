@@ -185,7 +185,7 @@ public record HomeLayout(int x, int y, int percent) {
 	}
 
 	public UiRect farmsBack() {
-		return new UiRect(x + boxX(), y + top(), s(32), s(28));
+		return new UiRect(x + boxX(), y + top(), s(56), s(28));
 	}
 
 	public UiRect farmsSearch() {
@@ -195,7 +195,7 @@ public record HomeLayout(int x, int y, int percent) {
 	/** The filter buttons in one row: all farms, then one per category. */
 	public UiRect farmsFilter(int index) {
 		int width = (contentWidth() - s(6) * (FARM_FILTERS - 1)) / FARM_FILTERS;
-		return new UiRect(x + boxX() + index * (width + s(6)), farmsBack().bottom() + s(8), width, s(22));
+		return new UiRect(x + boxX() + index * (width + s(6)), farmsBack().bottom() + s(8), width, s(28));
 	}
 
 	public UiRect farmCard(int index) {
@@ -208,8 +208,8 @@ public record HomeLayout(int x, int y, int percent) {
 
 	/** The pager's arrows under the cards: 0 goes back a page, 1 goes forward; the page number stands between them. */
 	public UiRect farmsPager(int index) {
-		int width = s(30);
+		int width = s(52);
 		int middle = x + boxX() + contentWidth() / 2;
-		return new UiRect(index == 0 ? middle - s(28) - width : middle + s(28), panel().bottom() - s(12) - s(20), width, s(20));
+		return new UiRect(index == 0 ? middle - s(40) - width : middle + s(40), panel().bottom() - s(12) - s(28), width, s(28));
 	}
 }

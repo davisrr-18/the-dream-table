@@ -17,6 +17,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 import java.util.List;
 
@@ -81,15 +82,22 @@ final class HomeFarms {
 			context.drawText(painter.text(), none, first.x() + (first.width() - painter.text().getWidth(none)) / 2, first.bottom(), HINT, false);
 		}
 
-		pager(context, home, 0, "<", Text.translatable(KEY + "home.farms_previous"), page > 0, -1);
-		pager(context, home, 1, ">", Text.translatable(KEY + "home.farms_next"), page < pages - 1, 1);
+		pager(context, home, 0, MenuIcons.BACK_LARGE, Text.translatable(KEY + "home.farms_previous"), page > 0, -1);
+		pager(context, home, 1, MenuIcons.FORWARD_LARGE, Text.translatable(KEY + "home.farms_next"), page < pages - 1, 1);
 		String number = (page + 1) + "/" + pages;
 		UiRect previous = home.farmsPager(0);
 		int middle = (previous.right() + home.farmsPager(1).x()) / 2;
-		context.drawText(painter.text(), number, middle - painter.text().getWidth(number) / 2, previous.y() + (previous.height() - 8) / 2, NAME, false);
+		int numberX = middle - painter.text().getWidth(number);
+		int numberY = previous.y() + (previous.height() - 16) / 2;
+		var matrices = context.getMatrices();
+		matrices.push();
+		matrices.translate(numberX, numberY, 0);
+		matrices.scale(2, 2, 1);
+		context.drawText(painter.text(), number, 0, 0, NAME, false);
+		matrices.pop();
 	}
 
-	private void pager(DrawContext context, HomeLayout home, int index, String arrow, Text spoken, boolean enabled, int step) {
+	private void pager(DrawContext context, HomeLayout home, int index, Identifier icon, Text spoken, boolean enabled, int step) {
 		UiRect bounds = home.farmsPager(index);
 		Painter painter = ui.painter();
 		String key = "farms_pager_" + index;
@@ -97,8 +105,8 @@ final class HomeFarms {
 			page += step;
 			ui.actions().click();
 		});
-		int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, enabled, false);
-		painter.fitted(context, Text.literal(arrow), bounds.x() + 3, bounds.y() + (bounds.height() - 8) / 2, bounds.width() - 6, color, true);
+		painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, enabled, false);
+		painter.iconAtOwnSize(context, icon, bounds.x() + (bounds.width() - MenuIcons.LARGE) / 2, bounds.y() + (bounds.height() - MenuIcons.LARGE) / 2, MenuIcons.LARGE, enabled);
 		ui.regionRing(context, key, bounds);
 	}
 

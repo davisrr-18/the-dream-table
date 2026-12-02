@@ -69,8 +69,11 @@ public final class MenuArt {
 			return null;
 		}
 		return MOBS.computeIfAbsent(type, key -> {
-			Entity entity = key.create(current);
-			return entity instanceof LivingEntity living ? living : null;
+			if (key.create(current) instanceof LivingEntity living) {
+				living.setOnGround(true);
+				return living;
+			}
+			return null;
 		});
 	}
 }
