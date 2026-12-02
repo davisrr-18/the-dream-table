@@ -138,15 +138,16 @@ def build_l():  # hammer, head up on the left, the handle leaving the middle of 
     return c
 
 
-def builds_l():  # the plan's little house, alone: white lines with a navy outline, no blueprint under it
+def builds_l():  # a plain house in two pixel blue lines: roof, walls, door
     c = L()
     for i in range(10):
-        c.px(11 - i, 3 + i, "W"); c.px(12 + i, 3 + i, "W")
-        c.px(11 - i, 4 + i, "W"); c.px(12 + i, 4 + i, "W")
-    c.rect(4, 13, 19, 14, "W")
-    c.rect(4, 13, 5, 21, "W"); c.rect(18, 13, 19, 21, "W"); c.rect(4, 20, 19, 21, "W")
-    c.rect(11, 16, 12, 21, "W")
-    c.outline("N")
+        c.px(11 - i, 3 + i, "B"); c.px(12 + i, 3 + i, "B")
+        c.px(11 - i, 4 + i, "B"); c.px(12 + i, 4 + i, "B")
+    c.rect(4, 13, 5, 21, "B"); c.rect(18, 13, 19, 21, "B")
+    c.rect(4, 20, 19, 21, "B")
+    c.rect(10, 15, 13, 21, "B")
+    c.rect(11, 16, 12, 21, "K")
+    c.rect(7, 15, 8, 17, "L"); c.rect(15, 15, 16, 17, "L")
     return c
 
 
@@ -222,32 +223,44 @@ def queue_l():  # the same clipboard, numbered
     return c
 
 
-def log_front(c, cx, cy, r=4.5, reach=3):
-    """A log seen from its end and a little from the side: the body runs back up and to the right, the sawn end faces front."""
-    body = set()
-    for k in range(reach * 2 + 1):
-        bx, by = cx + k * 0.5, cy - k * 0.5
+def log_layer(parts):
+    """Draws parts on their own canvas and gives them a navy outline, so overlapping logs keep a clean edge."""
+    c = L()
+    parts(c)
+    c.outline("N")
+    return c
+
+
+def stamp(base, layer):
+    for y in range(base.n):
+        for x in range(base.n):
+            if layer.g[y][x] != ".":
+                base.g[y][x] = layer.g[y][x]
+
+
+def log_body(c, cx, cy, r, dx, dy):
+    """The side of a log: a capsule from the sawn end at (cx, cy) back to (cx + dx, cy + dy), bark on top and shade below."""
+    cells = set()
+    steps = max(abs(dx), abs(dy)) * 2
+    for k in range(steps + 1):
+        bx, by = cx + dx * k / steps, cy + dy * k / steps
         for y in range(24):
             for x in range(24):
                 if (x - bx) ** 2 + (y - by) ** 2 <= r * r:
-                    body.add((x, y))
-    for (x, y) in body:
-        above = (x, y - 1) in body
-        below = (x, y + 1) in body
-        c.px(x, y, "t" if not below else "Y" if not above else "T")
-    c.disc(cx, cy, r + 0.5, "t")
-    c.disc(cx, cy, r - 0.4, "T")
-    c.disc(cx, cy, r - 1.5, "K")
-    c.disc(cx, cy, r - 2.5, "Y")
-    c.disc(cx, cy, r - 3.6, "T")
+                    cells.add((x, y))
+    for (x, y) in cells:
+        c.px(x, y, "t" if (x, y + 1) not in cells else "Y" if (x, y - 1) not in cells else "T")
 
 
-def materials_l():  # three logs seen from the front and a little from the side: two below, one on top in the middle
+def log_cap(c, cx, cy, r):
+    """The sawn end facing the front."""
+    c.disc(cx, cy, r, "t"); c.disc(cx, cy, r - 1, "K"); c.disc(cx, cy, r - 2.6, "T")
+
+
+def materials_l():  # three logs: two below and one on top in the middle; the top one is drawn last so it sits in front of the others' bodies
     c = L()
-    log_front(c, 11, 9)
-    log_front(c, 6, 17.5)
-    log_front(c, 16, 17.5)
-    c.outline("N")
+    for (cx, cy) in ((6, 16.5), (15, 16.5), (10.5, 8.5)):
+        stamp(c, log_layer(lambda cv, cx=cx, cy=cy: (log_body(cv, cx, cy, 4, 4, -4), log_cap(cv, cx, cy, 4))))
     return c
 
 
@@ -304,14 +317,14 @@ def gear_l():
     return c
 
 
-def builds():  # the same little house for the 16 px tabs
+def builds():  # the same house for the 16 px tabs
     c = Canvas()
     for i in range(6):
-        c.px(7 - i, 2 + i, "W"); c.px(8 + i, 2 + i, "W")
-    c.rect(3, 8, 12, 8, "W")
-    c.rect(3, 8, 3, 13, "W"); c.rect(12, 8, 12, 13, "W"); c.rect(3, 13, 12, 13, "W")
-    c.rect(7, 10, 8, 13, "W")
-    c.outline("N")
+        c.px(7 - i, 2 + i, "B"); c.px(8 + i, 2 + i, "B")
+        c.px(7 - i, 3 + i, "B"); c.px(8 + i, 3 + i, "B")
+    c.rect(3, 8, 4, 13, "B"); c.rect(11, 8, 12, 13, "B")
+    c.rect(3, 12, 12, 13, "B")
+    c.rect(6, 9, 9, 13, "B"); c.rect(7, 10, 8, 13, "K")
     return c
 
 
