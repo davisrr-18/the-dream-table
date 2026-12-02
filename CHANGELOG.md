@@ -1,6 +1,6 @@
 # The Dream Table 1.6.2
 
-Release date: not released yet
+Release date: 2026-12-02
 
 An update for Minecraft 1.20.1.
 
