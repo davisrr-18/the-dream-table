@@ -16,7 +16,6 @@ public record HomeLayout(int x, int y, int percent) {
 	public static final int ITEMS = 6;
 	public static final int QUEUE_ROWS = 3;
 
-	private static final int LOGO = 32;
 	private static final int FIRST_ROW = 104;
 	private static final int SECOND_ROW = 148;
 	private static final int ACTIONS_WIDTH = 246;
@@ -69,24 +68,19 @@ public record HomeLayout(int x, int y, int percent) {
 		return s(16);
 	}
 
-	/** The picture of the table at the top left of the header, drawn at twice its size. */
-	public UiRect logo() {
-		return new UiRect(x + s(8), y + s(3), LOGO, LOGO);
-	}
-
-	/** The title's left edge, a little right of the picture. */
+	/** The title's left edge: the header holds only the name and the gear. */
 	public int titleX() {
-		return logo().right() + s(14);
+		return x + margin();
 	}
 
-	/** The top of the title's line, so the line is centered on the picture. */
+	/** The top of the title's line, so the line is centered in the header. */
 	public int titleY() {
-		return logo().y() + (LOGO - 8) / 2;
+		return y + (header() - 8) / 2;
 	}
 
 	public UiRect gear() {
 		int size = s(24);
-		return new UiRect(panel().right() - margin() - size, logo().y() + (LOGO - size) / 2, size, size);
+		return new UiRect(panel().right() - margin() - size, y + (header() - size) / 2, size, size);
 	}
 
 	public int itemGap() {
@@ -131,10 +125,16 @@ public record HomeLayout(int x, int y, int percent) {
 		return new UiRect(x + boxX(), y + top(), projectWidth(), s(FIRST_ROW));
 	}
 
-	/** The project's picture box, left of its name. */
-	public UiRect projectIcon() {
+	/** The project's picture box: from one edge of the project box to the other, the mob on its left and the name beside it. */
+	public UiRect projectPicture() {
 		UiRect box = project();
-		return new UiRect(box.x() + pad(), box.y() + heading() + s(4), s(50), s(50));
+		return new UiRect(box.x() + pad(), box.y() + heading() + s(4), box.width() - pad() * 2, s(48));
+	}
+
+	/** The progress bar, as wide as the picture above it. */
+	public UiRect projectBar() {
+		UiRect picture = projectPicture();
+		return new UiRect(picture.x(), picture.bottom() + s(8), picture.width(), 8);
 	}
 
 	public UiRect actions() {

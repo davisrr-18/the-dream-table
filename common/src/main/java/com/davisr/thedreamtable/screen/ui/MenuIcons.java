@@ -26,11 +26,6 @@ public final class MenuIcons {
 	public static final Identifier MATERIALS_LARGE = icon("materials_l");
 	public static final Identifier REQUIREMENTS_LARGE = icon("requirements_l");
 	public static final Identifier BACK_LARGE = icon("back_l");
-	/** Pictures for the two big cards, drawn at double size. */
-	public static final Identifier WHEAT = icon("art_wheat");
-	public static final Identifier COW = icon("art_cow");
-	public static final Identifier FURNACE = icon("art_furnace");
-	public static final Identifier HOPPER = icon("art_hopper");
 
 	private MenuIcons() {
 	}

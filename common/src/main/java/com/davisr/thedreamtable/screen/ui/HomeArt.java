@@ -1,6 +1,5 @@
 package com.davisr.thedreamtable.screen.ui;
 
-import com.davisr.thedreamtable.registry.ModItems;
 import com.davisr.thedreamtable.screen.ui.layout.HomeLayout;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import net.minecraft.client.gui.DrawContext;
@@ -35,10 +34,8 @@ public final class HomeArt {
 		matrices.pop();
 	}
 
-	/** The header's contents: the table, the name in capitals beside it, and the gear button. */
+	/** The header's contents: the name in capitals and the gear button. */
 	public static void header(Painter painter, DrawContext context, HomeLayout layout, boolean gearHovered, boolean gearFocused) {
-		UiRect logo = layout.logo();
-		item(context, new ItemStack(ModItems.DREAM_TABLE.get()), logo.x(), logo.y(), 2);
 		Text title = Text.literal(Text.translatable("gui.the_dream_table.title").getString().toUpperCase(Locale.ROOT)).formatted(Formatting.BOLD);
 		int width = layout.gear().x() - layout.titleX() - 8;
 		painter.fitted(context, title, layout.titleX(), layout.titleY(), width, TITLE, false);
@@ -79,7 +76,7 @@ public final class HomeArt {
 	 * dark look; the other is the theme blue.
 	 */
 	public static void hero(Painter painter, DrawContext context, HomeLayout layout, UiRect bounds, boolean hovered, boolean slate, Text title,
-			Text description, Identifier first, Identifier second) {
+			Text description, ItemStack first, ItemStack second) {
 		if (slate) {
 			painter.frame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), NAVY, hovered ? 0xFF8DA0BF : 0xFF6B7C99, NAVY,
 					0xFF3B4A63, 0xFF2A364B, 0xFF5B6B86);
@@ -101,8 +98,8 @@ public final class HomeArt {
 		// The pictures sit in the middle of the room the text leaves.
 		int textEnd = top + 16 + Math.min(HERO_LINES, lines.size()) * LINE;
 		int art = textEnd + (bounds.bottom() - pad - textEnd - 32) / 2;
-		painter.icon(context, first, bounds.x() + bounds.width() / 2 - 34, art, 32);
-		painter.icon(context, second, bounds.x() + bounds.width() / 2 + 2, art, 32);
+		item(context, first, bounds.x() + bounds.width() / 2 - 34, art, 2);
+		item(context, second, bounds.x() + bounds.width() / 2 + 2, art, 2);
 	}
 
 	/** A progress bar, 8 px tall: a light track in a thin outline, filled with the theme blue. */

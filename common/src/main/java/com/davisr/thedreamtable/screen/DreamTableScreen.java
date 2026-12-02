@@ -34,6 +34,7 @@ import com.davisr.thedreamtable.screen.ui.ControlId;
 import com.davisr.thedreamtable.screen.ui.Adjustment;
 import com.davisr.thedreamtable.screen.ui.ControlRegistry;
 import com.davisr.thedreamtable.screen.ui.HomeArt;
+import com.davisr.thedreamtable.screen.ui.MenuArt;
 import com.davisr.thedreamtable.screen.ui.MenuIcons;
 import com.davisr.thedreamtable.screen.ui.ControlSpec;
 import com.davisr.thedreamtable.screen.ui.FeedbackForm;
@@ -419,6 +420,12 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		if (this.client != null && this.client.player != null) {
 			TableNotices.info(text);
 		}
+	}
+
+	@Override
+	public void removed() {
+		super.removed();
+		MenuArt.forget();
 	}
 
 	@Override

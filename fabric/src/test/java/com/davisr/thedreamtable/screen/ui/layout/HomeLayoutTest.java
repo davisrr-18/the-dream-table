@@ -87,15 +87,14 @@ class HomeLayoutTest {
 	}
 
 	@Test
-	void theHeaderPartsAreInsideTheHeaderAndTheTitleIsCenteredOnThePicture() {
+	void theTitleAndTheGearAreInsideTheHeaderAndCenteredInIt() {
 		atEverySize(home -> {
 			UiRect header = ScreenGeometry.home(home).header();
 			assertTrue(header.contains(home.gear()));
-			assertTrue(header.contains(home.logo()));
-			assertTrue(home.titleX() >= home.logo().right() + 12, "the title stands clear of the picture");
+			assertTrue(home.titleX() - home.panel().x() <= 20, "the title starts at the left");
 			assertTrue(home.titleX() < home.gear().x());
-			assertEquals(home.logo().y() + home.logo().height() / 2, home.titleY() + 4, "the title's line is centered on the picture");
-			assertTrue(home.logo().x() - home.panel().x() <= 10 && home.logo().y() - home.panel().y() <= 4, "the picture sits at the top left");
+			assertEquals(header.y() + header.height() / 2, home.titleY() + 4, 1, "the title's line is centered in the header");
+			assertEquals(header.y() + header.height() / 2, home.gear().y() + home.gear().height() / 2, 1, "the gear is centered in the header");
 		});
 	}
 
@@ -205,10 +204,18 @@ class HomeLayoutTest {
 	}
 
 	@Test
-	void theProjectPictureIsInsideItsBoxAndLeavesRoomForTheName() {
+	void theProjectPictureAndBarRunToTheEndOfTheBoxAndStayInsideIt() {
 		atEverySize(home -> {
-			assertTrue(home.project().contains(home.projectIcon()));
-			assertTrue(home.project().right() - home.projectIcon().right() >= 70);
+			UiRect box = home.project();
+			UiRect picture = home.projectPicture();
+			UiRect bar = home.projectBar();
+			assertTrue(box.contains(picture) && box.contains(bar));
+			assertEquals(box.x() + home.pad(), picture.x(), "the picture starts one padding in");
+			assertEquals(box.right() - home.pad(), picture.right(), "and ends one padding from the edge");
+			assertEquals(picture.x(), bar.x());
+			assertEquals(picture.right(), bar.right(), "the bar is as wide as the picture");
+			assertTrue(bar.y() >= picture.bottom() + 6, "the bar is below the picture");
+			assertTrue(picture.width() - picture.height() >= 70, "room for the name beside the mob");
 		});
 	}
 

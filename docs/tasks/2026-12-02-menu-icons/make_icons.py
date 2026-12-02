@@ -88,54 +88,6 @@ class Canvas:
         return im
 
 
-def how():  # question mark badge
-    c = Canvas()
-    c.circle(7.5, 7.5, 7, "N", "B")
-    c.rows(3, [
-        "   WWWW   ",
-        "  WWWWWW  ",
-        "  WW  WW  ",
-        "      WW  ",
-        "     WW   ",
-        "    WW    ",
-        "    WW    ",
-        "          ",
-        "    WW    ",
-        "    WW    ",
-    ], 3)
-    return c
-
-
-def back():  # arrow pointing left
-    c = Canvas()
-    c.rows(3, [
-        "      N         ",
-        "     NBN        ",
-        "    NBBN        ",
-        "   NBBBNNNNNNN  ",
-        "  NBBBBBBBBBBBN ",
-        " NBBBBBBBBBBBBN ",
-        "  NBBBBBBBBBBBN ",
-        "   NBBBNNNNNNN  ",
-        "    NBBN        ",
-        "     NBN        ",
-        "      N         ",
-    ])
-    for y in range(3, 14):
-        for x in range(16):
-            if c.g[y][x] == "B" and y in (7, 8):
-                c.g[y][x] = "L"
-    return c
-
-
-def ingot(c, x, y, main, dark, light):
-    c.rect(x + 1, y, x + 5, y, light)
-    c.rect(x, y + 1, x + 6, y + 2, main)
-    c.rect(x + 6, y + 1, x + 6, y + 2, dark)
-    c.rect(x + 1, y + 3, x + 5, y + 3, dark)
-    c.px(x + 1, y + 1, light)
-
-
 def build():  # hammer, head up on the left, handle down to the right
     c = Canvas()
     for k in range(8):
@@ -167,133 +119,16 @@ def schematics():  # rolled blueprint
     return c
 
 
-def capture():  # camera
-    c = Canvas()
-    c.rect(4, 3, 7, 5, "D"); c.rect(10, 3, 12, 5, "Y")
-    c.rect(1, 5, 14, 13, "G")
-    c.rect(1, 5, 14, 5, "W")
-    c.rect(1, 12, 14, 13, "D")
-    c.rect(2, 7, 3, 8, "E")
-    for y in range(16):
-        for x in range(16):
-            d = (x - 8) ** 2 + (y - 9.5) ** 2
-            if d <= 3.9 ** 2:
-                c.px(x, y, "N")
-            if d <= 2.7 ** 2:
-                c.px(x, y, "C")
-            if d <= 1.2 ** 2:
-                c.px(x, y, "B")
-    c.px(7, 8, "W"); c.px(6, 9, "W")
-    c.outline("N")
-    return c
-
-
-DIGITS = {
-    "1": (".X.", ".X.", "XXX"),
-    "2": ("XX.", ".X.", "XXX"),
-    "3": ("XX.", ".XX", "XX."),
-}
-
-
-def board():
-    c = Canvas()
-    c.frame(2, 1, 13, 15, "N", "K")
-    c.rect(5, 0, 10, 2, "N"); c.rect(6, 0, 9, 1, "G")
-    return c
-
-
-def requirements():  # clipboard with checks, centered in the sheet
-    c = board()
-    for i in range(3):
-        y = 3 + i * 4
-        c.px(4, y + 1, "P"); c.px(5, y + 2, "P"); c.px(6, y + 1, "P"); c.px(7, y, "P")
-        c.rect(9, y + 1, 11, y + 1, "D")
-    return c
-
-
-def queue():  # the same clipboard, numbered
-    c = board()
-    for i, digit in enumerate("123"):
-        y = 3 + i * 4
-        for dy, row in enumerate(DIGITS[digit]):
-            for dx, ch in enumerate(row):
-                if ch == "X":
-                    c.px(4 + dx, y + dy, "N")
-        c.rect(9, y + 1, 11, y + 1, "D")
-    return c
-
-
-def materials():  # pile of ingots
-    c = Canvas()
-    ingot(c, 1, 9, "G", "D", "W")
-    ingot(c, 8, 9, "Y", "y", "W")
-    ingot(c, 4, 4, "Y", "y", "W")
-    c.outline("N")
-    return c
-
-
-def art_wheat():
-    c = Canvas()
-    for i in range(6):
-        c.px(8 - i // 2, 14 - i, "p")
-    for i in range(6):
-        x, y = 5 + i, 9 - i
-        c.px(x, y, "Y"); c.px(x + 1, y, "Y"); c.px(x, y - 1, "Y")
-        if i % 2:
-            c.px(x + 1, y, "y")
-    c.px(11, 3, "W"); c.px(12, 2, "Y"); c.px(12, 3, "Y")
-    c.px(5, 10, "Y"); c.px(4, 10, "y"); c.px(4, 11, "p")
-    c.outline("N")
-    return c
-
-
-def art_cow():
-    c = Canvas()
-    c.rect(2, 3, 13, 13, "W")
-    c.rect(2, 3, 5, 5, "N"); c.rect(10, 8, 13, 10, "N"); c.rect(2, 9, 3, 11, "S")
-    c.rect(1, 2, 2, 3, "T"); c.rect(13, 2, 14, 3, "T")
-    c.rect(4, 7, 5, 8, "N"); c.rect(10, 6, 11, 7, "N")
-    c.px(4, 7, "W"); c.px(10, 6, "W")
-    c.rect(4, 10, 11, 13, "E")
-    c.rect(5, 11, 6, 12, "N"); c.rect(9, 11, 10, 12, "N")
-    c.outline("N")
-    return c
-
-
-def art_furnace():
-    c = Canvas()
-    c.rect(1, 2, 14, 14, "G")
-    c.rect(1, 2, 14, 3, "W"); c.rect(1, 4, 14, 4, "D")
-    for (x, y) in ((3, 6), (11, 6), (2, 12), (12, 13), (7, 5)):
-        c.px(x, y, "D")
-    c.rect(4, 7, 11, 13, "N")
-    c.rect(5, 10, 10, 13, "E"); c.rect(6, 9, 9, 13, "Y"); c.rect(7, 8, 8, 10, "W")
-    c.outline("N")
-    return c
-
-
-def art_hopper():
-    c = Canvas()
-    c.rect(1, 2, 14, 5, "D"); c.rect(1, 2, 14, 2, "G")
-    c.rect(3, 3, 12, 4, "N")
-    for i, (x0, x1) in enumerate(((2, 13), (3, 12), (4, 11), (5, 10))):
-        c.rect(x0, 6 + i, x1, 6 + i, "D")
-        c.px(x0, 6 + i, "G")
-    c.rect(6, 10, 9, 14, "D"); c.rect(6, 10, 6, 14, "G")
-    c.outline("N")
-    return c
-
-
 # ---- 24 by 24 icons for the home page's bigger buttons (drawn at their own size, never scaled) ----
 
 def L():
     return Canvas(24)
 
 
-def build_l():  # hammer, head up on the left, handle down to the right
+def build_l():  # hammer, head up on the left, the handle leaving the middle of the head
     c = L()
     for k in range(13):
-        c.px(9 + k, 9 + k, "T"); c.px(10 + k, 9 + k, "T"); c.px(11 + k, 9 + k, "t")
+        c.px(8 + k, 10 + k, "T"); c.px(9 + k, 10 + k, "T"); c.px(10 + k, 10 + k, "t")
     for y in range(24):
         for x in range(24):
             u, v = x - y, x + y
@@ -303,27 +138,20 @@ def build_l():  # hammer, head up on the left, handle down to the right
     return c
 
 
-def builds_l():  # cottage with a chimney
+def builds_l():  # a plain house: triangle roof, square body, door
     c = L()
-    c.rect(15, 2, 18, 10, "R"); c.rect(18, 2, 18, 10, "r"); c.rect(14, 1, 19, 2, "r")
-    for y in range(4, 14):
-        half = 1 + (y - 4) * 1.15
-        x0, x1 = max(0, round(11.5 - half)), min(23, round(11.5 + half))
+    for y in range(3, 12):
+        half = 1 + (y - 3) * 1.25
+        x0, x1 = max(1, round(11.5 - half)), min(22, round(11.5 + half))
         c.rect(x0, y, x1, y, "E")
         c.px(x0, y, "R")
-        if (y - 4) % 3 == 2:
-            c.rect(x0 + 1, y, x1 - 1, y, "R")
-    c.rect(1, 14, 22, 14, "r")
-    c.rect(3, 15, 20, 22, "K")
-    c.rect(19, 15, 20, 22, "S")
-    c.rect(3, 15, 4, 22, "T"); c.rect(19, 15, 20, 22, "T"); c.rect(19, 15, 19, 22, "t")
-    c.rect(3, 21, 20, 22, "D")
-    for x in (5, 9, 13, 17):
-        c.px(x, 21, "G")
-    c.rect(10, 17, 13, 22, "T"); c.rect(11, 16, 12, 16, "T"); c.rect(10, 17, 10, 22, "t"); c.px(12, 19, "Y")
-    for x0 in (5, 15):
-        c.rect(x0, 17, x0 + 3, 20, "T")
-        c.rect(x0 + 1, 18, x0 + 2, 19, "C"); c.px(x0 + 1, 18, "W")
+        c.px(x1, y, "r")
+    c.rect(1, 12, 22, 12, "r")
+    c.rect(4, 13, 19, 22, "K")
+    c.rect(18, 13, 19, 22, "S")
+    c.rect(10, 16, 13, 22, "T"); c.rect(10, 16, 10, 22, "t"); c.px(12, 19, "Y")
+    c.rect(5, 15, 8, 18, "C"); c.px(5, 15, "W"); c.rect(6, 15, 6, 18, "L"); c.rect(5, 16, 8, 16, "L")
+    c.rect(15, 15, 18, 18, "C"); c.px(15, 15, "W"); c.rect(16, 15, 16, 18, "L"); c.rect(15, 16, 18, 16, "L")
     c.outline("N")
     return c
 
@@ -400,15 +228,25 @@ def queue_l():  # the same clipboard, numbered
     return c
 
 
-def log_end(c, cx, cy):
-    c.disc(cx, cy, 5.4, "t"); c.disc(cx, cy, 4.6, "T"); c.disc(cx, cy, 3.4, "K"); c.disc(cx, cy, 2.4, "Y"); c.disc(cx, cy, 1.2, "T")
+def log_diag(c, s0, t0, t1):
+    """A log lying along the up-right diagonal: s = x + y picks the log, t = x - y runs along it."""
+    for y in range(24):
+        for x in range(24):
+            s, t = x + y, x - y
+            if s0 <= s <= s0 + 6 and t0 <= t <= t1:
+                col = "Y" if s <= s0 + 1 else "t" if s >= s0 + 5 else "T"
+                if t >= t1 - 1:
+                    col = "K" if s0 < s < s0 + 6 else "T"
+                    if s0 + 2 <= s <= s0 + 4:
+                        col = "Y"
+                c.px(x, y, col)
 
 
-def materials_l():  # three logs seen end on: two below, one on top in the middle
+def materials_l():  # three logs lying on the diagonal
     c = L()
-    log_end(c, 6.5, 16.5)
-    log_end(c, 17.5, 16.5)
-    log_end(c, 12, 7.5)
+    log_diag(c, 10, -8, 8)
+    log_diag(c, 19, -10, 10)
+    log_diag(c, 28, -8, 8)
     c.outline("N")
     return c
 
@@ -466,9 +304,8 @@ def gear_l():
     return c
 
 
-def builds():  # house for the 16 px tabs
+def builds():  # a plain house for the 16 px tabs
     c = Canvas()
-    c.rect(10, 1, 11, 4, "R"); c.rect(10, 1, 11, 1, "r")
     for i, (x0, x1) in enumerate(((7, 8), (6, 9), (5, 10), (4, 11), (3, 12), (2, 13))):
         c.rect(x0, 2 + i, x1, 2 + i, "E")
         if i:
@@ -476,8 +313,6 @@ def builds():  # house for the 16 px tabs
     c.rect(1, 8, 14, 8, "r")
     c.rect(3, 9, 12, 14, "K")
     c.rect(11, 9, 12, 14, "S")
-    c.rect(3, 9, 3, 14, "T"); c.rect(12, 9, 12, 14, "T")
-    c.rect(3, 14, 12, 14, "D")
     c.rect(7, 11, 8, 14, "T"); c.px(8, 12, "Y")
     for (x, y) in ((4, 10), (10, 10)):
         c.rect(x, y, x + 1, y + 1, "C"); c.px(x, y, "W")
@@ -487,7 +322,6 @@ def builds():  # house for the 16 px tabs
 
 ICONS = {
     "build": build, "my_builds": builds, "schematics": schematics,
-    "art_wheat": art_wheat, "art_cow": art_cow, "art_furnace": art_furnace, "art_hopper": art_hopper,
 }
 
 LARGE = {
@@ -502,4 +336,4 @@ if __name__ == "__main__":
         fn().image().save(out / f"{name}.png")
     for name, fn in LARGE.items():
         fn().image().save(out / f"{name}_l.png")
-    print(len(ICONS), "icons")
+    print(len(ICONS) + len(LARGE), "icons")

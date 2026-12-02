@@ -9,12 +9,15 @@ import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
 import com.davisr.thedreamtable.platform.Platform;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.HomeArt;
+import com.davisr.thedreamtable.screen.ui.MenuArt;
 import com.davisr.thedreamtable.screen.ui.MenuIcons;
 import com.davisr.thedreamtable.screen.ui.Painter;
 import com.davisr.thedreamtable.screen.ui.layout.HomeLayout;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.Identifier;
@@ -138,18 +141,20 @@ public final class HomePage implements TablePage {
 		Painter painter = ui.painter();
 		UiRect box = home.project();
 		HomeArt.box(painter, context, home, box, Text.translatable(KEY + "group_current"));
-		UiRect well = home.projectIcon();
-		HomeArt.well(painter, context, well);
-		int textX = well.right() + home.pad();
-		int textWidth = box.right() - home.pad() - textX;
+		UiRect picture = home.projectPicture();
+		UiRect bar = home.projectBar();
+		HomeArt.well(painter, context, picture);
+		int square = picture.height();
+		int textX = picture.x() + square + home.pad() / 2;
+		int textWidth = picture.right() - home.pad() / 2 - textX;
 		String farm = ui.farm();
 		if (!HomePageText.hasProject(farm)) {
-			painter.fitted(context, Text.translatable(KEY + "home.no_project"), textX, well.y() + well.height() / 6, textWidth, NAME, false);
-			painter.fitted(context, Text.translatable(KEY + "home.no_project_hint"), textX, well.y() + well.height() / 6 + 13, textWidth, HINT, false);
+			painter.fitted(context, Text.translatable(KEY + "home.no_project"), picture.x() + home.pad(), picture.y() + picture.height() / 2 - 9, picture.width() - home.pad() * 2, NAME, false);
+			painter.fitted(context, Text.translatable(KEY + "home.no_project_hint"), picture.x() + home.pad(), picture.y() + picture.height() / 2 + 4, picture.width() - home.pad() * 2, HINT, false);
+			HomeArt.bar(painter, context, bar.x(), bar.y(), bar.width(), 0, 0);
 			return;
 		}
 		FarmOption option = FarmOptions.byId(farm).orElse(null);
-		ItemStack icon = option != null ? option.icon().getDefaultStack() : new ItemStack(Items.STRUCTURE_BLOCK);
 		Text name = option != null ? option.title() : SessionQueue.name(farm);
 		DreamTableScreenHandler handler = ui.handler();
 		int total = handler.getTotal();
@@ -161,15 +166,20 @@ public final class HomePage implements TablePage {
 		if (hovered) {
 			painter.ring(context, box.x(), box.y(), box.width(), box.height(), CYAN);
 		}
-		HomeArt.item(context, icon, well.x() + (well.width() - 32) / 2, well.y() + (well.height() - 32) / 2, 2);
-		int nameY = well.y() + well.height() / 10;
+		// A mob of the farm's kind when there is one, the farm's item otherwise.
+		EntityType<? extends LivingEntity> mob = MenuArt.mobFor(farm);
+		if (mob != null) {
+			MenuArt.mob(context, mob, picture.x() + 3, picture.y() + 3, square - 6, square - 6);
+		} else {
+			ItemStack icon = option != null ? option.icon().getDefaultStack() : new ItemStack(Items.STRUCTURE_BLOCK);
+			HomeArt.item(context, icon, picture.x() + (square - 32) / 2, picture.y() + (square - 32) / 2, 2);
+		}
+		int nameY = picture.y() + (picture.height() - 21) / 2;
 		painter.fitted(context, name, textX, nameY, textWidth, NAME, false);
 		painter.fitted(context, state, textX, nameY + 13, textWidth, HINT, false);
 		String percent = HomePageText.percent(done, total) + "%";
-		int percentWidth = painter.text().getWidth(percent);
-		int barY = well.bottom() - 8 - well.height() / 10;
-		HomeArt.bar(painter, context, textX, barY, textWidth - percentWidth - 6, done, total);
-		context.drawText(painter.text(), percent, box.right() - home.pad() - percentWidth, barY, NAME, false);
+		context.drawText(painter.text(), percent, box.right() - home.pad() - painter.text().getWidth(percent), box.y() + (home.heading() - 3 - 8) / 2 + 1, NAME, false);
+		HomeArt.bar(painter, context, bar.x(), bar.y(), bar.width(), done, total);
 		ui.regionRing(context, "current", box);
 	}
 
@@ -211,13 +221,13 @@ public final class HomePage implements TablePage {
 		Painter painter = ui.painter();
 		HomeArt.box(painter, context, home, home.choose(), Text.translatable(KEY + "choose"));
 		int smelters = Category.SMELTERS.ordinal();
-		hero(context, home, 0, "group_farms", "home.farms_line", false, MenuIcons.WHEAT, MenuIcons.COW,
+		hero(context, home, 0, "group_farms", "home.farms_line", false, Items.WHEAT.getDefaultStack(), Items.CARROT.getDefaultStack(),
 				() -> ui.go(DreamTableScreenHandler.PAGE_FARMS, DreamTableScreenHandler.BUTTON_FARMS_OPEN));
-		hero(context, home, 1, "group_utilities", "home.utilities_line", true, MenuIcons.FURNACE, MenuIcons.HOPPER,
+		hero(context, home, 1, "group_utilities", "home.utilities_line", true, Items.PISTON.getDefaultStack(), Items.REDSTONE_TORCH.getDefaultStack(),
 				() -> ui.go(DreamTableScreenHandler.PAGE_CATEGORY + smelters, DreamTableScreenHandler.BUTTON_CATEGORY + smelters));
 	}
 
-	private void hero(DrawContext context, HomeLayout home, int index, String title, String line, boolean slate, Identifier first, Identifier second, Runnable action) {
+	private void hero(DrawContext context, HomeLayout home, int index, String title, String line, boolean slate, ItemStack first, ItemStack second, Runnable action) {
 		UiRect bounds = home.hero(index);
 		Text name = Text.translatable(KEY + title);
 		boolean hovered = part("hero_" + index, bounds, name, Text.translatable(KEY + line), Text.empty(), false, true, action);
