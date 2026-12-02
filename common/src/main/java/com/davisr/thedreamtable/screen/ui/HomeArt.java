@@ -5,6 +5,7 @@ import com.davisr.thedreamtable.screen.ui.layout.HomeLayout;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -40,11 +41,7 @@ public final class HomeArt {
 		item(context, new ItemStack(ModItems.DREAM_TABLE.get()), logo.x(), logo.y(), 2);
 		Text title = Text.literal(Text.translatable("gui.the_dream_table.title").getString().toUpperCase(Locale.ROOT)).formatted(Formatting.BOLD);
 		int width = layout.gear().x() - layout.titleX() - 8;
-		if (painter.fits(title, width)) {
-			context.drawText(painter.text(), title, layout.titleX(), layout.titleY(), TITLE, true);
-		} else {
-			painter.fitted(context, title, layout.titleX(), layout.titleY(), width, TITLE, false);
-		}
+		painter.fitted(context, title, layout.titleX(), layout.titleY(), width, TITLE, false);
 		UiRect gear = layout.gear();
 		painter.buttonFrame(context, gear.x(), gear.y(), gear.width(), gear.height(), gearHovered, true, false);
 		painter.gear(context, gear.x() + (gear.width() - 16) / 2, gear.y() + (gear.height() - 16) / 2);
@@ -82,7 +79,7 @@ public final class HomeArt {
 	 * dark look; the other is the theme blue.
 	 */
 	public static void hero(Painter painter, DrawContext context, HomeLayout layout, UiRect bounds, boolean hovered, boolean slate, Text title,
-			Text description, ItemStack first, ItemStack second) {
+			Text description, Identifier first, Identifier second) {
 		if (slate) {
 			painter.frame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), NAVY, hovered ? 0xFF8DA0BF : 0xFF6B7C99, NAVY,
 					0xFF3B4A63, 0xFF2A364B, 0xFF5B6B86);
@@ -94,21 +91,18 @@ public final class HomeArt {
 		int width = bounds.width() - 12;
 		int x = bounds.x() + 6;
 		int top = bounds.y() + pad + 2;
-		// White on the card's blue reads best with the game's own shadow, which the cream panel does without.
-		int titleWidth = painter.text().getWidth(title);
-		if (titleWidth <= width) {
-			context.drawText(painter.text(), title, x + (width - titleWidth) / 2, top, TITLE, true);
-		} else {
-			painter.fitted(context, title, x, top, width, TITLE, true);
-		}
+		// No shadow: it read as a dark smear behind the letters on the card's blue.
+		painter.fitted(context, title, x, top, width, TITLE, true);
 		List<OrderedText> lines = painter.text().wrapLines(description, width);
 		for (int line = 0; line < Math.min(HERO_LINES, lines.size()); line++) {
 			OrderedText text = lines.get(line);
 			context.drawText(painter.text(), text, x + (width - painter.text().getWidth(text)) / 2, top + 16 + line * LINE, SUBTITLE, false);
 		}
-		int art = bounds.bottom() - pad - 32;
-		item(context, first, bounds.x() + bounds.width() / 2 - 34, art, 2);
-		item(context, second, bounds.x() + bounds.width() / 2 + 2, art, 2);
+		// The pictures sit in the middle of the room the text leaves.
+		int textEnd = top + 16 + Math.min(HERO_LINES, lines.size()) * LINE;
+		int art = textEnd + (bounds.bottom() - pad - textEnd - 32) / 2;
+		painter.icon(context, first, bounds.x() + bounds.width() / 2 - 34, art, 32);
+		painter.icon(context, second, bounds.x() + bounds.width() / 2 + 2, art, 32);
 	}
 
 	/** A progress bar, 8 px tall: a light track in a thin outline, filled with the theme blue. */

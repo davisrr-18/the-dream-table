@@ -14,7 +14,7 @@ An update for Minecraft 1.21.1.
 
 ### Menu
 
-- **New icons.** The Build tab shows bricks, My Builds a chest, My Schematics a painting, and the home page's Build Queue a clock and How It Works a guide book.
+- **New icons.** The tabs and the home page have icons drawn for the menu (bricks, a house, a blueprint, a viewfinder, a list, a question mark, a crate, a checklist, an arrow), and the Farms and Utilities cards show a sprout and an egg, and a cog and a bolt, instead of blocks.
 - **Tabs and cards.** Each tab is as wide as its name needs, so "My Schematics" fits, and a card alone on its row of the Build or category pages spans both columns.
 - **Fewer scrolls on wide screens.** The work page, My Schematics and a finished farm in My Builds put How It Works on its own line and pair their other buttons in two columns.
 - **Current Project.** The card now also appears for imported schematics and shows the build's state and progress.

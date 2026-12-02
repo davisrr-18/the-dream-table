@@ -1,49 +1,34 @@
 package com.davisr.thedreamtable.screen.ui;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import com.davisr.thedreamtable.TheDreamTableMod;
+import net.minecraft.util.Identifier;
 
 /**
- * The item each menu entry wears, in one place so the tabs, the home page's side menu and its buttons agree. Each says what
- * its entry holds: bricks to build, a chest for what you built, a painting for schematics, a clock for what waits in the queue.
+ * The mod's own 16 by 16 icons for the menu entries, in the menu's blue and cream, so the tabs, the home page's side menu and
+ * its buttons agree. They are drawn by {@code docs/tasks/2026-12-02-menu-icons/make_icons.py}; the Settings gear is
+ * {@code textures/gui/gear.png}.
  */
 public final class MenuIcons {
+	public static final Identifier BUILD = icon("build");
+	public static final Identifier MY_BUILDS = icon("my_builds");
+	public static final Identifier SCHEMATICS = icon("schematics");
+	public static final Identifier CAPTURE = icon("capture");
+	public static final Identifier QUEUE = icon("queue");
+	public static final Identifier HOW_IT_WORKS = icon("how_it_works");
+	public static final Identifier MATERIALS = icon("materials");
+	public static final Identifier REQUIREMENTS = icon("requirements");
+	public static final Identifier BACK = icon("back");
+	public static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
+	/** Pictures for the two big cards, drawn at double size. */
+	public static final Identifier SPROUT = icon("art_sprout");
+	public static final Identifier EGG = icon("art_egg");
+	public static final Identifier COG = icon("art_cog");
+	public static final Identifier BOLT = icon("art_bolt");
+
 	private MenuIcons() {
 	}
 
-	public static ItemStack build() {
-		return Items.BRICKS.getDefaultStack();
-	}
-
-	public static ItemStack myBuilds() {
-		return Items.CHEST.getDefaultStack();
-	}
-
-	public static ItemStack schematics() {
-		return Items.PAINTING.getDefaultStack();
-	}
-
-	public static ItemStack capture() {
-		return Items.SPYGLASS.getDefaultStack();
-	}
-
-	public static ItemStack queue() {
-		return Items.CLOCK.getDefaultStack();
-	}
-
-	public static ItemStack howItWorks() {
-		return Items.KNOWLEDGE_BOOK.getDefaultStack();
-	}
-
-	public static ItemStack materials() {
-		return Items.BARREL.getDefaultStack();
-	}
-
-	public static ItemStack requirements() {
-		return Items.PAPER.getDefaultStack();
-	}
-
-	public static ItemStack back() {
-		return Items.OAK_DOOR.getDefaultStack();
+	private static Identifier icon(String name) {
+		return Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/menu/" + name + ".png");
 	}
 }

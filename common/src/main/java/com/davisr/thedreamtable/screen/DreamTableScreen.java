@@ -54,6 +54,7 @@ import net.minecraft.client.gui.widget.EditBoxWidget;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.item.Items;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.sound.SoundEvents;
@@ -718,14 +719,13 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		return Text.translatable("gui.the_dream_table.tab." + tab.name().toLowerCase(Locale.ROOT));
 	}
 
-	private static ItemStack tabIcon(PrimaryTab tab) {
-		return new ItemStack(switch (tab) {
-			case BUILD -> MenuIcons.build().getItem();
-			case FARMS -> MenuIcons.myBuilds().getItem();
-			case SCHEMATICS -> MenuIcons.schematics().getItem();
-			// An empty stack: the painter draws the gear.
-			case SETTINGS -> Items.AIR;
-		});
+	private static Identifier tabIcon(PrimaryTab tab) {
+		return switch (tab) {
+			case BUILD -> MenuIcons.BUILD;
+			case FARMS -> MenuIcons.MY_BUILDS;
+			case SCHEMATICS -> MenuIcons.SCHEMATICS;
+			case SETTINGS -> MenuIcons.GEAR;
+		};
 	}
 
 	private void updateHologram() {

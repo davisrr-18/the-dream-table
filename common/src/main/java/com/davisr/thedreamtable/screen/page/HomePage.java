@@ -17,6 +17,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.util.Identifier;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
@@ -82,11 +83,7 @@ public final class HomePage implements TablePage {
 			int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, true, selected);
 			int inset = home.pad() + 4;
 			int iconY = bounds.y() + (bounds.height() - 16) / 2;
-			if (index == HomeLayout.ITEMS - 1) {
-				painter.gear(context, bounds.x() + inset, iconY);
-			} else {
-				context.drawItem(sideIcon(index), bounds.x() + inset, iconY);
-			}
+			painter.icon(context, sideIcon(index), bounds.x() + inset, iconY, 16);
 			painter.fitted(context, label, bounds.x() + inset + 22, bounds.y() + (bounds.height() - 8) / 2, bounds.width() - inset * 2 - 22, color, false);
 			ui.regionRing(context, "side_" + index, bounds);
 		}
@@ -105,13 +102,14 @@ public final class HomePage implements TablePage {
 		};
 	}
 
-	private static ItemStack sideIcon(int index) {
+	private static Identifier sideIcon(int index) {
 		return switch (index) {
-			case 0 -> MenuIcons.build();
-			case 1 -> MenuIcons.myBuilds();
-			case 2 -> MenuIcons.schematics();
-			case 3 -> MenuIcons.capture();
-			default -> MenuIcons.queue();
+			case 0 -> MenuIcons.BUILD;
+			case 1 -> MenuIcons.MY_BUILDS;
+			case 2 -> MenuIcons.SCHEMATICS;
+			case 3 -> MenuIcons.CAPTURE;
+			case 4 -> MenuIcons.QUEUE;
+			default -> MenuIcons.GEAR;
 		};
 	}
 
@@ -184,23 +182,23 @@ public final class HomePage implements TablePage {
 		Text note = !project ? Text.translatable(KEY + "home.note_no_project") : !guide ? Text.translatable(KEY + "home.note_no_guide") : Text.empty();
 		int noteWidth = painter.text().getWidth(note);
 		context.drawText(painter.text(), note, box.right() - home.pad() - noteWidth, box.y() + (home.heading() - 3 - 8) / 2 + 1, HINT, false);
-		action(context, home, 0, "info_button", MenuIcons.howItWorks(), guide, note,
+		action(context, home, 0, "info_button", MenuIcons.HOW_IT_WORKS, guide, note,
 				() -> ui.go(DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.BUTTON_FARM_INFO));
-		action(context, home, 1, "materials", MenuIcons.materials(), project, note,
+		action(context, home, 1, "materials", MenuIcons.MATERIALS, project, note,
 				() -> ui.go(DreamTableScreenHandler.PAGE_MATERIALS, DreamTableScreenHandler.BUTTON_MATERIALS));
-		action(context, home, 2, "requirements", MenuIcons.requirements(), project, note,
+		action(context, home, 2, "requirements", MenuIcons.REQUIREMENTS, project, note,
 				() -> ui.go(DreamTableScreenHandler.PAGE_REQUIREMENTS, DreamTableScreenHandler.BUTTON_REQUIREMENTS));
-		action(context, home, 3, "back", MenuIcons.back(), true, Text.empty(), () -> ui.actions().close());
+		action(context, home, 3, "back", MenuIcons.BACK, true, Text.empty(), () -> ui.actions().close());
 	}
 
-	private void action(DrawContext context, HomeLayout home, int index, String key, ItemStack icon, boolean enabled, Text reason, Runnable action) {
+	private void action(DrawContext context, HomeLayout home, int index, String key, Identifier icon, boolean enabled, Text reason, Runnable action) {
 		Painter painter = ui.painter();
 		UiRect bounds = home.action(index);
 		Text label = Text.translatable(KEY + key);
 		boolean hovered = part("action_" + index, bounds, label, Text.empty(), enabled ? Text.empty() : reason, false, enabled, action);
 		int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, enabled, false);
 		int inset = home.pad() - 2;
-		context.drawItem(icon, bounds.x() + inset, bounds.y() + (bounds.height() - 16) / 2);
+		painter.icon(context, icon, bounds.x() + inset, bounds.y() + (bounds.height() - 16) / 2, 16);
 		painter.fitted(context, label, bounds.x() + inset + 22, bounds.y() + (bounds.height() - 8) / 2, bounds.width() - inset * 2 - 22, color, false);
 		ui.regionRing(context, "action_" + index, bounds);
 	}
@@ -211,13 +209,13 @@ public final class HomePage implements TablePage {
 		Painter painter = ui.painter();
 		HomeArt.box(painter, context, home, home.choose(), Text.translatable(KEY + "choose"));
 		int smelters = Category.SMELTERS.ordinal();
-		hero(context, home, 0, "group_farms", "home.farms_line", false, Items.HAY_BLOCK.getDefaultStack(), Items.BEEF.getDefaultStack(),
+		hero(context, home, 0, "group_farms", "home.farms_line", false, MenuIcons.SPROUT, MenuIcons.EGG,
 				() -> ui.go(DreamTableScreenHandler.PAGE_FARMS, DreamTableScreenHandler.BUTTON_FARMS_OPEN));
-		hero(context, home, 1, "group_utilities", "home.utilities_line", true, Items.FURNACE.getDefaultStack(), Items.REDSTONE.getDefaultStack(),
+		hero(context, home, 1, "group_utilities", "home.utilities_line", true, MenuIcons.COG, MenuIcons.BOLT,
 				() -> ui.go(DreamTableScreenHandler.PAGE_CATEGORY + smelters, DreamTableScreenHandler.BUTTON_CATEGORY + smelters));
 	}
 
-	private void hero(DrawContext context, HomeLayout home, int index, String title, String line, boolean slate, ItemStack first, ItemStack second, Runnable action) {
+	private void hero(DrawContext context, HomeLayout home, int index, String title, String line, boolean slate, Identifier first, Identifier second, Runnable action) {
 		UiRect bounds = home.hero(index);
 		Text name = Text.translatable(KEY + title);
 		boolean hovered = part("hero_" + index, bounds, name, Text.translatable(KEY + line), Text.empty(), false, true, action);
