@@ -55,7 +55,7 @@ final class HomeFarms {
 		boolean overBack = parts.add("farms_back", back, Text.translatable(KEY + "back"), Text.empty(), false, true,
 				() -> ui.go(DreamTableScreenHandler.PAGE_SELECT, DreamTableScreenHandler.BUTTON_MENU));
 		painter.buttonFrame(context, back.x(), back.y(), back.width(), back.height(), overBack, true, false);
-		painter.iconAtOwnSize(context, MenuIcons.BACK_LARGE, back.x() + (back.width() - MenuIcons.LARGE) / 2, back.y() + (back.height() - MenuIcons.LARGE) / 2, MenuIcons.LARGE);
+		painter.iconAtOwnSize(context, MenuIcons.BACK, back.x() + (back.width() - 16) / 2, back.y() + (back.height() - 16) / 2, 16);
 		ui.regionRing(context, "farms_back", back);
 		HomeArt.title(painter, context, Text.translatable(KEY + "group_farms"), back.right() + home.pad(), back.y() + (back.height() - 8) / 2,
 				home.farmsSearch().x() - back.right() - home.pad() * 2);
@@ -82,19 +82,14 @@ final class HomeFarms {
 			context.drawText(painter.text(), none, first.x() + (first.width() - painter.text().getWidth(none)) / 2, first.bottom(), HINT, false);
 		}
 
-		pager(context, home, 0, MenuIcons.BACK_LARGE, Text.translatable(KEY + "home.farms_previous"), page > 0, -1);
-		pager(context, home, 1, MenuIcons.FORWARD_LARGE, Text.translatable(KEY + "home.farms_next"), page < pages - 1, 1);
+		pager(context, home, 0, MenuIcons.BACK, Text.translatable(KEY + "home.farms_previous"), page > 0, -1);
+		pager(context, home, 1, MenuIcons.FORWARD, Text.translatable(KEY + "home.farms_next"), page < pages - 1, 1);
 		String number = (page + 1) + "/" + pages;
 		UiRect previous = home.farmsPager(0);
 		int middle = (previous.right() + home.farmsPager(1).x()) / 2;
-		int numberX = middle - painter.text().getWidth(number);
-		int numberY = previous.y() + (previous.height() - 16) / 2;
-		var matrices = context.getMatrices();
-		matrices.push();
-		matrices.translate(numberX, numberY, 0);
-		matrices.scale(2, 2, 1);
-		context.drawText(painter.text(), number, 0, 0, NAME, false);
-		matrices.pop();
+		int numberX = middle - painter.text().getWidth(number) / 2;
+		int numberY = previous.y() + (previous.height() - 8) / 2;
+		context.drawText(painter.text(), number, numberX, numberY, NAME, false);
 	}
 
 	private void pager(DrawContext context, HomeLayout home, int index, Identifier icon, Text spoken, boolean enabled, int step) {
@@ -106,7 +101,7 @@ final class HomeFarms {
 			ui.actions().click();
 		});
 		painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, enabled, false);
-		painter.iconAtOwnSize(context, icon, bounds.x() + (bounds.width() - MenuIcons.LARGE) / 2, bounds.y() + (bounds.height() - MenuIcons.LARGE) / 2, MenuIcons.LARGE, enabled);
+		painter.iconAtOwnSize(context, icon, bounds.x() + (bounds.width() - 16) / 2, bounds.y() + (bounds.height() - 16) / 2, 16, enabled);
 		ui.regionRing(context, key, bounds);
 	}
 

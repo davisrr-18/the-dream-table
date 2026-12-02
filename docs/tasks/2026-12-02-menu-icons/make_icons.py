@@ -290,7 +290,7 @@ def back_l():  # arrow pointing left
     c = L()
     c.rect(9, 9, 21, 14, "B"); c.rect(9, 9, 21, 10, "L")
     for x in range(2, 11):
-        half = (x - 2) * 1.25
+        half = (x - 2) + 0.5
         for y in range(24):
             if abs(y - 11.5) <= half:
                 c.px(x, y, "L" if y < 11.5 else "B")
@@ -312,12 +312,16 @@ def back():  # 16 px arrow pointing left, same style as back_l
     c = Canvas()
     c.rect(6, 6, 14, 9, "B"); c.rect(6, 6, 14, 6, "L")
     for x in range(1, 7):
-        half = (x - 1) * 1.15
+        half = (x - 1) + 0.5
         for y in range(16):
             if abs(y - 7.5) <= half:
                 c.px(x, y, "L" if y < 7.5 else "B")
     c.outline("N")
     return c
+
+
+def forward():  # 16 px arrow pointing right, same pixels as back flipped
+    return flip_x(back())
 
 
 def gear_l():
@@ -350,7 +354,7 @@ def builds():  # the same house for the 16 px tabs
 
 
 ICONS = {
-    "build": build, "my_builds": builds, "schematics": schematics, "back": back,
+    "build": build, "my_builds": builds, "schematics": schematics, "back": back, "forward": forward,
 }
 
 LARGE = {

@@ -233,15 +233,17 @@ class HomeLayoutTest {
 
 	@Test
 	void theFarmsPagePartsAreInsideTheContentAreaBesideTheSideMenuAndApart() {
-		assertEquals(56, at(0).farmsBack().width());
-		assertEquals(28, at(0).farmsBack().height());
+		assertEquals(40, at(0).farmsBack().width());
+		assertEquals(22, at(0).farmsBack().height());
 		assertEquals(28, at(0).farmsFilter(0).height());
-		assertEquals(52, at(0).farmsPager(0).width());
-		assertEquals(28, at(0).farmsPager(0).height());
-		assertEquals(52, at(0).farmsPager(1).width());
-		assertEquals(28, at(0).farmsPager(1).height());
+		assertEquals(36, at(0).farmsPager(0).width());
+		assertEquals(20, at(0).farmsPager(0).height());
+		assertEquals(36, at(0).farmsPager(1).width());
+		assertEquals(20, at(0).farmsPager(1).height());
 		atEverySize(home -> {
-			assertTrue(home.farmsPager(1).x() - home.farmsPager(0).right() >= 76, "room for 2x page number");
+			assertTrue(home.farmsPager(1).x() - home.farmsPager(0).right() >= 36, "room for page number");
+			assertEquals(home.item(HomeLayout.ITEMS - 1).bottom(), home.farmCard(HomeLayout.FARMS_PER_PAGE - 1).bottom(), home.percent() + "%: last card bottom");
+			assertTrue(home.farmsPager(0).y() > home.farmCard(HomeLayout.FARMS_PER_PAGE - 1).bottom(), home.percent() + "%: pager below cards");
 			List<UiRect> parts = new ArrayList<>(List.of(home.farmsBack(), home.farmsSearch(), home.farmsPager(0), home.farmsPager(1)));
 			for (int index = 0; index < HomeLayout.FARM_FILTERS; index++) {
 				parts.add(home.farmsFilter(index));

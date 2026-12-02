@@ -41,3 +41,25 @@ List changed files, the commands run with their results, and what was not verifi
 
 ## Not verified
 User's in-game test, pt_br, NeoForge, Forge, other GUI scales.
+
+## Round 2 (user, 2026-12-02, after `9f414ae`)
+Same rules as above (read `CLAUDE.md` and `.cursor/rules/`, no commit, no push, no `curseforge/`, smallest diff).
+
+1. **Cards down to the side menu's end**: the bottom of the second card row lines up with the bottom of the Settings
+   side button (`home.item(HomeLayout.ITEMS - 1).bottom()`). Cards keep their 3x2 grid and gaps; they grow taller.
+2. **Pager moves to the strip under the cards and shrinks**: buttons `s(36)` x `s(20)`, top at
+   `item(ITEMS - 1).bottom() + s(4)`, so the bottom stays inside the content area (`panel.bottom - 6`). Centered under
+   the cards, with the page number between them at **normal (1x) text size**, no matrix scaling.
+3. **Smaller Farms back button**: `s(40)` x `s(22)`, vertically centered in the `s(28)` title row.
+4. **Arrows look jagged**: `back_l` uses a head slope of 1.25 (`half = (x - 2) * 1.25`), which makes an uneven
+   staircase. Redraw the arrow head with a slope of exactly 1 (a clean 45 degree edge) in `back_l` (24 px) and `back`
+   (16 px), same colors and outline; `forward_l` and a new 16 px `forward` are their mirror images. Keep the 24 px one on
+   the home page's quick action; the pager and the Farms back button use the **16 px** arrows (`MenuIcons.BACK`,
+   new `MenuIcons.FORWARD`), centered in the button; dimmed when disabled as now.
+5. `HomeLayoutTest`: update the size asserts; assert the last card's bottom equals the Settings button's bottom, the
+   pager is below the cards and inside the content area, at 100, 105 and 120 percent. Keep card height >= 71.
+
+Acceptance as above: `./gradlew build`; screenshots of Farms page 1 and 2 and the home page (quick action Back) at
+1920x1080 into `build/ui-preview/farms-adjust/round2-*.png`, harness and world copy removed, `options.txt` restored.
+
+Round 2 result: implemented by `agy`, reviewed by Claude (diff, zoomed captures, `./gradlew build`). Arrow heads now at 45 degrees; last card row ends at the Settings button. Waiting for the user's in-game yes.

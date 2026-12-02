@@ -185,7 +185,7 @@ public record HomeLayout(int x, int y, int percent) {
 	}
 
 	public UiRect farmsBack() {
-		return new UiRect(x + boxX(), y + top(), s(56), s(28));
+		return new UiRect(x + boxX(), y + top() + (s(28) - s(22)) / 2, s(40), s(22));
 	}
 
 	public UiRect farmsSearch() {
@@ -195,21 +195,28 @@ public record HomeLayout(int x, int y, int percent) {
 	/** The filter buttons in one row: all farms, then one per category. */
 	public UiRect farmsFilter(int index) {
 		int width = (contentWidth() - s(6) * (FARM_FILTERS - 1)) / FARM_FILTERS;
-		return new UiRect(x + boxX() + index * (width + s(6)), farmsBack().bottom() + s(8), width, s(28));
+		return new UiRect(x + boxX() + index * (width + s(6)), y + top() + s(28) + s(8), width, s(28));
 	}
 
 	public UiRect farmCard(int index) {
 		int gap = s(8);
 		int top = farmsFilter(0).bottom() + gap;
+		int bottom = item(ITEMS - 1).bottom();
 		int width = (contentWidth() - gap * (FARM_COLUMNS - 1)) / FARM_COLUMNS;
-		int height = (farmsPager(0).y() - gap - top - gap) / 2;
-		return new UiRect(x + boxX() + index % FARM_COLUMNS * (width + gap), top + index / FARM_COLUMNS * (height + gap), width, height);
+		int firstHeight = (bottom - top - gap) / 2;
+		int row = index / FARM_COLUMNS;
+		int cardY = row == 0 ? top : top + firstHeight + gap;
+		int height = row == 0 ? firstHeight : bottom - cardY;
+		return new UiRect(x + boxX() + index % FARM_COLUMNS * (width + gap), cardY, width, height);
 	}
 
 	/** The pager's arrows under the cards: 0 goes back a page, 1 goes forward; the page number stands between them. */
 	public UiRect farmsPager(int index) {
-		int width = s(52);
+		int width = s(36);
+		int height = s(20);
 		int middle = x + boxX() + contentWidth() / 2;
-		return new UiRect(index == 0 ? middle - s(40) - width : middle + s(40), panel().bottom() - s(12) - s(28), width, s(28));
+		int halfGap = s(24);
+		int pagerTop = item(ITEMS - 1).bottom() + s(4);
+		return new UiRect(index == 0 ? middle - halfGap - width : middle + halfGap, pagerTop, width, height);
 	}
 }

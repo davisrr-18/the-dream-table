@@ -14,6 +14,7 @@ public final class MenuIcons {
 	public static final Identifier MY_BUILDS = icon("my_builds");
 	public static final Identifier SCHEMATICS = icon("schematics");
 	public static final Identifier BACK = icon("back");
+	public static final Identifier FORWARD = icon("forward");
 	public static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
 	/** The size of the icons below, which are drawn for the home page's bigger buttons. */
 	public static final int LARGE = 24;
