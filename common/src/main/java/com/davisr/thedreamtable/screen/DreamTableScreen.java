@@ -213,7 +213,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		}
 		TablePage page = page();
 		if (home != null) {
-			painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(), Text.empty(), Text.empty());
+			painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(), HomeLayout.HEADER, Text.empty(), Text.empty());
 			UiControl gear = tabControls.get(PrimaryTab.SETTINGS);
 			HomeArt.header(painter, context, home, gear.isMouseOver(mouseX, mouseY) || gear.isFocused(), keyboardFocus && gear.isFocused());
 		} else {

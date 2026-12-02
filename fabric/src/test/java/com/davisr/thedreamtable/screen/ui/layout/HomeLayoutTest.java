@@ -26,20 +26,20 @@ class HomeLayoutTest {
 
 	@Test
 	void fitsOnlyWhereTheWholeWindowAndItsMarginFit() {
-		assertTrue(HomeLayout.fits(480, 264), "a 1080p screen at GUI scale 4 is 480 by 270");
-		assertTrue(HomeLayout.fits(480, 270));
-		assertFalse(HomeLayout.fits(479, 270));
-		assertFalse(HomeLayout.fits(640, 263));
-		assertFalse(HomeLayout.fits(420, 360), "the plain wide first page has room only up to 384 px");
+		assertTrue(HomeLayout.fits(576, 320));
+		assertTrue(HomeLayout.fits(640, 360), "a 1080p screen at GUI scale 3");
+		assertFalse(HomeLayout.fits(575, 360));
+		assertFalse(HomeLayout.fits(640, 319));
+		assertFalse(HomeLayout.fits(480, 270), "a 1080p screen at GUI scale 4 keeps the plain first page");
 	}
 
 	@Test
 	void theWindowIsCenteredAtItsFixedSize() {
 		UiRect panel = HOME.panel();
-		assertEquals(480, panel.width());
-		assertEquals(ScreenGeometry.PANEL_HEIGHT, panel.height());
-		assertEquals((640 - 480) / 2, panel.x());
-		assertEquals((360 - 256) / 2, panel.y());
+		assertEquals(576, panel.width());
+		assertEquals(312, panel.height());
+		assertEquals((640 - 576) / 2, panel.x());
+		assertEquals((360 - 312) / 2, panel.y());
 	}
 
 	@Test
@@ -60,7 +60,9 @@ class HomeLayoutTest {
 		UiRect header = ScreenGeometry.home(HOME).header();
 		assertTrue(header.contains(HOME.gear()));
 		assertTrue(header.contains(HOME.logo()));
-		assertTrue(HOME.titleX() > HOME.logo().right());
+		assertTrue(HOME.titleX() >= HOME.logo().right() + 12, "the title stands clear of the picture");
+		assertEquals(HOME.logo().y() + HOME.logo().height() / 2, HOME.titleY() + 4, "the title's line is centered on the picture");
+		assertTrue(HOME.logo().x() - HOME.panel().x() <= 8 && HOME.logo().y() - HOME.panel().y() <= 3, "the picture sits at the top left");
 		assertTrue(HOME.titleX() < HOME.gear().x());
 	}
 
@@ -78,6 +80,16 @@ class HomeLayoutTest {
 				assertFalse(overlap(all.get(first), all.get(second)), all.get(first) + " covers " + all.get(second));
 			}
 		}
+	}
+
+	@Test
+	void thePartsKeepRoomBetweenThem() {
+		assertTrue(HOME.item(1).y() - HOME.item(0).bottom() >= 6, "side menu entries");
+		assertTrue(HOME.choose().y() - HOME.project().bottom() >= 12, "rows");
+		assertTrue(HOME.actions().x() - HOME.project().right() >= 10, "project and actions");
+		assertTrue(HOME.queue().x() - HOME.choose().right() >= 10, "choices and queue");
+		assertTrue(HOME.project().x() - HOME.item(0).right() >= 14, "side menu and boxes");
+		assertTrue(HOME.action(2).y() - HOME.action(0).bottom() >= 6 && HOME.action(1).x() - HOME.action(0).right() >= 6, "quick actions");
 	}
 
 	@Test

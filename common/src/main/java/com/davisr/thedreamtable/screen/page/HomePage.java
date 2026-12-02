@@ -80,11 +80,11 @@ public final class HomePage implements TablePage {
 			boolean hovered = part("side_" + index, bounds, label, Text.empty(), Text.empty(), selected, true, sideAction(index));
 			int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, true, selected);
 			if (index == HomeLayout.ITEMS - 1) {
-				painter.gear(context, bounds.x() + 6, bounds.y() + 5);
+				painter.gear(context, bounds.x() + 10, bounds.y() + 8);
 			} else {
-				context.drawItem(sideIcon(index), bounds.x() + 6, bounds.y() + 5);
+				context.drawItem(sideIcon(index), bounds.x() + 10, bounds.y() + 8);
 			}
-			painter.fitted(context, label, bounds.x() + 26, bounds.y() + 9, bounds.width() - 32, color, false);
+			painter.fitted(context, label, bounds.x() + 32, bounds.y() + 12, bounds.width() - 40, color, false);
 			ui.regionRing(context, "side_" + index, bounds);
 		}
 		UiRect version = home.version();
@@ -137,12 +137,12 @@ public final class HomePage implements TablePage {
 		HomeArt.box(painter, context, box, Text.translatable(KEY + "group_current"));
 		UiRect well = home.projectIcon();
 		HomeArt.well(painter, context, well);
-		int textX = well.right() + 5;
-		int textWidth = box.right() - 6 - textX;
+		int textX = well.right() + HomeLayout.PAD;
+		int textWidth = box.right() - HomeLayout.PAD - textX;
 		String farm = ui.farm();
 		if (!HomePageText.hasProject(farm)) {
-			painter.fitted(context, Text.translatable(KEY + "home.no_project"), textX, box.y() + HomeLayout.HEADING + 8, textWidth, NAME, false);
-			painter.fitted(context, Text.translatable(KEY + "home.no_project_hint"), textX, box.y() + HomeLayout.HEADING + 19, textWidth, HINT, false);
+			painter.fitted(context, Text.translatable(KEY + "home.no_project"), textX, well.y() + 8, textWidth, NAME, false);
+			painter.fitted(context, Text.translatable(KEY + "home.no_project_hint"), textX, well.y() + 21, textWidth, HINT, false);
 			return;
 		}
 		FarmOption option = FarmOptions.byId(farm).orElse(null);
@@ -158,13 +158,13 @@ public final class HomePage implements TablePage {
 		if (hovered) {
 			painter.ring(context, box.x(), box.y(), box.width(), box.height(), CYAN);
 		}
-		HomeArt.item(context, icon, well.x() + 4, well.y() + 4, 2);
-		painter.fitted(context, name, textX, box.y() + HomeLayout.HEADING + 8, textWidth, NAME, false);
-		painter.fitted(context, state, textX, box.y() + HomeLayout.HEADING + 19, textWidth, HINT, false);
+		HomeArt.item(context, icon, well.x() + 9, well.y() + 9, 2);
+		painter.fitted(context, name, textX, well.y() + 5, textWidth, NAME, false);
+		painter.fitted(context, state, textX, well.y() + 18, textWidth, HINT, false);
 		String percent = HomePageText.percent(done, total) + "%";
 		int percentWidth = painter.text().getWidth(percent);
-		HomeArt.bar(painter, context, textX, box.y() + HomeLayout.HEADING + 31, textWidth - percentWidth - 4, done, total);
-		context.drawText(painter.text(), percent, box.right() - 6 - percentWidth, box.y() + HomeLayout.HEADING + 31, NAME, false);
+		HomeArt.bar(painter, context, textX, well.y() + 34, textWidth - percentWidth - 6, done, total);
+		context.drawText(painter.text(), percent, box.right() - HomeLayout.PAD - percentWidth, well.y() + 34, NAME, false);
 		ui.regionRing(context, "current", box);
 	}
 
@@ -178,7 +178,7 @@ public final class HomePage implements TablePage {
 		boolean guide = project && FarmInfo.hasInfo(ui.farm());
 		Text note = !project ? Text.translatable(KEY + "home.note_no_project") : !guide ? Text.translatable(KEY + "home.note_no_guide") : Text.empty();
 		int noteWidth = painter.text().getWidth(note);
-		context.drawText(painter.text(), note, box.right() - 6 - noteWidth, box.y() + 4, HINT, false);
+		context.drawText(painter.text(), note, box.right() - HomeLayout.PAD - noteWidth, box.y() + 7, HINT, false);
 		action(context, home, 0, "info_button", Items.WRITABLE_BOOK.getDefaultStack(), guide, note,
 				() -> ui.go(DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.BUTTON_FARM_INFO));
 		action(context, home, 1, "materials", Items.BARREL.getDefaultStack(), project, note,
@@ -194,8 +194,8 @@ public final class HomePage implements TablePage {
 		Text label = Text.translatable(KEY + key);
 		boolean hovered = part("action_" + index, bounds, label, Text.empty(), enabled ? Text.empty() : reason, false, enabled, action);
 		int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, enabled, false);
-		context.drawItem(icon, bounds.x() + 4, bounds.y() + 3);
-		painter.fitted(context, label, bounds.x() + 22, bounds.y() + 7, bounds.width() - 26, color, false);
+		context.drawItem(icon, bounds.x() + 6, bounds.y() + 5);
+		painter.fitted(context, label, bounds.x() + 28, bounds.y() + 9, bounds.width() - 34, color, false);
 		ui.regionRing(context, "action_" + index, bounds);
 	}
 
@@ -228,24 +228,24 @@ public final class HomePage implements TablePage {
 		List<String> queued = ui.handler().getQueuedFarms();
 		if (queued.size() > HomeLayout.QUEUE_ROWS) {
 			Text more = Text.translatable(KEY + "home.queue_more", queued.size() - HomeLayout.QUEUE_ROWS);
-			context.drawText(painter.text(), more, box.right() - 6 - painter.text().getWidth(more), box.y() + 4, HINT, false);
+			context.drawText(painter.text(), more, box.right() - HomeLayout.PAD - painter.text().getWidth(more), box.y() + 7, HINT, false);
 		}
 		if (queued.isEmpty()) {
 			Text none = Text.translatable(KEY + "home.queue_none");
 			UiRect first = home.queueRow(0);
-			context.drawText(painter.text(), none, box.x() + (box.width() - painter.text().getWidth(none)) / 2, first.y() + 22, HINT, false);
+			context.drawText(painter.text(), none, box.x() + (box.width() - painter.text().getWidth(none)) / 2, first.y() + 28, HINT, false);
 		}
 		for (int index = 0; index < Math.min(HomeLayout.QUEUE_ROWS, queued.size()); index++) {
 			UiRect row = home.queueRow(index);
 			painter.ring(context, row.x(), row.y(), row.width(), row.height(), 0xFF6F95BA);
 			context.fill(row.x() + 1, row.y() + 1, row.right() - 1, row.bottom() - 1, CARD_FILL);
-			UiRect badge = new UiRect(row.x() + 4, row.y() + 5, 14, 14);
+			UiRect badge = new UiRect(row.x() + 5, row.y() + 4, 16, 16);
 			HomeArt.well(painter, context, badge);
 			String number = Integer.toString(index + 1);
-			context.drawText(painter.text(), number, badge.x() + (badge.width() - painter.text().getWidth(number)) / 2 + 1, badge.y() + 3, NAME, false);
-			painter.fitted(context, SessionQueue.name(queued.get(index)), row.x() + 22, row.y() + 4, row.width() - 26, NAME, false);
-			painter.fitted(context, Text.translatable(KEY + (index == 0 ? "queue_entry_next" : "queue_entry_waiting")), row.x() + 22, row.y() + 13,
-					row.width() - 26, index == 0 ? ACCENT : HINT, false);
+			context.drawText(painter.text(), number, badge.x() + (badge.width() - painter.text().getWidth(number)) / 2 + 1, badge.y() + 4, NAME, false);
+			painter.fitted(context, SessionQueue.name(queued.get(index)), row.x() + 28, row.y() + 4, row.width() - 34, NAME, false);
+			painter.fitted(context, Text.translatable(KEY + (index == 0 ? "queue_entry_next" : "queue_entry_waiting")), row.x() + 28, row.y() + 13,
+					row.width() - 34, index == 0 ? ACCENT : HINT, false);
 		}
 		queueButton(context, home, 0, "queue_clear", !queued.isEmpty(), () -> ui.actions().press(DreamTableScreenHandler.BUTTON_QUEUE_CLEAR));
 		queueButton(context, home, 1, "home.queue_view", true, () -> ui.go(DreamTableScreenHandler.PAGE_QUEUE, DreamTableScreenHandler.BUTTON_QUEUE_OPEN));
@@ -257,7 +257,7 @@ public final class HomePage implements TablePage {
 		Text label = Text.translatable(KEY + key);
 		boolean hovered = part("queue_button_" + index, bounds, label, Text.empty(), enabled ? Text.empty() : Text.translatable(KEY + "home.queue_none"), false, enabled, action);
 		int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, enabled, false);
-		painter.fitted(context, label, bounds.x() + 3, bounds.y() + 6, bounds.width() - 6, color, true);
+		painter.fitted(context, label, bounds.x() + 3, bounds.y() + 7, bounds.width() - 6, color, true);
 		ui.regionRing(context, "queue_button_" + index, bounds);
 	}
 

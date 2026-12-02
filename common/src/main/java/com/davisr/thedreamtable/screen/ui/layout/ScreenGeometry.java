@@ -64,7 +64,7 @@ public record ScreenGeometry(
 	 */
 	public static ScreenGeometry home(HomeLayout layout) {
 		UiRect panel = layout.panel();
-		UiRect header = new UiRect(panel.x(), panel.y(), panel.width(), HEADER_HEIGHT);
+		UiRect header = new UiRect(panel.x(), panel.y(), panel.width(), HomeLayout.HEADER);
 		UiRect tabs = new UiRect(panel.x(), header.bottom(), panel.width(), 0);
 		UiRect toolbar = new UiRect(panel.x(), tabs.bottom(), panel.width(), 0);
 		UiRect viewport = new UiRect(panel.x(), toolbar.bottom(), panel.width(), panel.bottom() - toolbar.bottom());

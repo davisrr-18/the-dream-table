@@ -29,7 +29,11 @@ public final class Painter {
 	}
 
 	public void panel(DrawContext context, int x, int y, int w, int height, Text title, Text subtitle) {
-		int header = ScreenGeometry.HEADER_HEIGHT;
+		panel(context, x, y, w, height, ScreenGeometry.HEADER_HEIGHT, title, subtitle);
+	}
+
+	/** The panel with a header {@code header} pixels tall, for a page that draws its own header contents. */
+	public void panel(DrawContext context, int x, int y, int w, int height, int header, Text title, Text subtitle) {
 		context.fill(x + 3, y + 4, x + w + 3, y + height + 4, 0x30000000);
 
 		fillTop(context, x - 1, y - 1, x + w + 1, y + header, 0xFF0A2A4E);
