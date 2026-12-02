@@ -222,7 +222,7 @@ public record HomeLayout(int x, int y, int percent) {
 
 	// The work page, beside the side menu
 
-	public static final int WORK_BUTTONS = 6;
+	public static final int WORK_BUTTONS = 5;
 
 	public UiRect workButton(int index) {
 		int top = farmsFilter(0).y();

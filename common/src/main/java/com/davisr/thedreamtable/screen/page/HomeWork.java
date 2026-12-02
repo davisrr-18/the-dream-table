@@ -3,7 +3,6 @@ package com.davisr.thedreamtable.screen.page;
 import com.davisr.thedreamtable.block.entity.SessionQueue;
 import com.davisr.thedreamtable.client.FarmFaces;
 import com.davisr.thedreamtable.client.FarmModel;
-import com.davisr.thedreamtable.farm.FarmInfo;
 import com.davisr.thedreamtable.farm.FarmOptions;
 import com.davisr.thedreamtable.farm.FarmOptions.Category;
 import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
@@ -25,6 +24,7 @@ import net.minecraft.util.math.RotationAxis;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
 
@@ -34,14 +34,28 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
 final class HomeWork {
 	private static final String KEY = "gui.the_dream_table.";
 	private static final int LINE_HEIGHT = 10;
-	private static final int MAX_GUIDE_LINES = 2;
-	private static final float TILT_DEGREES = 25.0F;
+	private static final int MAX_DESCRIPTION_LINES = 5;
+	private static final float DEFAULT_TILT = 25.0F;
+	private static final float MIN_TILT = 0.0F;
+	private static final float MAX_TILT = 80.0F;
+	private static final float MIN_ZOOM = 1.0F;
+	private static final float MAX_ZOOM = 8.0F;
+	private static final float ZOOM_STEP = 1.25F;
 	private static final float TURN_DEGREES_PER_SECOND = 20.0F;
 	private static final float MODEL_Z = 150.0F;
 
 	private final PageContext ui;
 	private final WorkPage work;
 	private final HomeFarms.Parts parts;
+	private String viewFarm;
+	private UiRect lastWell;
+	private boolean userMoved;
+	private float yaw;
+	private float tilt = DEFAULT_TILT;
+	private float zoom = MIN_ZOOM;
+	private float panX;
+	private float panY;
+	private int dragButton = -1;
 
 	HomeWork(PageContext ui, WorkPage work, HomeFarms.Parts parts) {
 		this.ui = ui;
@@ -50,6 +64,10 @@ final class HomeWork {
 	}
 
 	void draw(DrawContext context, HomeLayout home) {
+		if (!Objects.equals(viewFarm, ui.farm())) {
+			resetView();
+			viewFarm = ui.farm();
+		}
 		Painter painter = ui.painter();
 		UiRect back = home.farmsBack();
 		boolean overBack = parts.add("work_back_top", back, Text.translatable(KEY + "back"), Text.empty(), false, true, this::back);
@@ -72,21 +90,20 @@ final class HomeWork {
 				() -> ui.go(DreamTableScreenHandler.PAGE_REQUIREMENTS, DreamTableScreenHandler.BUTTON_REQUIREMENTS));
 		listButton(context, home, 3, "work_queue", Text.translatable(KEY + "queue"), work.canQueue(), work::queue);
 		discardButton(context, home.workButton(4));
-		listButton(context, home, 5, "work_back", Text.translatable(KEY + "back"), true, this::back);
 
-		drawRight(context, home);
+		drawRight(context, home, option);
 	}
 
-	private void drawRight(DrawContext context, HomeLayout home) {
+	private void drawRight(DrawContext context, HomeLayout home, FarmOption option) {
 		Painter painter = ui.painter();
 		UiRect right = home.workRight();
 		List<Integer> colors = new ArrayList<>();
 		List<OrderedText> lines = work.statusLines(colors, right.width(), NAME);
-		List<FarmInfo.Block> sections = FarmInfo.sections(ui.farm());
-		if (!sections.isEmpty()) {
-			List<OrderedText> guide = painter.text().wrapLines(Text.literal(sections.getFirst().bullets().getFirst()), right.width());
-			for (int index = 0; index < Math.min(MAX_GUIDE_LINES, guide.size()); index++) {
-				lines.add(guide.get(index));
+		if (option != null) {
+			List<OrderedText> description = painter.text().wrapLines(
+					Text.translatable("farm.the_dream_table." + option.id() + ".description"), right.width());
+			for (int index = 0; index < Math.min(MAX_DESCRIPTION_LINES, description.size()); index++) {
+				lines.add(description.get(index));
 				colors.add(HINT);
 			}
 		}
@@ -107,8 +124,12 @@ final class HomeWork {
 		}
 
 		UiRect well = home.workPicture(y);
+		lastWell = well;
 		HomeArt.well(painter, context, well);
 		drawModel(context, well);
+		Text modelHint = Text.translatable(KEY + "home.model_hint");
+		int hintX = well.x() + (well.width() - painter.text().getWidth(modelHint)) / 2;
+		painter.fitted(context, modelHint, Math.max(well.x() + 4, hintX), well.bottom() - 11, well.width() - 8, HINT, false);
 
 		UiRect buildBounds = home.workBuild();
 		boolean canBuild = ProjectState.canBuild(handler);
@@ -129,18 +150,20 @@ final class HomeWork {
 		int margin = Math.max(6, Math.min(well.width(), well.height()) / 12);
 		float effectiveHeight = bounds.height() * 0.91F + bounds.diagonal() * 0.43F;
 		float scale = Math.min((well.width() - margin * 2) / Math.max(bounds.diagonal(), 1.0F),
-				(well.height() - margin * 2) / Math.max(effectiveHeight, 1.0F));
-		float angle = (Util.getMeasuringTimeMs() / 1000.0F * TURN_DEGREES_PER_SECOND) % 360.0F;
+				(well.height() - margin * 2) / Math.max(effectiveHeight, 1.0F)) * zoom;
+		float angle = currentYaw();
+		float clampedPanX = clampPanX(well, panX);
+		float clampedPanY = clampPanY(well, panY);
 
 		context.enableScissor(well.x() + 1, well.y() + 1, well.right() - 1, well.bottom() - 1);
 		context.draw();
 		DiffuseLighting.enableGuiDepthLighting();
 		var matrices = context.getMatrices();
 		matrices.push();
-		matrices.translate(well.x() + well.width() / 2.0F, well.y() + well.height() / 2.0F, MODEL_Z);
+		matrices.translate(well.x() + well.width() / 2.0F + clampedPanX, well.y() + well.height() / 2.0F + clampedPanY, MODEL_Z);
 		// Flip both Y and Z so positive Y points up while keeping front-face winding intact.
 		matrices.scale(scale, -scale, -scale);
-		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(TILT_DEGREES));
+		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tilt));
 		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(angle));
 		matrices.translate(-bounds.centerX(), -bounds.centerY(), -bounds.centerZ());
 		FarmModel.drawParts(MinecraftClient.getInstance().getBlockRenderManager(), modelParts, matrices, context.getVertexConsumers());
@@ -148,6 +171,88 @@ final class HomeWork {
 		matrices.pop();
 		DiffuseLighting.enableGuiDepthLighting();
 		context.disableScissor();
+	}
+
+	void resetView() {
+		userMoved = false;
+		yaw = 0.0F;
+		tilt = DEFAULT_TILT;
+		zoom = MIN_ZOOM;
+		panX = 0.0F;
+		panY = 0.0F;
+		dragButton = -1;
+	}
+
+	boolean click(double mouseX, double mouseY, int button) {
+		if ((button == 0 || button == 1) && inWell(mouseX, mouseY)) {
+			dragButton = button;
+			return true;
+		}
+		return false;
+	}
+
+	boolean drag(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+		if (dragButton != button || (dragButton != 0 && dragButton != 1)) {
+			return false;
+		}
+		freezeAutoTurn();
+		if (dragButton == 0) {
+			yaw = (yaw + (float) deltaX) % 360.0F;
+			tilt = Math.clamp(tilt + (float) deltaY, MIN_TILT, MAX_TILT);
+		} else {
+			panX = clampPanX(lastWell, panX + (float) deltaX);
+			panY = clampPanY(lastWell, panY + (float) deltaY);
+		}
+		return true;
+	}
+
+	boolean release(double mouseX, double mouseY, int button) {
+		if (dragButton == button && dragButton != -1) {
+			dragButton = -1;
+			return true;
+		}
+		return false;
+	}
+
+	boolean scroll(double mouseX, double mouseY, double amount) {
+		if (!inWell(mouseX, mouseY)) {
+			return false;
+		}
+		freezeAutoTurn();
+		zoom = Math.clamp(zoom * (float) Math.pow(ZOOM_STEP, amount), MIN_ZOOM, MAX_ZOOM);
+		return true;
+	}
+
+	private boolean inWell(double mouseX, double mouseY) {
+		return lastWell != null && mouseX >= lastWell.x() && mouseX < lastWell.right()
+				&& mouseY >= lastWell.y() && mouseY < lastWell.bottom();
+	}
+
+	private void freezeAutoTurn() {
+		if (!userMoved) {
+			yaw = currentYaw();
+			userMoved = true;
+		}
+	}
+
+	private float currentYaw() {
+		return userMoved ? yaw : (Util.getMeasuringTimeMs() / 1000.0F * TURN_DEGREES_PER_SECOND) % 360.0F;
+	}
+
+	private static float clampPanX(UiRect well, float value) {
+		if (well == null) {
+			return 0.0F;
+		}
+		float limit = Math.max(0.0F, well.width() / 2.0F - 1.0F);
+		return Math.clamp(value, -limit, limit);
+	}
+
+	private static float clampPanY(UiRect well, float value) {
+		if (well == null) {
+			return 0.0F;
+		}
+		float limit = Math.max(0.0F, well.height() / 2.0F - 1.0F);
+		return Math.clamp(value, -limit, limit);
 	}
 
 	private void listButton(DrawContext context, HomeLayout home, int index, String key, Text label, boolean enabled, Runnable action) {

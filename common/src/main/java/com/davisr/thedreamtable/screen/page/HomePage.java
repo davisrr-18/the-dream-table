@@ -77,6 +77,9 @@ public final class HomePage implements TablePage {
 		parts.clear();
 		drawSide(context, home);
 		int page = ui.handler().getPage();
+		if (page != DreamTableScreenHandler.PAGE_WORK) {
+			work.resetView();
+		}
 		if (page == DreamTableScreenHandler.PAGE_FARMS) {
 			farms.draw(context, home);
 			return;
@@ -320,6 +323,38 @@ public final class HomePage implements TablePage {
 			}
 		}
 		return false;
+	}
+
+	@Override
+	public boolean click(double mouseX, double mouseY, int button) {
+		if (onWorkPage() && work.click(mouseX, mouseY, button)) {
+			return true;
+		}
+		return button == 0 && click(mouseX, mouseY);
+	}
+
+	@Override
+	public boolean drag(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+		return onWorkPage() && work.drag(mouseX, mouseY, button, deltaX, deltaY);
+	}
+
+	@Override
+	public boolean release(double mouseX, double mouseY, int button) {
+		return onWorkPage() && work.release(mouseX, mouseY, button);
+	}
+
+	@Override
+	public boolean scroll(double mouseX, double mouseY, double amount) {
+		return onWorkPage() && work.scroll(mouseX, mouseY, amount);
+	}
+
+	@Override
+	public void flush() {
+		work.resetView();
+	}
+
+	private boolean onWorkPage() {
+		return layout.get() != null && ui.handler().getPage() == DreamTableScreenHandler.PAGE_WORK;
 	}
 
 	@Override

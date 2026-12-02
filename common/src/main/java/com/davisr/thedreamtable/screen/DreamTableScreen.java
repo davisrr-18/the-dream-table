@@ -275,9 +275,11 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		if (button == 0 && view.beginDrag(mouseX, mouseY)) {
 			return true;
 		}
-		if (button == 0 && this.client != null && this.client.interactionManager != null) {
-			focusPageControlAt(mouseX, mouseY);
-			if (page().click(mouseX, mouseY)) {
+		if (this.client != null && this.client.interactionManager != null) {
+			if (button == 0) {
+				focusPageControlAt(mouseX, mouseY);
+			}
+			if (page().click(mouseX, mouseY, button)) {
 				return true;
 			}
 		}
@@ -293,7 +295,10 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	@Override
 	public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
 		layout();
-		if (button == 0 && (view.drag(mouseY) || page().drag(mouseX, mouseY))) {
+		if (button == 0 && view.drag(mouseY)) {
+			return true;
+		}
+		if (page().drag(mouseX, mouseY, button, deltaX, deltaY)) {
 			return true;
 		}
 		return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
@@ -304,9 +309,9 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		layout();
 		if (button == 0) {
 			view.endDrag();
-			if (page().release(mouseX, mouseY)) {
-				return true;
-			}
+		}
+		if (page().release(mouseX, mouseY, button)) {
+			return true;
 		}
 		return super.mouseReleased(mouseX, mouseY, button);
 	}
@@ -314,6 +319,9 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
 		layout();
+		if (page().scroll(mouseX, mouseY, verticalAmount)) {
+			return true;
+		}
 		if (view.scrollBy(verticalAmount)) {
 			layout();
 			return true;

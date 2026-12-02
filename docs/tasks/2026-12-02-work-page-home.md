@@ -85,3 +85,33 @@ The 1.21.1 yarn signatures are already extracted in `build/api-ref/<class>.txt` 
 VertexConsumerProvider$Immediate, BlockRenderManager, RenderLayers, VertexConsumer, ScreenshotRecorder, Util). Read
 those files; do not run `javap` on the Gradle cache. Any command with an absolute path outside this worktree is refused
 by the headless safety check and ends the run.
+
+## Round 2 (user, 2026-12-02, after `5c55555`)
+Same rules as above (read `CLAUDE.md` and `.cursor/rules/`, no commit, no push, no `curseforge/`, relative paths only,
+API signatures in `build/api-ref/`; extract more there is not possible for you, so ask in the report if one is missing).
+
+1. **One way back**: the title arrow stays; the list's Back button goes away. The list keeps its top and bottom and
+   splits the room among five slots (How It Works, Materials, Requirements, Add to Queue, Discard); How It Works still
+   leaves an empty slot when the farm has no guide.
+2. **The player moves the model with the mouse**, only inside the picture box:
+   - left-drag turns it (horizontal drag = yaw, vertical drag = tilt, tilt clamped between 0 and 80 degrees);
+   - the wheel zooms between 1x (whole farm fits, as now) and 8x;
+   - right-drag moves the view sideways and up/down, clamped so the farm's center never leaves the box.
+   The slow automatic turn runs until the player first drags or zooms; the view resets when the page or the farm
+   changes. One short `HINT` line inside the box's bottom edge: "Drag to turn · Scroll to zoom · Right-drag to move"
+   (new key, en_us and pt_br). A scroll over the box must not scroll anything else; elsewhere scrolling works as now.
+   Route it cleanly: add what the page needs to `TablePage` (a scroll hook, and the mouse button on drag/press) and
+   have `DreamTableScreen` call it before its own handling; old pages keep their behavior.
+3. **Own descriptions**: a new key `farm.the_dream_table.<id>.description` for every built-in farm and utility
+   (`FarmOptions.ALL`), in `en_us.json` and `pt_br.json`: 2 or 3 short sentences, at most about 220 characters: what
+   it produces, how it works in plain words, and what the player must bring or do (mobs, water, staying near...).
+   Take every fact from that farm's own `.info.how`, `.info.works`, `.info.output` and `.info.tips` texts in the same
+   file; invent nothing. Natural English; natural Brazilian Portuguese in `pt_br.json`. The page shows this text
+   (wrapped, at most 3 lines, `HINT`) instead of the guide's first line; imported schematics show none. Add a test
+   that every farm in `FarmOptions.ALL` has the description key in both language files.
+4. `HomeLayoutTest`: five list slots, still ending at the Settings button's bottom.
+
+Checks: `./gradlew build` only. **No screenshots and no game client** (user, 2026-12-02: he takes them himself).
+In the report, paste all 16 English descriptions.
+
+Round 2 result: implemented by `agy` (no screenshots, user's decision), reviewed by Claude; descriptions checked against each farm's guide. Claude changed one constant itself (description lines 3 to 5: the texts are about 200 characters). Waiting for the user's in-game check.

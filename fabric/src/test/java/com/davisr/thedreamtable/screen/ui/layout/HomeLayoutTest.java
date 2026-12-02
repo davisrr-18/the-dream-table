@@ -267,6 +267,7 @@ class HomeLayoutTest {
 
 	@Test
 	void theWorkPagePartsAreInsideTheContentAreaBesideTheSideMenuAndApart() {
+		assertEquals(5, HomeLayout.WORK_BUTTONS);
 		atEverySize(home -> {
 			int settingsBottom = home.item(HomeLayout.ITEMS - 1).bottom();
 			assertEquals(settingsBottom, home.workButton(HomeLayout.WORK_BUTTONS - 1).bottom(), home.percent() + "%: last slot bottom");
