@@ -193,6 +193,11 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 
 	@Override
 	protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
+		// A click or a server update can change the page after this frame's first layout; draw it with its own geometry,
+		// not the previous page's (the search bar's room moved the content by a bar's height for one frame).
+		if (this.handler.getPage() != laidOutPage || (search.visible() ? SEARCH_SPACE : 0) != geometry.toolbar().height()) {
+			layout();
+		}
 		TablePage page = page();
 		painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(),
 				Text.translatable("gui.the_dream_table.title"), page.subtitle());
@@ -438,8 +443,12 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		};
 	}
 
+	/** The page the last {@link #layout()} was worked out for, so the panel can tell when the page changed after it. */
+	private int laidOutPage = -1;
+
 	private void layout() {
 		int current = this.handler.getPage();
+		laidOutPage = current;
 		boolean searches = current == DreamTableScreenHandler.PAGE_SWAP || current == DreamTableScreenHandler.PAGE_LOADED;
 		search.setHint(Text.translatable("gui.the_dream_table.search"));
 		if (search.sync(current, searches, (from, to) -> false)
