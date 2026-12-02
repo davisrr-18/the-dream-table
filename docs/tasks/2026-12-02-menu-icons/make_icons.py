@@ -24,7 +24,7 @@ PAL = {
     "p": (0x2F, 0x82, 0x3A, 255),   # dark green
     "E": (0xD6, 0x5A, 0x52, 255),   # red
     "o": (0x2A, 0x1C, 0x14, 255),   # brown outline
-    "X": (0x0C, 0x0C, 0x0E, 255),   # black
+    "X": (0xA8, 0x6B, 0x36, 255),   # roof wood
 }
 
 
@@ -140,7 +140,7 @@ def build_l():  # hammer, head up on the left, the handle leaving the middle of 
     return c
 
 
-def builds_l():  # a simple house: black roof, cream wall, wooden door
+def builds_l():  # a simple house: wooden roof, cream wall, wooden door
     c = L()
     c.rect(5, 11, 18, 20, "K")
     for i in range(10):
