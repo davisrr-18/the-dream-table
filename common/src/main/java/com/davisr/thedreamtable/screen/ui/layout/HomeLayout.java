@@ -128,13 +128,14 @@ public record HomeLayout(int x, int y, int percent) {
 	/** The project's picture box: from one edge of the project box to the other, the mob on its left and the name beside it. */
 	public UiRect projectPicture() {
 		UiRect box = project();
-		return new UiRect(box.x() + pad(), box.y() + heading() + s(4), box.width() - pad() * 2, s(48));
+		int top = box.y() + heading() + s(4);
+		return new UiRect(box.x() + pad(), top, box.width() - pad() * 2, projectBar().y() - s(6) - top);
 	}
 
-	/** The progress bar, as wide as the picture above it. */
+	/** The progress bar, as wide as the picture and near the bottom of the box. */
 	public UiRect projectBar() {
-		UiRect picture = projectPicture();
-		return new UiRect(picture.x(), picture.bottom() + s(8), picture.width(), 8);
+		UiRect box = project();
+		return new UiRect(box.x() + pad(), box.bottom() - pad() - 8, box.width() - pad() * 2, 8);
 	}
 
 	public UiRect actions() {

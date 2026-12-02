@@ -169,7 +169,11 @@ public final class HomePage implements TablePage {
 		// A mob of the farm's kind when there is one, the farm's item otherwise.
 		EntityType<? extends LivingEntity> mob = MenuArt.mobFor(farm);
 		if (mob != null) {
-			MenuArt.mob(context, mob, picture.x() + 3, picture.y() + 3, square - 6, square - 6);
+			// Inside the picture with room all round, and never drawn past it.
+			int margin = Math.max(6, square / 7);
+			context.enableScissor(picture.x() + 2, picture.y() + 2, picture.x() + square, picture.bottom() - 2);
+			MenuArt.mob(context, mob, picture.x() + margin, picture.y() + margin, square - margin * 2, square - margin * 2);
+			context.disableScissor();
 		} else {
 			ItemStack icon = option != null ? option.icon().getDefaultStack() : new ItemStack(Items.STRUCTURE_BLOCK);
 			HomeArt.item(context, icon, picture.x() + (square - 32) / 2, picture.y() + (square - 32) / 2, 2);

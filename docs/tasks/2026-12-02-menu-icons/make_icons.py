@@ -138,20 +138,23 @@ def build_l():  # hammer, head up on the left, the handle leaving the middle of 
     return c
 
 
-def builds_l():  # a plain house: triangle roof, square body, door
+def builds_l():  # the plan's little house, alone on a blue tile
     c = L()
-    for y in range(3, 12):
-        half = 1 + (y - 3) * 1.25
-        x0, x1 = max(1, round(11.5 - half)), min(22, round(11.5 + half))
-        c.rect(x0, y, x1, y, "E")
-        c.px(x0, y, "R")
-        c.px(x1, y, "r")
-    c.rect(1, 12, 22, 12, "r")
-    c.rect(4, 13, 19, 22, "K")
-    c.rect(18, 13, 19, 22, "S")
-    c.rect(10, 16, 13, 22, "T"); c.rect(10, 16, 10, 22, "t"); c.px(12, 19, "Y")
-    c.rect(5, 15, 8, 18, "C"); c.px(5, 15, "W"); c.rect(6, 15, 6, 18, "L"); c.rect(5, 16, 8, 16, "L")
-    c.rect(15, 15, 18, 18, "C"); c.px(15, 15, "W"); c.rect(16, 15, 16, 18, "L"); c.rect(15, 16, 18, 16, "L")
+    c.frame(2, 2, 21, 21, "N", "B")
+    for x in (7, 12, 17):
+        c.rect(x, 3, x, 20, "L")
+    for y in (7, 12, 17):
+        c.rect(3, y, 20, y, "L")
+    for i in range(7):
+        c.px(11 - i // 1 + 0, 6 + i, "W") if False else None
+    # roof: two white lines from the apex, then the walls and the door
+    for i in range(7):
+        c.px(11 - i, 6 + i, "W"); c.px(12 + i, 6 + i, "W")
+        c.px(11 - i, 7 + i, "W") if i < 6 else None
+        c.px(12 + i, 7 + i, "W") if i < 6 else None
+    c.rect(5, 13, 18, 13, "W")
+    c.rect(6, 13, 6, 19, "W"); c.rect(17, 13, 17, 19, "W"); c.rect(6, 19, 17, 19, "W")
+    c.rect(11, 15, 12, 19, "W")
     c.outline("N")
     return c
 
@@ -229,24 +232,26 @@ def queue_l():  # the same clipboard, numbered
 
 
 def log_diag(c, s0, t0, t1):
-    """A log lying along the up-right diagonal: s = x + y picks the log, t = x - y runs along it."""
+    """A log lying on the up-right diagonal, seen from the side: bark with ridges and rounded sawn ends."""
     for y in range(24):
         for x in range(24):
             s, t = x + y, x - y
-            if s0 <= s <= s0 + 6 and t0 <= t <= t1:
+            d = abs(s - (s0 + 3))
+            inset = (0, 0, 1, 2)[d] if d < 4 else 9
+            if s0 <= s <= s0 + 6 and t0 + inset <= t <= t1 - inset:
                 col = "Y" if s <= s0 + 1 else "t" if s >= s0 + 5 else "T"
-                if t >= t1 - 1:
-                    col = "K" if s0 < s < s0 + 6 else "T"
-                    if s0 + 2 <= s <= s0 + 4:
-                        col = "Y"
+                if (t - t0) % 6 == 3 and s0 + 1 < s < s0 + 5:
+                    col = "t"
+                if t >= t1 - inset - 1 and d <= 1:
+                    col = "K"
                 c.px(x, y, col)
 
 
-def materials_l():  # three logs lying on the diagonal
+def materials_l():  # three logs lying on the diagonal, seen from the side
     c = L()
-    log_diag(c, 10, -8, 8)
-    log_diag(c, 19, -10, 10)
-    log_diag(c, 28, -8, 8)
+    log_diag(c, 10, -9, 9)
+    log_diag(c, 19, -11, 11)
+    log_diag(c, 28, -9, 9)
     c.outline("N")
     return c
 
@@ -304,20 +309,15 @@ def gear_l():
     return c
 
 
-def builds():  # a plain house for the 16 px tabs
+def builds():  # the plan's little house on a blue tile, for the 16 px tabs
     c = Canvas()
-    for i, (x0, x1) in enumerate(((7, 8), (6, 9), (5, 10), (4, 11), (3, 12), (2, 13))):
-        c.rect(x0, 2 + i, x1, 2 + i, "E")
-        if i:
-            c.px(x0, 2 + i, "R")
-    c.rect(1, 8, 14, 8, "r")
-    c.rect(3, 9, 12, 14, "K")
-    c.rect(11, 9, 12, 14, "S")
-    c.rect(7, 11, 8, 14, "T"); c.px(8, 12, "Y")
-    for (x, y) in ((4, 10), (10, 10)):
-        c.rect(x, y, x + 1, y + 1, "C"); c.px(x, y, "W")
-    c.outline("N")
+    c.frame(1, 1, 14, 14, "N", "B")
+    for i in range(4):
+        c.px(7 - i, 3 + i, "W"); c.px(8 + i, 3 + i, "W")
+    c.rect(4, 7, 11, 7, "W"); c.rect(4, 7, 4, 11, "W"); c.rect(11, 7, 11, 11, "W"); c.rect(4, 11, 11, 11, "W")
+    c.rect(7, 9, 8, 11, "W")
     return c
+
 
 
 ICONS = {

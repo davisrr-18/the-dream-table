@@ -215,6 +215,8 @@ class HomeLayoutTest {
 			assertEquals(picture.x(), bar.x());
 			assertEquals(picture.right(), bar.right(), "the bar is as wide as the picture");
 			assertTrue(bar.y() >= picture.bottom() + 6, "the bar is below the picture");
+			assertEquals(box.bottom() - home.pad(), bar.bottom(), "the bar sits near the bottom of the box");
+			assertTrue(picture.height() >= 52, "the picture box is tall enough for the mob with room round it");
 			assertTrue(picture.width() - picture.height() >= 70, "room for the name beside the mob");
 		});
 	}
