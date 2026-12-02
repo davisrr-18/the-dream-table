@@ -130,6 +130,16 @@ class HomeLayoutTest {
 	}
 
 	@Test
+	void theVersionSitsInTheBottomLeftCornerBelowTheSideMenu() {
+		atEverySize(home -> {
+			UiRect version = home.version();
+			assertTrue(version.x() - home.panel().x() <= 8, "next to the left border");
+			assertTrue(home.panel().bottom() - version.bottom() <= 8, "next to the bottom border");
+			assertTrue(version.y() >= home.item(HomeLayout.ITEMS - 1).bottom(), "below the last entry");
+		});
+	}
+
+	@Test
 	void sideItemsAreStackedWithoutOverlap() {
 		atEverySize(home -> {
 			for (int index = 1; index < HomeLayout.ITEMS; index++) {

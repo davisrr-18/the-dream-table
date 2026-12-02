@@ -85,73 +85,6 @@ class Canvas:
         return im
 
 
-def build():  # bricks
-    c = Canvas()
-    c.rect(0, 3, 15, 12, "N")
-    c.rect(1, 4, 14, 11, "K")
-    for (y0, y1, cuts) in ((4, 5, (6,)), (7, 8, (10,)), (10, 11, (6,))):
-        c.rect(1, y0, 14, y1, "R")
-        for cut in cuts:
-            c.rect(cut, y0, cut, y1, "K")
-        c.rect(1, y0, 14, y0, "E")
-    return c
-
-
-def builds():  # house
-    c = Canvas()
-    c.rows(1, [
-        "       NN       ",
-        "      NEEN      ",
-        "     NEEEEN     ",
-        "    NEEEEEEN    ",
-        "   NEEEEEEEEN   ",
-        "  NEEEEEEEEEEN  ",
-        " NNNNNNNNNNNNNN ",
-        "  NKKKKKKKKKKN  ",
-        "  NKCCKNNKCCKN  ",
-        "  NKCCKTTKCCKN  ",
-        "  NKKKKTTKKKKN  ",
-        "  NNNNNNNNNNNN  ",
-    ])
-    c.px(10, 4, "N"); c.px(11, 4, "N")
-    return c
-
-
-def schematics():  # blueprint
-    c = Canvas()
-    c.frame(1, 2, 14, 13, "N", "B")
-    for x in (5, 9):
-        c.rect(x, 3, x, 12, "L")
-    for y in (6, 9):
-        c.rect(2, y, 13, y, "L")
-    c.rect(3, 4, 11, 4, "W"); c.rect(3, 4, 3, 11, "W")
-    c.rect(6, 7, 12, 7, "W"); c.rect(12, 7, 12, 11, "W"); c.rect(6, 11, 12, 11, "W"); c.rect(6, 7, 6, 11, "W")
-    return c
-
-
-def capture():  # viewfinder
-    c = Canvas()
-    for (x0, y0, dx, dy) in ((1, 1, 1, 1), (14, 1, -1, 1), (1, 14, 1, -1), (14, 14, -1, -1)):
-        for i in range(5):
-            c.px(x0 + dx * i, y0, "N"); c.px(x0, y0 + dy * i, "N")
-            c.px(x0 + dx * i, y0 + dy, "C"); c.px(x0 + dx, y0 + dy * i, "C")
-        c.px(x0 + dx, y0 + dy, "W")
-    c.rect(7, 7, 8, 8, "N")
-    c.rect(7, 4, 8, 4, "N"); c.rect(7, 11, 8, 11, "N"); c.rect(4, 7, 4, 8, "N"); c.rect(11, 7, 11, 8, "N")
-    c.px(7, 7, "C"); c.px(8, 8, "C"); c.px(7, 8, "W"); c.px(8, 7, "W")
-    return c
-
-
-def queue():  # list of three
-    c = Canvas()
-    for i, y in enumerate((2, 6, 10)):
-        c.frame(1, y, 4, y + 3, "N", "C" if i == 0 else "B")
-        c.frame(6, y, 14, y + 3, "N", "K")
-        if i == 0:
-            c.rect(7, y + 1, 9, y + 2, "L")
-    return c
-
-
 def how():  # question mark badge
     c = Canvas()
     c.circle(7.5, 7.5, 7, "N", "B")
@@ -167,32 +100,6 @@ def how():  # question mark badge
         "    WW    ",
         "    WW    ",
     ], 3)
-    return c
-
-
-def materials():  # crate
-    c = Canvas()
-    c.frame(1, 3, 14, 13, "N", "T")
-    c.rect(2, 4, 13, 4, "K")
-    c.rect(2, 8, 13, 8, "t")
-    for i in range(10):
-        c.px(3 + i, 5 + (i * 7) // 10 if False else 5 + min(i, 8) // 2 if False else 4, "K")
-    c.rect(2, 4, 13, 4, "Y")
-    c.rect(2, 12, 13, 12, "Y")
-    c.rect(2, 4, 2, 12, "Y"); c.rect(13, 4, 13, 12, "Y")
-    for i in range(8):
-        c.px(3 + i, 5 + i, "t")
-        c.px(12 - i, 5 + i, "t")
-    return c
-
-
-def requirements():  # clipboard with checks
-    c = Canvas()
-    c.frame(2, 2, 13, 14, "N", "K")
-    c.rect(5, 1, 10, 3, "N"); c.rect(6, 2, 9, 2, "G")
-    for i, y in enumerate((5, 8, 11)):
-        c.px(4, y + 1, "P"); c.px(5, y + 2, "P"); c.px(6, y + 1, "P"); c.px(7, y, "P")
-        c.rect(9, y + 1, 11, y + 1, "D")
     return c
 
 
@@ -218,90 +125,184 @@ def back():  # arrow pointing left
     return c
 
 
-def art_sprout():  # sprout on soil
+def ingot(c, x, y, main, dark, light):
+    c.rect(x + 1, y, x + 5, y, light)
+    c.rect(x, y + 1, x + 6, y + 2, main)
+    c.rect(x + 6, y + 1, x + 6, y + 2, dark)
+    c.rect(x + 1, y + 3, x + 5, y + 3, dark)
+    c.px(x + 1, y + 1, light)
+
+
+def build():  # hammer, head up on the left, handle down to the right
     c = Canvas()
-    c.rect(1, 11, 14, 14, "t"); c.rect(1, 11, 14, 11, "T"); c.rect(1, 14, 14, 14, "N")
-    c.rect(0, 11, 0, 14, "N"); c.rect(15, 11, 15, 14, "N"); c.rect(1, 10, 14, 10, "N")
-    c.rect(7, 5, 8, 10, "p")
-    c.rows(2, [
-        "NNN       NNN",
-        "NPPN     NPPN",
-        " NPPN   NPPN ",
-        "  NPPNNNPPN  ",
-        "   NNPPPNN   ",
-        "     NN      ",
-    ], 1)
-    return c
-
-
-def art_egg():  # egg
-    c = Canvas()
-    c.rows(2, [
-        "      NNNN      ",
-        "     NWWWWN     ",
-        "    NWWWWKKN    ",
-        "   NWWWWKKKKN   ",
-        "   NWWWKKKKKN   ",
-        "  NWWWKKKKKKSN  ",
-        "  NWWKKKKKKKSN  ",
-        "  NWKKKKKKKKSN  ",
-        "  NKKKKKKKKSSN  ",
-        "  NKKKKKKKSSSN  ",
-        "   NKKKKKSSSN   ",
-        "   NSSSSSSSSN   ",
-        "    NNSSSSNN    ",
-        "      NNNN      ",
-    ])
-    return c
-
-
-def art_cog():
-    c = Canvas()
-    for (x0, y0, x1, y1) in ((6, 1, 9, 3), (6, 12, 9, 14), (1, 6, 3, 9), (12, 6, 14, 9),
-                              (3, 3, 4, 4), (11, 3, 12, 4), (3, 11, 4, 12), (11, 11, 12, 12)):
-        c.rect(x0, y0, x1, y1, "G")
-    for y in range(16):
-        for x in range(16):
-            if (x - 7.5) ** 2 + (y - 7.5) ** 2 <= 4.6 ** 2:
-                c.px(x, y, "G")
-    for y in range(16):
-        for x in range(16):
-            if (x - 7.5) ** 2 + (y - 7.5) ** 2 <= 2.3 ** 2:
-                c.px(x, y, "N")
-    c.rect(6, 6, 9, 9, "N")
-    c.rect(7, 7, 8, 8, "D")
-    c.rect(3, 6, 3, 8, "W"); c.rect(6, 3, 8, 3, "W"); c.px(4, 4, "W")
-    c.rect(11, 8, 12, 8, "D"); c.rect(8, 11, 8, 12, "D"); c.px(11, 11, "D")
+    for k in range(8):
+        c.px(7 + k, 8 + k, "T"); c.px(8 + k, 8 + k, "t")
+    for i in range(5):
+        for j in range(3):
+            c.px(2 + i + j, 7 - i + j, "G" if j < 2 else "D")
+    for i in range(4):
+        c.px(3 + i, 6 - i, "W")
     c.outline("N")
     return c
 
 
-def art_bolt():
+def builds():  # house
     c = Canvas()
-    c.rows(1, [
-        "      NNNNN     ",
-        "     NYYYYN     ",
-        "    NYYYYN      ",
-        "   NYYYYN       ",
-        "  NYYYYYYYYN    ",
-        "  NNNNNYYYN     ",
-        "      NYYN      ",
-        "     NYYN       ",
-        "     NYN        ",
-        "    NYN         ",
-        "    NN          ",
-    ])
+    c.rect(10, 1, 11, 5, "r")
+    c.rect(10, 1, 11, 1, "R")
+    for i, (x0, x1) in enumerate(((7, 8), (6, 9), (5, 10), (4, 11), (3, 12), (2, 13), (1, 14))):
+        c.rect(x0, 2 + i, x1, 2 + i, "E")
+        if i:
+            c.px(x0, 2 + i, "R")
+    c.rect(1, 8, 14, 8, "r")
+    c.rect(3, 9, 12, 14, "K")
+    c.rect(12, 9, 12, 14, "S")
+    c.rect(7, 11, 9, 14, "T"); c.px(9, 12, "Y"); c.rect(7, 11, 7, 14, "t")
+    for (x, y) in ((4, 10), (10, 10)):
+        c.rect(x, y, x + 1, y + 1, "C"); c.px(x, y, "W")
+    c.outline("N")
+    return c
+
+
+def schematics():  # rolled blueprint
+    c = Canvas()
+    c.rect(3, 3, 12, 12, "B")
+    for x in (6, 9):
+        c.rect(x, 4, x, 11, "L")
+    for y in (6, 9):
+        c.rect(4, y, 11, y, "L")
+    for (x0, y0, x1, y1) in ((5, 5, 10, 5), (5, 10, 10, 10), (5, 5, 5, 10), (10, 5, 10, 10)):
+        c.rect(x0, y0, x1, y1, "W")
+    c.rect(7, 7, 8, 8, "W")
+    for y0 in (1, 12):
+        c.rect(1, y0, 14, y0 + 2, "K")
+        c.rect(1, y0 + 2, 14, y0 + 2, "S")
+        c.rect(1, y0, 1, y0 + 2, "S"); c.rect(14, y0, 14, y0 + 2, "S")
+    c.outline("N")
+    return c
+
+
+def capture():  # camera
+    c = Canvas()
+    c.rect(4, 3, 7, 5, "D"); c.rect(10, 3, 12, 5, "Y")
+    c.rect(1, 5, 14, 13, "G")
+    c.rect(1, 5, 14, 5, "W")
+    c.rect(1, 12, 14, 13, "D")
+    c.rect(2, 7, 3, 8, "E")
     for y in range(16):
         for x in range(16):
-            if c.g[y][x] == "Y" and (x + y) % 7 == 0:
-                c.g[y][x] = "W"
+            d = (x - 8) ** 2 + (y - 9.5) ** 2
+            if d <= 3.9 ** 2:
+                c.px(x, y, "N")
+            if d <= 2.7 ** 2:
+                c.px(x, y, "C")
+            if d <= 1.2 ** 2:
+                c.px(x, y, "B")
+    c.px(7, 8, "W"); c.px(6, 9, "W")
+    c.outline("N")
+    return c
+
+
+DIGITS = {
+    "1": (".X.", ".X.", "XXX"),
+    "2": ("XX.", ".X.", "XXX"),
+    "3": ("XX.", ".XX", "XX."),
+}
+
+
+def board():
+    c = Canvas()
+    c.frame(2, 1, 13, 15, "N", "K")
+    c.rect(5, 0, 10, 2, "N"); c.rect(6, 0, 9, 1, "G")
+    return c
+
+
+def requirements():  # clipboard with checks, centered in the sheet
+    c = board()
+    for i in range(3):
+        y = 3 + i * 4
+        c.px(4, y + 1, "P"); c.px(5, y + 2, "P"); c.px(6, y + 1, "P"); c.px(7, y, "P")
+        c.rect(9, y + 1, 11, y + 1, "D")
+    return c
+
+
+def queue():  # the same clipboard, numbered
+    c = board()
+    for i, digit in enumerate("123"):
+        y = 3 + i * 4
+        for dy, row in enumerate(DIGITS[digit]):
+            for dx, ch in enumerate(row):
+                if ch == "X":
+                    c.px(4 + dx, y + dy, "N")
+        c.rect(9, y + 1, 11, y + 1, "D")
+    return c
+
+
+def materials():  # pile of ingots
+    c = Canvas()
+    ingot(c, 1, 9, "G", "D", "W")
+    ingot(c, 8, 9, "Y", "y", "W")
+    ingot(c, 4, 4, "Y", "y", "W")
+    c.outline("N")
+    return c
+
+
+def art_wheat():
+    c = Canvas()
+    for i in range(6):
+        c.px(8 - i // 2, 14 - i, "p")
+    for i in range(6):
+        x, y = 5 + i, 9 - i
+        c.px(x, y, "Y"); c.px(x + 1, y, "Y"); c.px(x, y - 1, "Y")
+        if i % 2:
+            c.px(x + 1, y, "y")
+    c.px(11, 3, "W"); c.px(12, 2, "Y"); c.px(12, 3, "Y")
+    c.px(5, 10, "Y"); c.px(4, 10, "y"); c.px(4, 11, "p")
+    c.outline("N")
+    return c
+
+
+def art_cow():
+    c = Canvas()
+    c.rect(2, 3, 13, 13, "W")
+    c.rect(2, 3, 5, 5, "N"); c.rect(10, 8, 13, 10, "N"); c.rect(2, 9, 3, 11, "S")
+    c.rect(1, 2, 2, 3, "T"); c.rect(13, 2, 14, 3, "T")
+    c.rect(4, 7, 5, 8, "N"); c.rect(10, 6, 11, 7, "N")
+    c.px(4, 7, "W"); c.px(10, 6, "W")
+    c.rect(4, 10, 11, 13, "E")
+    c.rect(5, 11, 6, 12, "N"); c.rect(9, 11, 10, 12, "N")
+    c.outline("N")
+    return c
+
+
+def art_furnace():
+    c = Canvas()
+    c.rect(1, 2, 14, 14, "G")
+    c.rect(1, 2, 14, 3, "W"); c.rect(1, 4, 14, 4, "D")
+    for (x, y) in ((3, 6), (11, 6), (2, 12), (12, 13), (7, 5)):
+        c.px(x, y, "D")
+    c.rect(4, 7, 11, 13, "N")
+    c.rect(5, 10, 10, 13, "E"); c.rect(6, 9, 9, 13, "Y"); c.rect(7, 8, 8, 10, "W")
+    c.outline("N")
+    return c
+
+
+def art_hopper():
+    c = Canvas()
+    c.rect(1, 2, 14, 5, "D"); c.rect(1, 2, 14, 2, "G")
+    c.rect(3, 3, 12, 4, "N")
+    for i, (x0, x1) in enumerate(((2, 13), (3, 12), (4, 11), (5, 10))):
+        c.rect(x0, 6 + i, x1, 6 + i, "D")
+        c.px(x0, 6 + i, "G")
+    c.rect(6, 10, 9, 14, "D"); c.rect(6, 10, 6, 14, "G")
+    c.outline("N")
     return c
 
 
 ICONS = {
     "build": build, "my_builds": builds, "schematics": schematics, "capture": capture, "queue": queue,
     "how_it_works": how, "materials": materials, "requirements": requirements, "back": back,
-    "art_sprout": art_sprout, "art_egg": art_egg, "art_cog": art_cog, "art_bolt": art_bolt,
+    "art_wheat": art_wheat, "art_cow": art_cow, "art_furnace": art_furnace, "art_hopper": art_hopper,
 }
 
 if __name__ == "__main__":

@@ -209,9 +209,9 @@ public final class HomePage implements TablePage {
 		Painter painter = ui.painter();
 		HomeArt.box(painter, context, home, home.choose(), Text.translatable(KEY + "choose"));
 		int smelters = Category.SMELTERS.ordinal();
-		hero(context, home, 0, "group_farms", "home.farms_line", false, MenuIcons.SPROUT, MenuIcons.EGG,
+		hero(context, home, 0, "group_farms", "home.farms_line", false, MenuIcons.WHEAT, MenuIcons.COW,
 				() -> ui.go(DreamTableScreenHandler.PAGE_FARMS, DreamTableScreenHandler.BUTTON_FARMS_OPEN));
-		hero(context, home, 1, "group_utilities", "home.utilities_line", true, MenuIcons.COG, MenuIcons.BOLT,
+		hero(context, home, 1, "group_utilities", "home.utilities_line", true, MenuIcons.FURNACE, MenuIcons.HOPPER,
 				() -> ui.go(DreamTableScreenHandler.PAGE_CATEGORY + smelters, DreamTableScreenHandler.BUTTON_CATEGORY + smelters));
 	}
 

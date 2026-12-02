@@ -20,10 +20,10 @@ public final class MenuIcons {
 	public static final Identifier BACK = icon("back");
 	public static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
 	/** Pictures for the two big cards, drawn at double size. */
-	public static final Identifier SPROUT = icon("art_sprout");
-	public static final Identifier EGG = icon("art_egg");
-	public static final Identifier COG = icon("art_cog");
-	public static final Identifier BOLT = icon("art_bolt");
+	public static final Identifier WHEAT = icon("art_wheat");
+	public static final Identifier COW = icon("art_cow");
+	public static final Identifier FURNACE = icon("art_furnace");
+	public static final Identifier HOPPER = icon("art_hopper");
 
 	private MenuIcons() {
 	}

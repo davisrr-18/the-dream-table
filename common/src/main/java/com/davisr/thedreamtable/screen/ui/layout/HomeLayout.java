@@ -98,9 +98,9 @@ public record HomeLayout(int x, int y, int percent) {
 		return new UiRect(x + margin(), y + top() + index * (height + itemGap()), s(124), height);
 	}
 
-	/** The version under the side menu. */
+	/** The version, in the panel's bottom left corner next to its border, below the side menu. */
 	public UiRect version() {
-		return new UiRect(x + margin() + 4, panel().bottom() - s(28), s(124), 10);
+		return new UiRect(x + 7, panel().bottom() - 14, s(124), 8);
 	}
 
 	private int top() {
