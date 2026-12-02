@@ -6,6 +6,9 @@ import com.davisr.thedreamtable.client.DreamTableKeys;
 import com.davisr.thedreamtable.screen.page.MaterialsPage;
 import com.davisr.thedreamtable.screen.page.CategoryPage;
 import com.davisr.thedreamtable.screen.page.FarmInfoPage;
+import com.davisr.thedreamtable.screen.page.FarmsPage;
+import com.davisr.thedreamtable.screen.page.HomePage;
+import com.davisr.thedreamtable.screen.page.QueuePage;
 import com.davisr.thedreamtable.screen.page.FarmPage;
 import com.davisr.thedreamtable.screen.page.FeedbackSection;
 import com.davisr.thedreamtable.screen.page.LoadedFarmsPage;
@@ -30,6 +33,7 @@ import com.davisr.thedreamtable.screen.ui.ControlGroup;
 import com.davisr.thedreamtable.screen.ui.ControlId;
 import com.davisr.thedreamtable.screen.ui.Adjustment;
 import com.davisr.thedreamtable.screen.ui.ControlRegistry;
+import com.davisr.thedreamtable.screen.ui.HomeArt;
 import com.davisr.thedreamtable.screen.ui.ControlSpec;
 import com.davisr.thedreamtable.screen.ui.FeedbackForm;
 import com.davisr.thedreamtable.screen.ui.Painter;
@@ -37,6 +41,7 @@ import com.davisr.thedreamtable.screen.ui.SearchBox;
 import com.davisr.thedreamtable.screen.ui.Tooltips;
 import com.davisr.thedreamtable.screen.ui.UiControl;
 import com.davisr.thedreamtable.screen.ui.Viewport;
+import com.davisr.thedreamtable.screen.ui.layout.HomeLayout;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 import com.davisr.thedreamtable.screen.ui.layout.LayoutMode;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
@@ -76,12 +81,17 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private static final ControlId SEARCH_CONTROL = new ControlId("toolbar.search");
 	private Painter painter;
 	private ScreenGeometry geometry;
+	/** Where the home window stands while the Build first page shows as the home page, or null on any other page or a small screen. */
+	private HomeLayout home;
 	private SearchBox search;
 	private String searchText = "";
 	private FeedbackForm feedback;
 	/** The feedback box this screen has registered as a child; FeedbackForm may replace it when its width changes. */
 	private EditBoxWidget feedbackChild;
 	private TablePage selection;
+	private TablePage homePage;
+	private TablePage queue;
+	private TablePage farms;
 	private TablePage work;
 	private TablePage requirements;
 	private TablePage schemes;
@@ -133,6 +143,9 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		}
 		ui = new PageContext(this.handler, view, painter, this);
 		selection = new SelectionPage(ui);
+		homePage = new HomePage(ui, () -> home, this::openTab);
+		queue = new QueuePage(ui);
+		farms = new FarmsPage(ui);
 		work = new WorkPage(ui);
 		requirements = new RequirementsPage(ui);
 		schemes = new SchemesPage(ui);
@@ -199,9 +212,15 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			layout();
 		}
 		TablePage page = page();
-		painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(),
-				Text.translatable("gui.the_dream_table.title"), page.subtitle());
-		drawTabs(context, mouseX, mouseY);
+		if (home != null) {
+			painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(), Text.empty(), Text.empty());
+			UiControl gear = tabControls.get(PrimaryTab.SETTINGS);
+			HomeArt.header(painter, context, home, gear.isMouseOver(mouseX, mouseY) || gear.isFocused(), keyboardFocus && gear.isFocused());
+		} else {
+			painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(),
+					Text.translatable("gui.the_dream_table.title"), page.subtitle());
+			drawTabs(context, mouseX, mouseY);
+		}
 		view.drawScrollbar(context, painter, mouseX, mouseY);
 		search.draw(context, painter, searchX(), geometry.toolbar().y() + 4, searchWidth());
 		boolean drawable = view.clip(context);
@@ -439,7 +458,9 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			case DreamTableScreenHandler.PAGE_SWAP -> swap;
 			case DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.PAGE_MY_FARM_INFO -> farmInfo;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> schemesHelp;
-			default -> selection;
+			case DreamTableScreenHandler.PAGE_QUEUE -> queue;
+			case DreamTableScreenHandler.PAGE_FARMS -> farms;
+			default -> home != null ? homePage : selection;
 		};
 	}
 
@@ -458,7 +479,10 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			setFocused(null);
 		}
 		int toolbarHeight = search.visible() ? SEARCH_SPACE : 0;
-		geometry = ScreenGeometry.calculate(this.width, this.height, toolbarHeight, current == DreamTableScreenHandler.PAGE_REQUIREMENTS);
+		boolean homeShown = current == DreamTableScreenHandler.PAGE_SELECT && HomeLayout.fits(this.width, this.height);
+		home = homeShown ? HomeLayout.centered(this.width, this.height) : null;
+		geometry = homeShown ? ScreenGeometry.home(home)
+				: ScreenGeometry.calculate(this.width, this.height, toolbarHeight, current == DreamTableScreenHandler.PAGE_REQUIREMENTS);
 		view.layout(geometry, current, () -> page().contentHeight());
 		this.backgroundWidth = geometry.panel().width();
 		this.backgroundHeight = geometry.panel().height();
@@ -472,6 +496,23 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 
 	private void layoutTabs() {
 		List<ControlSpec> specs = new ArrayList<>();
+		if (home != null) {
+			// The home page has a side menu instead of tabs; only the header's gear is left, and it opens Settings.
+			for (PrimaryTab tab : PrimaryTab.values()) {
+				boolean gear = tab == PrimaryTab.SETTINGS;
+				UiRect bounds = gear ? home.gear() : new UiRect(0, 0, 0, 0);
+				ControlSpec spec = tabSpec(tab, bounds);
+				if (!gear) {
+					spec = new ControlSpec(spec.id(), spec.group(), bounds, spec.label(), spec.state(), false, false, spec.disabledReason(), spec.row(), spec.column());
+				}
+				tabControls.get(tab).update(spec, () -> openTab(tab));
+				if (gear) {
+					specs.add(spec);
+				}
+			}
+			chromeControls = List.copyOf(specs);
+			return;
+		}
 		// Compact tabs show only their icon, so they stay equal.
 		int[] needed = new int[PrimaryTab.values().length];
 		if (geometry.mode() == LayoutMode.WIDE) {
@@ -552,6 +593,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			case DreamTableScreenHandler.PAGE_FARM_INFO -> DreamTableScreenHandler.BUTTON_FARM_INFO_BACK;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> DreamTableScreenHandler.BUTTON_SCHEMES_HELP_BACK;
 			case DreamTableScreenHandler.PAGE_SPEED -> DreamTableScreenHandler.BUTTON_SPEED_BACK;
+			case DreamTableScreenHandler.PAGE_QUEUE, DreamTableScreenHandler.PAGE_FARMS -> DreamTableScreenHandler.BUTTON_MENU;
 			case DreamTableScreenHandler.PAGE_FARM -> DreamTableScreenHandler.BUTTON_FARM_BACK;
 			case DreamTableScreenHandler.PAGE_MY_FARM_INFO -> DreamTableScreenHandler.BUTTON_FARM_OPEN;
 			default -> throw new IllegalStateException("No back button for page " + page);

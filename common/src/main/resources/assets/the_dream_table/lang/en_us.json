@@ -534,5 +534,21 @@
 	"gui.the_dream_table.feedback.sent": "Thank you! Your feedback was sent.",
 	"gui.the_dream_table.feedback.rate_limited": "Too much feedback in a short time. Try again later.",
 	"gui.the_dream_table.feedback.failed": "Feedback was not sent (server status %1$d).",
-	"gui.the_dream_table.feedback.offline": "Feedback could not be sent. Check your connection and try again."
+	"gui.the_dream_table.feedback.offline": "Feedback could not be sent. Check your connection and try again.",
+	"gui.the_dream_table.home.actions": "Quick Actions",
+	"gui.the_dream_table.home.farms_line": "Vanilla farms for your resources.",
+	"gui.the_dream_table.home.utilities_line": "Useful machines and automations.",
+	"gui.the_dream_table.home.menu_queue": "Build Queue",
+	"gui.the_dream_table.home.queue_view": "View Queue",
+	"gui.the_dream_table.home.queue_none": "Nothing queued",
+	"gui.the_dream_table.home.queue_more": "+%s more",
+	"gui.the_dream_table.home.no_project": "No project",
+	"gui.the_dream_table.home.no_project_hint": "Choose below",
+	"gui.the_dream_table.home.note_no_project": "Needs a project",
+	"gui.the_dream_table.home.note_no_guide": "No guide yet",
+	"gui.the_dream_table.home.state_building": "Building...",
+	"gui.the_dream_table.home.state_paused": "Paused",
+	"gui.the_dream_table.home.state_waiting": "Waiting",
+	"gui.the_dream_table.home.state_blocked": "Blocked",
+	"gui.the_dream_table.home.state_open": "Selected"
 }

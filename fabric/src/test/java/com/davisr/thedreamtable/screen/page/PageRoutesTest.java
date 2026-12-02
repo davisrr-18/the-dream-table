@@ -37,6 +37,8 @@ class PageRoutesTest {
 		assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_FARM_INFO));
 		assertEquals(PrimaryTab.FARMS, PageRoutes.tabFor(PAGE_MY_FARM_INFO));
 		assertEquals(PrimaryTab.SCHEMATICS, PageRoutes.tabFor(PAGE_SCHEMES_HELP));
+		assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_QUEUE));
+		assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_FARMS));
 		for (int index = 0; index < PageRoutes.CATEGORY_PAGE_COUNT; index++) {
 			assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_CATEGORY + index));
 		}
@@ -54,6 +56,8 @@ class PageRoutesTest {
 	@Test
 	void resolvesOneDeterministicParentLevel() {
 		assertEquals(PAGE_SELECT, PageRoutes.parentOf(PAGE_WORK));
+		assertEquals(PAGE_SELECT, PageRoutes.parentOf(PAGE_QUEUE));
+		assertEquals(PAGE_SELECT, PageRoutes.parentOf(PAGE_FARMS));
 		assertEquals(PAGE_WORK, PageRoutes.parentOf(PAGE_REQUIREMENTS));
 		assertEquals(PAGE_WORK, PageRoutes.parentOf(PAGE_MATERIALS));
 		assertEquals(PAGE_WORK, PageRoutes.parentOf(PAGE_FARM_INFO));
@@ -77,6 +81,8 @@ class PageRoutesTest {
 		assertFalse(PageRoutes.isRoot(PAGE_FARM));
 		assertFalse(PageRoutes.isRoot(PAGE_FARM_INFO));
 		assertFalse(PageRoutes.isRoot(PAGE_SCHEMES_HELP));
+		assertFalse(PageRoutes.isRoot(PAGE_QUEUE));
+		assertFalse(PageRoutes.isRoot(PAGE_FARMS));
 	}
 
 	@Test

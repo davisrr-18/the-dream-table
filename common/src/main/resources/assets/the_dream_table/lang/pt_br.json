@@ -534,5 +534,21 @@
 	"gui.the_dream_table.feedback.sent": "Obrigado! Seu feedback foi enviado.",
 	"gui.the_dream_table.feedback.rate_limited": "Muito feedback em pouco tempo. Tente de novo mais tarde.",
 	"gui.the_dream_table.feedback.failed": "O feedback não foi enviado (status do servidor %1$d).",
-	"gui.the_dream_table.feedback.offline": "Não foi possível enviar o feedback. Verifique a conexão e tente de novo."
+	"gui.the_dream_table.feedback.offline": "Não foi possível enviar o feedback. Verifique a conexão e tente de novo.",
+	"gui.the_dream_table.home.actions": "Ações Rápidas",
+	"gui.the_dream_table.home.farms_line": "Farms vanilla para os seus recursos.",
+	"gui.the_dream_table.home.utilities_line": "Máquinas e automações úteis.",
+	"gui.the_dream_table.home.menu_queue": "Fila de Obras",
+	"gui.the_dream_table.home.queue_view": "Ver Fila",
+	"gui.the_dream_table.home.queue_none": "Fila vazia",
+	"gui.the_dream_table.home.queue_more": "+%s",
+	"gui.the_dream_table.home.no_project": "Sem projeto",
+	"gui.the_dream_table.home.no_project_hint": "Escolha abaixo",
+	"gui.the_dream_table.home.note_no_project": "Sem projeto",
+	"gui.the_dream_table.home.note_no_guide": "Sem guia",
+	"gui.the_dream_table.home.state_building": "Construindo...",
+	"gui.the_dream_table.home.state_paused": "Pausada",
+	"gui.the_dream_table.home.state_waiting": "Esperando",
+	"gui.the_dream_table.home.state_blocked": "Bloqueada",
+	"gui.the_dream_table.home.state_open": "Selecionada"
 }

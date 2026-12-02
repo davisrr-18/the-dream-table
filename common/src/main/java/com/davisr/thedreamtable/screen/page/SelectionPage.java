@@ -177,7 +177,7 @@ public final class SelectionPage implements TablePage {
 		return cardY(ui.view(), index, queuedCount()) + currentRoom();
 	}
 
-	private static Text count(Category category) {
+	static Text count(Category category) {
 		int farms = category.farms().size();
 		// Smelters are machines that process the player's items, not farms.
 		String key = category == Category.SMELTERS ? "gui.the_dream_table.machine_count" : "gui.the_dream_table.farm_count";

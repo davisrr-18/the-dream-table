@@ -1,0 +1,294 @@
+package com.davisr.thedreamtable.screen.page;
+
+import com.davisr.thedreamtable.block.entity.SessionQueue;
+import com.davisr.thedreamtable.client.map.MapMode;
+import com.davisr.thedreamtable.farm.FarmInfo;
+import com.davisr.thedreamtable.farm.FarmOptions;
+import com.davisr.thedreamtable.farm.FarmOptions.Category;
+import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
+import com.davisr.thedreamtable.platform.Platform;
+import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
+import com.davisr.thedreamtable.screen.ui.HomeArt;
+import com.davisr.thedreamtable.screen.ui.Painter;
+import com.davisr.thedreamtable.screen.ui.layout.HomeLayout;
+import com.davisr.thedreamtable.screen.ui.layout.UiRect;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.text.Text;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+import static com.davisr.thedreamtable.screen.ui.Theme.*;
+
+/**
+ * The first Build page on a screen with room for it: a side menu to the other pages, then four boxes: the current
+ * project, quick actions for it, the two big choices (Farms and Utilities) and the head of the build queue. It is drawn in
+ * the window's own coordinates ({@link HomeLayout}) and never scrolls. Smaller screens keep {@link SelectionPage}.
+ */
+public final class HomePage implements TablePage {
+	private static final String KEY = "gui.the_dream_table.";
+
+	private record Part(UiRect bounds, boolean enabled, Runnable action) {
+	}
+
+	private final PageContext ui;
+	private final Supplier<HomeLayout> layout;
+	private final Consumer<PrimaryTab> openTab;
+	private final List<Part> parts = new ArrayList<>();
+	private int mouseX;
+	private int mouseY;
+
+	/**
+	 * @param layout where the window stands this frame, or null while the screen does not show this page
+	 * @param openTab opens a primary tab, like clicking it
+	 */
+	public HomePage(PageContext ui, Supplier<HomeLayout> layout, Consumer<PrimaryTab> openTab) {
+		this.ui = ui;
+		this.layout = layout;
+		this.openTab = openTab;
+	}
+
+	@Override
+	public void draw(DrawContext context, int mouseX, int mouseY) {
+		HomeLayout home = layout.get();
+		if (home == null) {
+			return;
+		}
+		this.mouseX = mouseX;
+		this.mouseY = mouseY;
+		parts.clear();
+		drawSide(context, home);
+		drawProject(context, home);
+		drawActions(context, home);
+		drawChoices(context, home);
+		drawQueue(context, home);
+	}
+
+	// Side menu
+
+	private void drawSide(DrawContext context, HomeLayout home) {
+		Painter painter = ui.painter();
+		for (int index = 0; index < HomeLayout.ITEMS; index++) {
+			UiRect bounds = home.item(index);
+			Text label = Text.translatable(sideKey(index));
+			boolean selected = index == 0;
+			boolean hovered = part("side_" + index, bounds, label, Text.empty(), Text.empty(), selected, true, sideAction(index));
+			int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, true, selected);
+			if (index == HomeLayout.ITEMS - 1) {
+				painter.gear(context, bounds.x() + 6, bounds.y() + 5);
+			} else {
+				context.drawItem(sideIcon(index), bounds.x() + 6, bounds.y() + 5);
+			}
+			painter.fitted(context, label, bounds.x() + 26, bounds.y() + 9, bounds.width() - 32, color, false);
+			ui.regionRing(context, "side_" + index, bounds);
+		}
+		UiRect version = home.version();
+		painter.fitted(context, Text.literal(Platform.modInfo().version()), version.x(), version.y(), version.width(), HINT, false);
+	}
+
+	static String sideKey(int index) {
+		return switch (index) {
+			case 0 -> KEY + "tab.build";
+			case 1 -> KEY + "tab.farms";
+			case 2 -> KEY + "tab.schematics";
+			case 3 -> "key.the_dream_table.capture";
+			case 4 -> KEY + "home.menu_queue";
+			default -> KEY + "tab.settings";
+		};
+	}
+
+	private static ItemStack sideIcon(int index) {
+		return switch (index) {
+			case 0 -> Items.CRAFTING_TABLE.getDefaultStack();
+			case 1 -> Items.LODESTONE.getDefaultStack();
+			case 2 -> Items.BOOK.getDefaultStack();
+			case 3 -> Items.SPYGLASS.getDefaultStack();
+			default -> Items.HOPPER.getDefaultStack();
+		};
+	}
+
+	private Runnable sideAction(int index) {
+		return switch (index) {
+			case 0 -> () -> { };
+			case 1 -> () -> openTab.accept(PrimaryTab.FARMS);
+			case 2 -> () -> openTab.accept(PrimaryTab.SCHEMATICS);
+			case 3 -> () -> {
+				if (MapMode.captureAllowed(MinecraftClient.getInstance())) {
+					ui.actions().capture();
+				} else {
+					ui.message("gui.the_dream_table.capture_problem.not_allowed");
+				}
+			};
+			case 4 -> () -> ui.go(DreamTableScreenHandler.PAGE_QUEUE, DreamTableScreenHandler.BUTTON_QUEUE_OPEN);
+			default -> () -> openTab.accept(PrimaryTab.SETTINGS);
+		};
+	}
+
+	// Current project
+
+	private void drawProject(DrawContext context, HomeLayout home) {
+		Painter painter = ui.painter();
+		UiRect box = home.project();
+		HomeArt.box(painter, context, box, Text.translatable(KEY + "group_current"));
+		UiRect well = home.projectIcon();
+		HomeArt.well(painter, context, well);
+		int textX = well.right() + 5;
+		int textWidth = box.right() - 6 - textX;
+		String farm = ui.farm();
+		if (!HomePageText.hasProject(farm)) {
+			painter.fitted(context, Text.translatable(KEY + "home.no_project"), textX, box.y() + HomeLayout.HEADING + 8, textWidth, NAME, false);
+			painter.fitted(context, Text.translatable(KEY + "home.no_project_hint"), textX, box.y() + HomeLayout.HEADING + 19, textWidth, HINT, false);
+			return;
+		}
+		FarmOption option = FarmOptions.byId(farm).orElse(null);
+		ItemStack icon = option != null ? option.icon().getDefaultStack() : new ItemStack(Items.STRUCTURE_BLOCK);
+		Text name = option != null ? option.title() : SessionQueue.name(farm);
+		DreamTableScreenHandler handler = ui.handler();
+		int total = handler.getTotal();
+		boolean started = total > 0 && handler.getPhase() != ProjectState.IDLE;
+		int done = started ? handler.getBuildIndex() : 0;
+		Text state = Text.translatable(KEY + HomePageText.stateKey(handler.getPhase()));
+		boolean hovered = part("current", box, Text.empty().append(name).append(", ").append(state), Text.empty(), Text.empty(), false, true,
+				() -> ui.go(DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_BACK));
+		if (hovered) {
+			painter.ring(context, box.x(), box.y(), box.width(), box.height(), CYAN);
+		}
+		HomeArt.item(context, icon, well.x() + 4, well.y() + 4, 2);
+		painter.fitted(context, name, textX, box.y() + HomeLayout.HEADING + 8, textWidth, NAME, false);
+		painter.fitted(context, state, textX, box.y() + HomeLayout.HEADING + 19, textWidth, HINT, false);
+		String percent = HomePageText.percent(done, total) + "%";
+		int percentWidth = painter.text().getWidth(percent);
+		HomeArt.bar(painter, context, textX, box.y() + HomeLayout.HEADING + 31, textWidth - percentWidth - 4, done, total);
+		context.drawText(painter.text(), percent, box.right() - 6 - percentWidth, box.y() + HomeLayout.HEADING + 31, NAME, false);
+		ui.regionRing(context, "current", box);
+	}
+
+	// Quick actions
+
+	private void drawActions(DrawContext context, HomeLayout home) {
+		Painter painter = ui.painter();
+		UiRect box = home.actions();
+		HomeArt.box(painter, context, box, Text.translatable(KEY + "home.actions"));
+		boolean project = HomePageText.hasProject(ui.farm());
+		boolean guide = project && FarmInfo.hasInfo(ui.farm());
+		Text note = !project ? Text.translatable(KEY + "home.note_no_project") : !guide ? Text.translatable(KEY + "home.note_no_guide") : Text.empty();
+		int noteWidth = painter.text().getWidth(note);
+		context.drawText(painter.text(), note, box.right() - 6 - noteWidth, box.y() + 4, HINT, false);
+		action(context, home, 0, "info_button", Items.WRITABLE_BOOK.getDefaultStack(), guide, note,
+				() -> ui.go(DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.BUTTON_FARM_INFO));
+		action(context, home, 1, "materials", Items.BARREL.getDefaultStack(), project, note,
+				() -> ui.go(DreamTableScreenHandler.PAGE_MATERIALS, DreamTableScreenHandler.BUTTON_MATERIALS));
+		action(context, home, 2, "requirements", Items.PAPER.getDefaultStack(), project, note,
+				() -> ui.go(DreamTableScreenHandler.PAGE_REQUIREMENTS, DreamTableScreenHandler.BUTTON_REQUIREMENTS));
+		action(context, home, 3, "back", Items.OAK_DOOR.getDefaultStack(), true, Text.empty(), () -> ui.actions().close());
+	}
+
+	private void action(DrawContext context, HomeLayout home, int index, String key, ItemStack icon, boolean enabled, Text reason, Runnable action) {
+		Painter painter = ui.painter();
+		UiRect bounds = home.action(index);
+		Text label = Text.translatable(KEY + key);
+		boolean hovered = part("action_" + index, bounds, label, Text.empty(), enabled ? Text.empty() : reason, false, enabled, action);
+		int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, enabled, false);
+		context.drawItem(icon, bounds.x() + 4, bounds.y() + 3);
+		painter.fitted(context, label, bounds.x() + 22, bounds.y() + 7, bounds.width() - 26, color, false);
+		ui.regionRing(context, "action_" + index, bounds);
+	}
+
+	// Farms and utilities
+
+	private void drawChoices(DrawContext context, HomeLayout home) {
+		Painter painter = ui.painter();
+		HomeArt.box(painter, context, home.choose(), Text.translatable(KEY + "choose"));
+		int smelters = Category.SMELTERS.ordinal();
+		hero(context, home, 0, "group_farms", "home.farms_line", false, Items.HAY_BLOCK.getDefaultStack(), Items.CREEPER_HEAD.getDefaultStack(),
+				() -> ui.go(DreamTableScreenHandler.PAGE_FARMS, DreamTableScreenHandler.BUTTON_FARMS_OPEN));
+		hero(context, home, 1, "group_utilities", "home.utilities_line", true, Items.BLAST_FURNACE.getDefaultStack(), Items.SMOKER.getDefaultStack(),
+				() -> ui.go(DreamTableScreenHandler.PAGE_CATEGORY + smelters, DreamTableScreenHandler.BUTTON_CATEGORY + smelters));
+	}
+
+	private void hero(DrawContext context, HomeLayout home, int index, String title, String line, boolean slate, ItemStack first, ItemStack second, Runnable action) {
+		UiRect bounds = home.hero(index);
+		Text name = Text.translatable(KEY + title);
+		boolean hovered = part("hero_" + index, bounds, name, Text.translatable(KEY + line), Text.empty(), false, true, action);
+		HomeArt.hero(ui.painter(), context, bounds, hovered, slate, name, Text.translatable(KEY + line), first, second);
+		ui.regionRing(context, "hero_" + index, bounds);
+	}
+
+	// Queue
+
+	private void drawQueue(DrawContext context, HomeLayout home) {
+		Painter painter = ui.painter();
+		UiRect box = home.queue();
+		HomeArt.box(painter, context, box, Text.translatable(KEY + "group_queue"));
+		List<String> queued = ui.handler().getQueuedFarms();
+		if (queued.size() > HomeLayout.QUEUE_ROWS) {
+			Text more = Text.translatable(KEY + "home.queue_more", queued.size() - HomeLayout.QUEUE_ROWS);
+			context.drawText(painter.text(), more, box.right() - 6 - painter.text().getWidth(more), box.y() + 4, HINT, false);
+		}
+		if (queued.isEmpty()) {
+			Text none = Text.translatable(KEY + "home.queue_none");
+			UiRect first = home.queueRow(0);
+			context.drawText(painter.text(), none, box.x() + (box.width() - painter.text().getWidth(none)) / 2, first.y() + 22, HINT, false);
+		}
+		for (int index = 0; index < Math.min(HomeLayout.QUEUE_ROWS, queued.size()); index++) {
+			UiRect row = home.queueRow(index);
+			painter.ring(context, row.x(), row.y(), row.width(), row.height(), 0xFF6F95BA);
+			context.fill(row.x() + 1, row.y() + 1, row.right() - 1, row.bottom() - 1, CARD_FILL);
+			UiRect badge = new UiRect(row.x() + 4, row.y() + 5, 14, 14);
+			HomeArt.well(painter, context, badge);
+			String number = Integer.toString(index + 1);
+			context.drawText(painter.text(), number, badge.x() + (badge.width() - painter.text().getWidth(number)) / 2 + 1, badge.y() + 3, NAME, false);
+			painter.fitted(context, SessionQueue.name(queued.get(index)), row.x() + 22, row.y() + 4, row.width() - 26, NAME, false);
+			painter.fitted(context, Text.translatable(KEY + (index == 0 ? "queue_entry_next" : "queue_entry_waiting")), row.x() + 22, row.y() + 13,
+					row.width() - 26, index == 0 ? ACCENT : HINT, false);
+		}
+		queueButton(context, home, 0, "queue_clear", !queued.isEmpty(), () -> ui.actions().press(DreamTableScreenHandler.BUTTON_QUEUE_CLEAR));
+		queueButton(context, home, 1, "home.queue_view", true, () -> ui.go(DreamTableScreenHandler.PAGE_QUEUE, DreamTableScreenHandler.BUTTON_QUEUE_OPEN));
+	}
+
+	private void queueButton(DrawContext context, HomeLayout home, int index, String key, boolean enabled, Runnable action) {
+		Painter painter = ui.painter();
+		UiRect bounds = home.queueButton(index);
+		Text label = Text.translatable(KEY + key);
+		boolean hovered = part("queue_button_" + index, bounds, label, Text.empty(), enabled ? Text.empty() : Text.translatable(KEY + "home.queue_none"), false, enabled, action);
+		int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, enabled, false);
+		painter.fitted(context, label, bounds.x() + 3, bounds.y() + 6, bounds.width() - 6, color, true);
+		ui.regionRing(context, "queue_button_" + index, bounds);
+	}
+
+	/** Registers a part for the keyboard and the mouse; true while the mouse is over it and it is usable. */
+	private boolean part(String key, UiRect bounds, Text label, Text state, Text reason, boolean selected, boolean enabled, Runnable action) {
+		ui.region(key, label, state, reason, bounds, selected, enabled);
+		parts.add(new Part(bounds, enabled, action));
+		return enabled && ui.view().hit(mouseX, mouseY, bounds.x(), bounds.y(), bounds.width(), bounds.height());
+	}
+
+	@Override
+	public boolean click(double mouseX, double mouseY) {
+		for (Part part : parts) {
+			UiRect bounds = part.bounds();
+			if (ui.view().hit(mouseX, mouseY, bounds.x(), bounds.y(), bounds.width(), bounds.height())) {
+				if (part.enabled()) {
+					part.action().run();
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Override
+	public int contentHeight() {
+		return 0;
+	}
+
+	@Override
+	public Text subtitle() {
+		return Text.empty();
+	}
+}

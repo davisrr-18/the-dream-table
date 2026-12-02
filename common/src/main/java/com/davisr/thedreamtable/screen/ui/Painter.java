@@ -60,6 +60,11 @@ public final class Painter {
 	/** The Settings tab's icon, since the game has no gear item; drawn where a tab gets no item. */
 	private static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
 
+	/** The gear icon, 16 by 16, for the Settings entries. */
+	public void gear(DrawContext context, int x, int y) {
+		context.drawTexture(GEAR, x, y, 0.0F, 0.0F, 16, 16, 16, 16);
+	}
+
 	/** A wide tab's room around its label: the icon on the left and the border on the right. */
 	public static final int TAB_CHROME = 31;
 
@@ -130,19 +135,23 @@ public final class Painter {
 	}
 
 	public void button(DrawContext context, Text label, int x, int y, int w, boolean hovered, boolean enabled, boolean primary) {
-		boolean hover = enabled && hovered;
-		int color;
-		if (!enabled) {
-			disabledFrame(context, x, y, w, BUTTON_HEIGHT);
-			color = MUTED;
-		} else if (primary) {
-			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? 0xFF5BB8F0 : 0xFF3FA6E0, NAVY, hover ? 0xFF3B82BE : ACCENT, 0xFF1F5E98, 0xFF63A8E0);
-			color = TITLE;
-		} else {
-			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
-			color = NAME;
-		}
+		int color = buttonFrame(context, x, y, w, BUTTON_HEIGHT, hovered, enabled, primary);
 		fitted(context, label, x + 8, y + 10, w - 16, color, true);
+	}
+
+	/** The frame of a button of any size in the standard, disabled or primary look; returns the color its label takes. */
+	public int buttonFrame(DrawContext context, int x, int y, int w, int h, boolean hovered, boolean enabled, boolean primary) {
+		boolean hover = enabled && hovered;
+		if (!enabled) {
+			disabledFrame(context, x, y, w, h);
+			return MUTED;
+		}
+		if (primary) {
+			frame(context, x, y, w, h, NAVY, hover ? 0xFF5BB8F0 : 0xFF3FA6E0, NAVY, hover ? 0xFF3B82BE : ACCENT, 0xFF1F5E98, 0xFF63A8E0);
+			return TITLE;
+		}
+		frame(context, x, y, w, h, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
+		return NAME;
 	}
 
 	/** A button with a smaller second line under the label, such as what it does or why it is off. */
@@ -257,7 +266,7 @@ public final class Painter {
 		frame(context, x, y, w, h, 0xFF7C8794, 0xFFA9B3BE, 0xFF7C8794, 0xFFE4DDCF, 0xFFD3CBBB, 0xFFEFE9DD);
 	}
 
-	private void frame(DrawContext context, int x, int y, int w, int h, int outer, int middle, int inner, int fill, int shade, int highlight) {
+	public void frame(DrawContext context, int x, int y, int w, int h, int outer, int middle, int inner, int fill, int shade, int highlight) {
 		ring(context, x, y, w, h, outer);
 		ring(context, x + 1, y + 1, w - 2, h - 2, middle);
 		ring(context, x + 2, y + 2, w - 4, h - 4, inner);

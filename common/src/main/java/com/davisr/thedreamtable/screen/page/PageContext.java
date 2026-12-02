@@ -183,6 +183,19 @@ public final class PageContext {
 		focusRing(context, id, x, y, width, BUTTON_HEIGHT);
 	}
 
+	/**
+	 * A part the page draws and hit-tests itself, such as a box of the home page. It registers for the keyboard and the
+	 * narrator like a card; the mouse still reaches the page through {@link TablePage#click}.
+	 */
+	public void region(String stableKey, Text label, Text state, Text disabledReason, UiRect bounds, boolean selected, boolean enabled) {
+		register(stableKey, label, state, disabledReason, bounds.x(), bounds.y(), bounds.width(), bounds.height(), selected, enabled);
+	}
+
+	/** Draws the keyboard focus ring over a {@link #region} when it has focus. */
+	public void regionRing(DrawContext context, String stableKey, UiRect bounds) {
+		focusRing(context, idOf(stableKey), bounds.x(), bounds.y(), bounds.width(), bounds.height());
+	}
+
 	/** A text box the keyboard reaches in page order; the screen gives the box itself the focus when this control is focused. */
 	public void fieldAt(String stableKey, Text label, int x, int y, int width, int height, boolean enabled) {
 		register(stableKey, label, Text.empty(), Text.empty(), x, y, width, height, false, enabled);
