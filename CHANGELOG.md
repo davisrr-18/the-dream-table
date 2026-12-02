@@ -27,6 +27,7 @@ An update for Minecraft 1.21.11.
 - Take Down and Discard now wait for the farm's entities to load before removing its minecarts, so a farm far from you no longer leaves a cart behind without giving it back.
 - A table you just placed shows its hologram right away instead of after a short wait.
 - My Builds no longer flashes "Looking for your farms..." when you click its tab: the list is asked for when the menu opens.
+- Switching tabs no longer flashes the new page for one frame at the previous page's position.
 
 ## Good to know
 
