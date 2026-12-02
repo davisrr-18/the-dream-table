@@ -34,6 +34,7 @@ import com.davisr.thedreamtable.screen.ui.ControlId;
 import com.davisr.thedreamtable.screen.ui.Adjustment;
 import com.davisr.thedreamtable.screen.ui.ControlRegistry;
 import com.davisr.thedreamtable.screen.ui.HomeArt;
+import com.davisr.thedreamtable.screen.ui.MenuIcons;
 import com.davisr.thedreamtable.screen.ui.ControlSpec;
 import com.davisr.thedreamtable.screen.ui.FeedbackForm;
 import com.davisr.thedreamtable.screen.ui.Painter;
@@ -213,7 +214,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		}
 		TablePage page = page();
 		if (home != null) {
-			painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(), HomeLayout.HEADER, Text.empty(), Text.empty());
+			painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(), home.header(), Text.empty(), Text.empty());
 			UiControl gear = tabControls.get(PrimaryTab.SETTINGS);
 			HomeArt.header(painter, context, home, gear.isMouseOver(mouseX, mouseY) || gear.isFocused(), keyboardFocus && gear.isFocused());
 		} else {
@@ -479,9 +480,8 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			setFocused(null);
 		}
 		int toolbarHeight = search.visible() ? SEARCH_SPACE : 0;
-		boolean homeShown = current == DreamTableScreenHandler.PAGE_SELECT && HomeLayout.fits(this.width, this.height);
-		home = homeShown ? HomeLayout.centered(this.width, this.height) : null;
-		geometry = homeShown ? ScreenGeometry.home(home)
+		home = current == DreamTableScreenHandler.PAGE_SELECT ? HomeLayout.fitting(this.width, this.height) : null;
+		geometry = home != null ? ScreenGeometry.home(home)
 				: ScreenGeometry.calculate(this.width, this.height, toolbarHeight, current == DreamTableScreenHandler.PAGE_REQUIREMENTS);
 		view.layout(geometry, current, () -> page().contentHeight());
 		this.backgroundWidth = geometry.panel().width();
@@ -720,9 +720,9 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 
 	private static ItemStack tabIcon(PrimaryTab tab) {
 		return new ItemStack(switch (tab) {
-			case BUILD -> Items.CRAFTING_TABLE;
-			case FARMS -> Items.LODESTONE;
-			case SCHEMATICS -> Items.BOOK;
+			case BUILD -> MenuIcons.build().getItem();
+			case FARMS -> MenuIcons.myBuilds().getItem();
+			case SCHEMATICS -> MenuIcons.schematics().getItem();
 			// An empty stack: the painter draws the gear.
 			case SETTINGS -> Items.AIR;
 		});
