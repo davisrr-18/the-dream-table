@@ -63,3 +63,9 @@ Acceptance as above: `./gradlew build`; screenshots of Farms page 1 and 2 and th
 1920x1080 into `build/ui-preview/farms-adjust/round2-*.png`, harness and world copy removed, `options.txt` restored.
 
 Round 2 result: implemented by `agy`, reviewed by Claude (diff, zoomed captures, `./gradlew build`). Arrow heads now at 45 degrees; last card row ends at the Settings button. Waiting for the user's in-game yes.
+
+## Round 3 (user, 2026-12-02): approved Farms page; same arrow on the home Back
+The home page's quick action Back (`HomePage.drawActions`, action 3) draws `MenuIcons.BACK` (16 px) instead of
+`BACK_LARGE`, centered in the 24 px icon slot (`x + ICON_INSET + 4`, vertically centered), so its label stays where the
+other quick actions' labels are. Nothing else changes. `./gradlew build`; one 1920x1080 screenshot of the home page into
+`build/ui-preview/farms-adjust/round3-home.png` (temporary harness removed, `options.txt` restored). No commit.

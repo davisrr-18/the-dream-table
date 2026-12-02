@@ -209,22 +209,23 @@ public final class HomePage implements TablePage {
 		Text note = !project ? Text.translatable(KEY + "home.note_no_project") : !guide ? Text.translatable(KEY + "home.note_no_guide") : Text.empty();
 		int noteWidth = painter.text().getWidth(note);
 		context.drawText(painter.text(), note, box.right() - home.pad() - noteWidth, box.y() + (home.heading() - 3 - 8) / 2 + 1, HINT, false);
-		action(context, home, 0, "info_button", MenuIcons.HOW_IT_WORKS_LARGE, guide, note,
+		action(context, home, 0, "info_button", MenuIcons.HOW_IT_WORKS_LARGE, MenuIcons.LARGE, guide, note,
 				() -> ui.go(DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.BUTTON_FARM_INFO));
-		action(context, home, 1, "materials", MenuIcons.MATERIALS_LARGE, project, note,
+		action(context, home, 1, "materials", MenuIcons.MATERIALS_LARGE, MenuIcons.LARGE, project, note,
 				() -> ui.go(DreamTableScreenHandler.PAGE_MATERIALS, DreamTableScreenHandler.BUTTON_MATERIALS));
-		action(context, home, 2, "requirements", MenuIcons.REQUIREMENTS_LARGE, project, note,
+		action(context, home, 2, "requirements", MenuIcons.REQUIREMENTS_LARGE, MenuIcons.LARGE, project, note,
 				() -> ui.go(DreamTableScreenHandler.PAGE_REQUIREMENTS, DreamTableScreenHandler.BUTTON_REQUIREMENTS));
-		action(context, home, 3, "back", MenuIcons.BACK_LARGE, true, Text.empty(), () -> ui.actions().close());
+		action(context, home, 3, "back", MenuIcons.BACK, 16, true, Text.empty(), () -> ui.actions().close());
 	}
 
-	private void action(DrawContext context, HomeLayout home, int index, String key, Identifier icon, boolean enabled, Text reason, Runnable action) {
+	private void action(DrawContext context, HomeLayout home, int index, String key, Identifier icon, int iconSize, boolean enabled, Text reason, Runnable action) {
 		Painter painter = ui.painter();
 		UiRect bounds = home.action(index);
 		Text label = Text.translatable(KEY + key);
 		boolean hovered = part("action_" + index, bounds, label, Text.empty(), enabled ? Text.empty() : reason, false, enabled, action);
 		int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, enabled, false);
-		painter.iconAtOwnSize(context, icon, bounds.x() + ICON_INSET, bounds.y() + (bounds.height() - MenuIcons.LARGE) / 2, MenuIcons.LARGE);
+		int iconX = bounds.x() + ICON_INSET + (MenuIcons.LARGE - iconSize) / 2;
+		painter.iconAtOwnSize(context, icon, iconX, bounds.y() + (bounds.height() - iconSize) / 2, iconSize);
 		int labelX = ICON_INSET + MenuIcons.LARGE + 6;
 		painter.fitted(context, label, bounds.x() + labelX, bounds.y() + (bounds.height() - 8) / 2, bounds.width() - labelX - 4, color, false);
 		ui.regionRing(context, "action_" + index, bounds);
