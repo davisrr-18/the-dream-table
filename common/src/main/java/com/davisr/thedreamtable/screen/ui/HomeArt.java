@@ -34,17 +34,10 @@ public final class HomeArt {
 		matrices.pop();
 	}
 
-	/** The header's contents: the name in capitals and the gear button. */
-	public static void header(Painter painter, DrawContext context, HomeLayout layout, boolean gearHovered, boolean gearFocused) {
+	/** The header's contents: the name, in capitals. */
+	public static void header(Painter painter, DrawContext context, HomeLayout layout) {
 		Text title = Text.literal(Text.translatable("gui.the_dream_table.title").getString().toUpperCase(Locale.ROOT)).formatted(Formatting.BOLD);
-		int width = layout.gear().x() - layout.titleX() - 8;
-		painter.fitted(context, title, layout.titleX(), layout.titleY(), width, TITLE, false);
-		UiRect gear = layout.gear();
-		painter.buttonFrame(context, gear.x(), gear.y(), gear.width(), gear.height(), gearHovered, true, false);
-		painter.gear(context, gear.x() + (gear.width() - 16) / 2, gear.y() + (gear.height() - 16) / 2);
-		if (gearFocused) {
-			painter.focusRing(context, gear.x(), gear.y(), gear.width(), gear.height());
-		}
+		painter.fitted(context, title, layout.titleX(), layout.titleY(), layout.panel().right() - layout.titleX() - layout.titleX() + layout.panel().x(), TITLE, false);
 	}
 
 	/**

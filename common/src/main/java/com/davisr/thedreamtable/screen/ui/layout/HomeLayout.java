@@ -68,7 +68,7 @@ public record HomeLayout(int x, int y, int percent) {
 		return s(16);
 	}
 
-	/** The title's left edge: the header holds only the name and the gear. */
+	/** The title's left edge: the header holds only the name. */
 	public int titleX() {
 		return x + margin();
 	}
@@ -76,11 +76,6 @@ public record HomeLayout(int x, int y, int percent) {
 	/** The top of the title's line, so the line is centered in the header. */
 	public int titleY() {
 		return y + (header() - 8) / 2;
-	}
-
-	public UiRect gear() {
-		int size = s(24);
-		return new UiRect(panel().right() - margin() - size, y + (header() - size) / 2, size, size);
 	}
 
 	public int itemGap() {

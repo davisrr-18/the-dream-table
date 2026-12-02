@@ -217,8 +217,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		TablePage page = page();
 		if (home != null) {
 			painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(), home.header(), Text.empty(), Text.empty());
-			UiControl gear = tabControls.get(PrimaryTab.SETTINGS);
-			HomeArt.header(painter, context, home, gear.isMouseOver(mouseX, mouseY) || gear.isFocused(), keyboardFocus && gear.isFocused());
+			HomeArt.header(painter, context, home);
 		} else {
 			painter.panel(context, geometry.panel().x(), geometry.panel().y(), geometry.panel().width(), geometry.panel().height(),
 					Text.translatable("gui.the_dream_table.title"), page.subtitle());
@@ -505,20 +504,14 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private void layoutTabs() {
 		List<ControlSpec> specs = new ArrayList<>();
 		if (home != null) {
-			// The home page has a side menu instead of tabs; only the header's gear is left, and it opens Settings.
+			// The home page has a side menu instead of tabs: every tab control is switched off and out of the control list.
 			for (PrimaryTab tab : PrimaryTab.values()) {
-				boolean gear = tab == PrimaryTab.SETTINGS;
-				UiRect bounds = gear ? home.gear() : new UiRect(0, 0, 0, 0);
+				UiRect bounds = new UiRect(0, 0, 0, 0);
 				ControlSpec spec = tabSpec(tab, bounds);
-				if (!gear) {
-					spec = new ControlSpec(spec.id(), spec.group(), bounds, spec.label(), spec.state(), false, false, spec.disabledReason(), spec.row(), spec.column());
-				}
+				spec = new ControlSpec(spec.id(), spec.group(), bounds, spec.label(), spec.state(), false, false, spec.disabledReason(), spec.row(), spec.column());
 				tabControls.get(tab).update(spec, () -> openTab(tab));
-				if (gear) {
-					specs.add(spec);
-				}
 			}
-			chromeControls = List.copyOf(specs);
+			chromeControls = List.of();
 			return;
 		}
 		// Compact tabs show only their icon, so they stay equal.

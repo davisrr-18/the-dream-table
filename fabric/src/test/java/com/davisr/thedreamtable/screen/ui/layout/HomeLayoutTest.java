@@ -87,14 +87,12 @@ class HomeLayoutTest {
 	}
 
 	@Test
-	void theTitleAndTheGearAreInsideTheHeaderAndCenteredInIt() {
+	void theTitleIsInsideTheHeaderAtTheLeftAndCenteredInIt() {
 		atEverySize(home -> {
 			UiRect header = ScreenGeometry.home(home).header();
-			assertTrue(header.contains(home.gear()));
 			assertTrue(home.titleX() - home.panel().x() <= 20, "the title starts at the left");
-			assertTrue(home.titleX() < home.gear().x());
+			assertTrue(home.titleX() < header.right() / 2);
 			assertEquals(header.y() + header.height() / 2, home.titleY() + 4, 1, "the title's line is centered in the header");
-			assertEquals(header.y() + header.height() / 2, home.gear().y() + home.gear().height() / 2, 1, "the gear is centered in the header");
 		});
 	}
 

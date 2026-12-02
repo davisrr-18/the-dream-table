@@ -138,23 +138,14 @@ def build_l():  # hammer, head up on the left, the handle leaving the middle of 
     return c
 
 
-def builds_l():  # the plan's little house, alone on a blue tile
+def builds_l():  # the plan's little house, alone: white lines with a navy outline, no blueprint under it
     c = L()
-    c.frame(2, 2, 21, 21, "N", "B")
-    for x in (7, 12, 17):
-        c.rect(x, 3, x, 20, "L")
-    for y in (7, 12, 17):
-        c.rect(3, y, 20, y, "L")
-    for i in range(7):
-        c.px(11 - i // 1 + 0, 6 + i, "W") if False else None
-    # roof: two white lines from the apex, then the walls and the door
-    for i in range(7):
-        c.px(11 - i, 6 + i, "W"); c.px(12 + i, 6 + i, "W")
-        c.px(11 - i, 7 + i, "W") if i < 6 else None
-        c.px(12 + i, 7 + i, "W") if i < 6 else None
-    c.rect(5, 13, 18, 13, "W")
-    c.rect(6, 13, 6, 19, "W"); c.rect(17, 13, 17, 19, "W"); c.rect(6, 19, 17, 19, "W")
-    c.rect(11, 15, 12, 19, "W")
+    for i in range(10):
+        c.px(11 - i, 3 + i, "W"); c.px(12 + i, 3 + i, "W")
+        c.px(11 - i, 4 + i, "W"); c.px(12 + i, 4 + i, "W")
+    c.rect(4, 13, 19, 14, "W")
+    c.rect(4, 13, 5, 21, "W"); c.rect(18, 13, 19, 21, "W"); c.rect(4, 20, 19, 21, "W")
+    c.rect(11, 16, 12, 21, "W")
     c.outline("N")
     return c
 
@@ -231,27 +222,31 @@ def queue_l():  # the same clipboard, numbered
     return c
 
 
-def log_diag(c, s0, t0, t1):
-    """A log lying on the up-right diagonal, seen from the side: bark with ridges and rounded sawn ends."""
-    for y in range(24):
-        for x in range(24):
-            s, t = x + y, x - y
-            d = abs(s - (s0 + 3))
-            inset = (0, 0, 1, 2)[d] if d < 4 else 9
-            if s0 <= s <= s0 + 6 and t0 + inset <= t <= t1 - inset:
-                col = "Y" if s <= s0 + 1 else "t" if s >= s0 + 5 else "T"
-                if (t - t0) % 6 == 3 and s0 + 1 < s < s0 + 5:
-                    col = "t"
-                if t >= t1 - inset - 1 and d <= 1:
-                    col = "K"
-                c.px(x, y, col)
+def log_front(c, cx, cy, r=4.5, reach=3):
+    """A log seen from its end and a little from the side: the body runs back up and to the right, the sawn end faces front."""
+    body = set()
+    for k in range(reach * 2 + 1):
+        bx, by = cx + k * 0.5, cy - k * 0.5
+        for y in range(24):
+            for x in range(24):
+                if (x - bx) ** 2 + (y - by) ** 2 <= r * r:
+                    body.add((x, y))
+    for (x, y) in body:
+        above = (x, y - 1) in body
+        below = (x, y + 1) in body
+        c.px(x, y, "t" if not below else "Y" if not above else "T")
+    c.disc(cx, cy, r + 0.5, "t")
+    c.disc(cx, cy, r - 0.4, "T")
+    c.disc(cx, cy, r - 1.5, "K")
+    c.disc(cx, cy, r - 2.5, "Y")
+    c.disc(cx, cy, r - 3.6, "T")
 
 
-def materials_l():  # three logs lying on the diagonal, seen from the side
+def materials_l():  # three logs seen from the front and a little from the side: two below, one on top in the middle
     c = L()
-    log_diag(c, 10, -9, 9)
-    log_diag(c, 19, -11, 11)
-    log_diag(c, 28, -9, 9)
+    log_front(c, 11, 9)
+    log_front(c, 6, 17.5)
+    log_front(c, 16, 17.5)
     c.outline("N")
     return c
 
@@ -309,15 +304,15 @@ def gear_l():
     return c
 
 
-def builds():  # the plan's little house on a blue tile, for the 16 px tabs
+def builds():  # the same little house for the 16 px tabs
     c = Canvas()
-    c.frame(1, 1, 14, 14, "N", "B")
-    for i in range(4):
-        c.px(7 - i, 3 + i, "W"); c.px(8 + i, 3 + i, "W")
-    c.rect(4, 7, 11, 7, "W"); c.rect(4, 7, 4, 11, "W"); c.rect(11, 7, 11, 11, "W"); c.rect(4, 11, 11, 11, "W")
-    c.rect(7, 9, 8, 11, "W")
+    for i in range(6):
+        c.px(7 - i, 2 + i, "W"); c.px(8 + i, 2 + i, "W")
+    c.rect(3, 8, 12, 8, "W")
+    c.rect(3, 8, 3, 13, "W"); c.rect(12, 8, 12, 13, "W"); c.rect(3, 13, 12, 13, "W")
+    c.rect(7, 10, 8, 13, "W")
+    c.outline("N")
     return c
-
 
 
 ICONS = {
