@@ -4,7 +4,7 @@ import com.davisr.thedreamtable.TheDreamTableMod;
 import net.minecraft.util.Identifier;
 
 /**
- * The mod's own icons for the menu entries (16 by 16 for the tabs, 24 by 24 for the home page), in the menu's blue and cream, so the tabs, the home page's side menu and
+ * The mod's own icons for the menu entries (16 by 16 for the tabs, 24 by 24 for the home page), mostly in the menu's blue and cream, so the tabs, the home page's side menu and
  * its buttons agree. They are drawn by {@code docs/tasks/2026-12-02-menu-icons/make_icons.py}; the Settings gear is
  * {@code textures/gui/gear.png}.
  */

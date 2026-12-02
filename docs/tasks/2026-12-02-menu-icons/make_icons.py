@@ -23,6 +23,7 @@ PAL = {
     "P": (0x58, 0xB4, 0x5C, 255),   # green
     "p": (0x2F, 0x82, 0x3A, 255),   # dark green
     "E": (0xD6, 0x5A, 0x52, 255),   # red
+    "o": (0x3A, 0x22, 0x16, 255),   # brown outline
 }
 
 
@@ -77,6 +78,20 @@ class Canvas:
                             out[y][x] = c
                             break
         self.g = out
+
+    def outline_outside(self, c):
+        """Outlines only the outer silhouette, so hollow line art keeps a clean inside."""
+        seen, todo = set(), [(x, y) for x in range(self.n) for y in range(self.n) if x in (0, self.n - 1) or y in (0, self.n - 1)]
+        while todo:
+            x, y = todo.pop()
+            if (x, y) in seen or not (0 <= x < self.n and 0 <= y < self.n) or self.g[y][x] != ".":
+                continue
+            seen.add((x, y))
+            todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+        edge = [(x, y) for x, y in seen if any(0 <= a < self.n and 0 <= b < self.n and self.g[b][a] != "."
+                for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))]
+        for x, y in edge:
+            self.g[y][x] = c
 
     def image(self):
         im = Image.new("RGBA", (self.n, self.n), (0, 0, 0, 0))
@@ -138,16 +153,18 @@ def build_l():  # hammer, head up on the left, the handle leaving the middle of 
     return c
 
 
-def builds_l():  # a plain house in two pixel blue lines: roof, walls, door
+def builds_l():  # a house in two pixel lines: brick roof, chimney, cream walls, wooden door, lit windows
     c = L()
-    for i in range(10):
-        c.px(11 - i, 3 + i, "B"); c.px(12 + i, 3 + i, "B")
-        c.px(11 - i, 4 + i, "B"); c.px(12 + i, 4 + i, "B")
-    c.rect(4, 13, 5, 21, "B"); c.rect(18, 13, 19, 21, "B")
-    c.rect(4, 20, 19, 21, "B")
-    c.rect(10, 15, 13, 21, "B")
-    c.rect(11, 16, 12, 21, "K")
-    c.rect(7, 15, 8, 17, "L"); c.rect(15, 15, 16, 17, "L")
+    c.rect(16, 3, 18, 9, "R"); c.rect(18, 4, 18, 9, "r"); c.rect(15, 2, 19, 3, "r")
+    c.rect(4, 12, 5, 21, "K"); c.rect(18, 12, 19, 21, "K"); c.rect(19, 12, 19, 21, "S")
+    c.rect(4, 20, 19, 21, "K"); c.rect(4, 21, 19, 21, "S")
+    for i in range(11):
+        for x in (11 - i, 12 + i):
+            c.px(x, 2 + i, "R"); c.px(x, 3 + i, "R"); c.px(x, 4 + i, "r")
+    c.rect(10, 15, 13, 21, "t"); c.rect(11, 16, 12, 21, "T"); c.px(12, 18, "Y")
+    for x in (7, 15):
+        c.rect(x, 15, x + 1, 17, "Y"); c.px(x, 15, "W")
+    c.outline_outside("o")
     return c
 
 
@@ -319,12 +336,14 @@ def gear_l():
 
 def builds():  # the same house for the 16 px tabs
     c = Canvas()
-    for i in range(6):
-        c.px(7 - i, 2 + i, "B"); c.px(8 + i, 2 + i, "B")
-        c.px(7 - i, 3 + i, "B"); c.px(8 + i, 3 + i, "B")
-    c.rect(3, 8, 4, 13, "B"); c.rect(11, 8, 12, 13, "B")
-    c.rect(3, 12, 12, 13, "B")
-    c.rect(6, 9, 9, 13, "B"); c.rect(7, 10, 8, 13, "K")
+    c.rect(11, 2, 12, 6, "R"); c.rect(12, 3, 12, 6, "r")
+    c.rect(3, 8, 3, 13, "K"); c.rect(12, 8, 12, 13, "S"); c.rect(3, 13, 12, 13, "K")
+    for i in range(7):
+        for x in (7 - i, 8 + i):
+            c.px(x, 2 + i, "R"); c.px(x, 3 + i, "r")
+    c.rect(6, 9, 9, 13, "t"); c.rect(7, 10, 8, 13, "T")
+    c.px(4, 10, "Y"); c.px(11, 10, "Y")
+    c.outline_outside("o")
     return c
 
 
