@@ -8,7 +8,8 @@ name: CurseForge
 on:
   release:
     types: [published]
-  # Re-run for an existing release, e.g. after a failed step; CurseForge refuses a jar it already has.
+  # Re-run for an existing release only when its release run never started or failed: CurseForge accepts the same jar
+  # again and keeps both files (1.6.2 was posted twice on 2026-12-02 when this ran beside a late release run).
   workflow_dispatch:
     inputs:
       tag:
