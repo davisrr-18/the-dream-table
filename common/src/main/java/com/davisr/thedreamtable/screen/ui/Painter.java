@@ -74,6 +74,11 @@ public final class Painter {
 		context.drawTexture(icon, x, y, size, size, 0.0F, 0.0F, 16, 16, 16, 16);
 	}
 
+	/** Draws one of the mod's own square icons that is {@code size} pixels wide, at its own size. */
+	public void iconAtOwnSize(DrawContext context, Identifier icon, int x, int y, int size) {
+		context.drawTexture(icon, x, y, 0.0F, 0.0F, size, size, size, size);
+	}
+
 	/** A wide tab's room around its label: the icon on the left and the border on the right. */
 	public static final int TAB_CHROME = 31;
 

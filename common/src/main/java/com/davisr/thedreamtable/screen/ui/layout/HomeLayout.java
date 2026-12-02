@@ -9,7 +9,7 @@ package com.davisr.thedreamtable.screen.ui.layout;
  */
 public record HomeLayout(int x, int y, int percent) {
 	public static final int WIDTH = 576;
-	public static final int HEIGHT = 312;
+	public static final int HEIGHT = 332;
 	public static final int MIN_PERCENT = 100;
 	public static final int MAX_PERCENT = 120;
 	private static final int STEP = 5;
@@ -17,9 +17,9 @@ public record HomeLayout(int x, int y, int percent) {
 	public static final int QUEUE_ROWS = 3;
 
 	private static final int LOGO = 32;
-	private static final int FIRST_ROW = 88;
-	private static final int SECOND_ROW = 144;
-	private static final int ACTIONS_WIDTH = 238;
+	private static final int FIRST_ROW = 104;
+	private static final int SECOND_ROW = 148;
+	private static final int ACTIONS_WIDTH = 246;
 	private static final int CHOOSE_WIDTH = 214;
 
 	/** The largest layout that fits a screen of this size with a 4 px margin below, or null when not even the base one does. */
@@ -94,7 +94,7 @@ public record HomeLayout(int x, int y, int percent) {
 	}
 
 	public UiRect item(int index) {
-		int height = s(32);
+		int height = s(36);
 		return new UiRect(x + margin(), y + top() + index * (height + itemGap()), s(124), height);
 	}
 
@@ -144,8 +144,8 @@ public record HomeLayout(int x, int y, int percent) {
 	/** The four quick actions, two by two. */
 	public UiRect action(int index) {
 		UiRect box = actions();
-		int height = s(26);
-		return new UiRect(box.x() + pad() + index % 2 * (s(108) + s(6)), box.y() + heading() + index / 2 * (height + s(6)), s(108), height);
+		int height = s(34);
+		return new UiRect(box.x() + pad() + index % 2 * (s(112) + s(6)), box.y() + heading() + index / 2 * (height + s(6)), s(112), height);
 	}
 
 	public UiRect choose() {
@@ -173,7 +173,7 @@ public record HomeLayout(int x, int y, int percent) {
 	/** The two buttons under the queue: 0 clears it, 1 opens its page. */
 	public UiRect queueButton(int index) {
 		UiRect box = queue();
-		int height = s(22);
+		int height = s(24);
 		int width = (box.width() - pad() * 2 - s(6)) / 2;
 		return new UiRect(box.x() + pad() + index * (width + s(6)), box.bottom() - pad() - height, width, height);
 	}

@@ -34,6 +34,8 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
  */
 public final class HomePage implements TablePage {
 	private static final String KEY = "gui.the_dream_table.";
+	/** How far the icon sits from the button's left edge: just inside its border. */
+	private static final int ICON_INSET = 7;
 
 	private record Part(UiRect bounds, boolean enabled, Runnable action) {
 	}
@@ -81,10 +83,10 @@ public final class HomePage implements TablePage {
 			boolean selected = index == 0;
 			boolean hovered = part("side_" + index, bounds, label, Text.empty(), Text.empty(), selected, true, sideAction(index));
 			int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, true, selected);
-			int inset = home.pad() + 4;
-			int iconY = bounds.y() + (bounds.height() - 16) / 2;
-			painter.icon(context, sideIcon(index), bounds.x() + inset, iconY, 16);
-			painter.fitted(context, label, bounds.x() + inset + 22, bounds.y() + (bounds.height() - 8) / 2, bounds.width() - inset * 2 - 22, color, false);
+			int iconY = bounds.y() + (bounds.height() - MenuIcons.LARGE) / 2;
+			painter.iconAtOwnSize(context, sideIcon(index), bounds.x() + ICON_INSET, iconY, MenuIcons.LARGE);
+			int labelX = ICON_INSET + MenuIcons.LARGE + 7;
+			painter.fitted(context, label, bounds.x() + labelX, bounds.y() + (bounds.height() - 8) / 2, bounds.width() - labelX - 5, color, false);
 			ui.regionRing(context, "side_" + index, bounds);
 		}
 		UiRect version = home.version();
@@ -104,12 +106,12 @@ public final class HomePage implements TablePage {
 
 	private static Identifier sideIcon(int index) {
 		return switch (index) {
-			case 0 -> MenuIcons.BUILD;
-			case 1 -> MenuIcons.MY_BUILDS;
-			case 2 -> MenuIcons.SCHEMATICS;
-			case 3 -> MenuIcons.CAPTURE;
-			case 4 -> MenuIcons.QUEUE;
-			default -> MenuIcons.GEAR;
+			case 0 -> MenuIcons.BUILD_LARGE;
+			case 1 -> MenuIcons.MY_BUILDS_LARGE;
+			case 2 -> MenuIcons.SCHEMATICS_LARGE;
+			case 3 -> MenuIcons.CAPTURE_LARGE;
+			case 4 -> MenuIcons.QUEUE_LARGE;
+			default -> MenuIcons.GEAR_LARGE;
 		};
 	}
 
@@ -182,13 +184,13 @@ public final class HomePage implements TablePage {
 		Text note = !project ? Text.translatable(KEY + "home.note_no_project") : !guide ? Text.translatable(KEY + "home.note_no_guide") : Text.empty();
 		int noteWidth = painter.text().getWidth(note);
 		context.drawText(painter.text(), note, box.right() - home.pad() - noteWidth, box.y() + (home.heading() - 3 - 8) / 2 + 1, HINT, false);
-		action(context, home, 0, "info_button", MenuIcons.HOW_IT_WORKS, guide, note,
+		action(context, home, 0, "info_button", MenuIcons.HOW_IT_WORKS_LARGE, guide, note,
 				() -> ui.go(DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.BUTTON_FARM_INFO));
-		action(context, home, 1, "materials", MenuIcons.MATERIALS, project, note,
+		action(context, home, 1, "materials", MenuIcons.MATERIALS_LARGE, project, note,
 				() -> ui.go(DreamTableScreenHandler.PAGE_MATERIALS, DreamTableScreenHandler.BUTTON_MATERIALS));
-		action(context, home, 2, "requirements", MenuIcons.REQUIREMENTS, project, note,
+		action(context, home, 2, "requirements", MenuIcons.REQUIREMENTS_LARGE, project, note,
 				() -> ui.go(DreamTableScreenHandler.PAGE_REQUIREMENTS, DreamTableScreenHandler.BUTTON_REQUIREMENTS));
-		action(context, home, 3, "back", MenuIcons.BACK, true, Text.empty(), () -> ui.actions().close());
+		action(context, home, 3, "back", MenuIcons.BACK_LARGE, true, Text.empty(), () -> ui.actions().close());
 	}
 
 	private void action(DrawContext context, HomeLayout home, int index, String key, Identifier icon, boolean enabled, Text reason, Runnable action) {
@@ -197,9 +199,9 @@ public final class HomePage implements TablePage {
 		Text label = Text.translatable(KEY + key);
 		boolean hovered = part("action_" + index, bounds, label, Text.empty(), enabled ? Text.empty() : reason, false, enabled, action);
 		int color = painter.buttonFrame(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hovered, enabled, false);
-		int inset = home.pad() - 2;
-		painter.icon(context, icon, bounds.x() + inset, bounds.y() + (bounds.height() - 16) / 2, 16);
-		painter.fitted(context, label, bounds.x() + inset + 22, bounds.y() + (bounds.height() - 8) / 2, bounds.width() - inset * 2 - 22, color, false);
+		painter.iconAtOwnSize(context, icon, bounds.x() + ICON_INSET, bounds.y() + (bounds.height() - MenuIcons.LARGE) / 2, MenuIcons.LARGE);
+		int labelX = ICON_INSET + MenuIcons.LARGE + 6;
+		painter.fitted(context, label, bounds.x() + labelX, bounds.y() + (bounds.height() - 8) / 2, bounds.width() - labelX - 4, color, false);
 		ui.regionRing(context, "action_" + index, bounds);
 	}
 

@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The home window's parts stay inside the area the viewport draws and clicks in, and none covers another, at every size. */
 class HomeLayoutTest {
 	/** A screen for each size the window takes: the base one, a middle one and the largest. */
-	private static final int[][] SCREENS = {{576, 320}, {640, 360}, {960, 540}};
-	private static final int[] PERCENTS = {100, 110, 120};
+	private static final int[][] SCREENS = {{576, 340}, {640, 360}, {960, 540}};
+	private static final int[] PERCENTS = {100, 105, 120};
 
 	private static HomeLayout at(int screen) {
 		return HomeLayout.fitting(SCREENS[screen][0], SCREENS[screen][1]);
@@ -51,12 +51,12 @@ class HomeLayoutTest {
 
 	@Test
 	void fitsOnlyWhereTheBaseWindowAndItsMarginFit() {
-		assertTrue(HomeLayout.fits(576, 320));
+		assertTrue(HomeLayout.fits(576, 340));
 		assertTrue(HomeLayout.fits(640, 360), "a 1080p screen at GUI scale 3");
 		assertFalse(HomeLayout.fits(575, 360));
-		assertFalse(HomeLayout.fits(640, 319));
+		assertFalse(HomeLayout.fits(640, 339));
 		assertNull(HomeLayout.fitting(480, 270), "a 1080p screen at GUI scale 4 keeps the plain first page");
-		assertNotNull(HomeLayout.fitting(576, 320));
+		assertNotNull(HomeLayout.fitting(576, 340));
 	}
 
 	@Test
@@ -68,7 +68,7 @@ class HomeLayoutTest {
 			assertEquals((SCREENS[screen][1] - panel.height()) / 2, panel.y());
 		}
 		assertEquals(576, at(0).panel().width());
-		assertEquals(312, at(0).panel().height());
+		assertEquals(332, at(0).panel().height());
 	}
 
 	@Test
@@ -162,8 +162,22 @@ class HomeLayoutTest {
 
 	@Test
 	void aQuickActionIsWideEnoughForTheLongestLabel() {
-		// "Requirements" is 66 px at the game's font; its icon and padding come from the page (about 36 px).
-		atEverySize(home -> assertTrue(home.action(0).width() >= 66 + 36, home.percent() + "%"));
+		// "Requirements" is 66 px at the game's font; the page puts a 24 px icon 7 px from the edge, a 6 px gap and 4 px after the label.
+		atEverySize(home -> assertTrue(home.action(0).width() >= 7 + 24 + 6 + 66 + 4, home.percent() + "%"));
+	}
+
+	@Test
+	void aSideEntryIsWideEnoughForTheLongestLabel() {
+		// "My Schematics" is 77 px; the icon is 24 px at 7 px, then a 7 px gap and 5 px after the label.
+		atEverySize(home -> assertTrue(home.item(0).width() >= 7 + 24 + 7 + 77 + 5, home.percent() + "%"));
+	}
+
+	@Test
+	void theButtonsAreBigEnoughForTheLargeIcons() {
+		atEverySize(home -> {
+			assertTrue(home.item(0).height() >= 24 + 8, "side entries");
+			assertTrue(home.action(0).height() >= 24 + 8, "quick actions");
+		});
 	}
 
 	@Test

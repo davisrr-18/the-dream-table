@@ -27,11 +27,12 @@ PAL = {
 
 
 class Canvas:
-    def __init__(self):
-        self.g = [["."] * 16 for _ in range(16)]
+    def __init__(self, n=16):
+        self.n = n
+        self.g = [["."] * n for _ in range(n)]
 
     def px(self, x, y, c):
-        if 0 <= x < 16 and 0 <= y < 16:
+        if 0 <= x < self.n and 0 <= y < self.n:
             self.g[y][x] = c
 
     def rect(self, x0, y0, x1, y1, c):
@@ -49,36 +50,38 @@ class Canvas:
                 if c != " ":
                     self.px(x0 + dx, y0 + dy, c)
 
+    def disc(self, cx, cy, r, c):
+        for y in range(self.n):
+            for x in range(self.n):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= r * r:
+                    self.px(x, y, c)
+
     def circle(self, cx, cy, r, edge, fill):
-        for y in range(16):
-            for x in range(16):
-                d = (x - cx) ** 2 + (y - cy) ** 2
-                if d <= r * r:
-                    self.px(x, y, fill)
-        for y in range(16):
-            for x in range(16):
+        self.disc(cx, cy, r, fill)
+        for y in range(self.n):
+            for x in range(self.n):
                 if self.g[y][x] == fill:
                     for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                        if not (0 <= nx < 16 and 0 <= ny < 16) or self.g[ny][nx] == ".":
+                        if not (0 <= nx < self.n and 0 <= ny < self.n) or self.g[ny][nx] == ".":
                             self.g[y][x] = edge
                             break
 
     def outline(self, c="N"):
         """Adds a 1 px outline around every opaque pixel that touches empty space."""
         out = [row[:] for row in self.g]
-        for y in range(16):
-            for x in range(16):
+        for y in range(self.n):
+            for x in range(self.n):
                 if self.g[y][x] == ".":
                     for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                        if 0 <= nx < 16 and 0 <= ny < 16 and self.g[ny][nx] not in (".", c):
+                        if 0 <= nx < self.n and 0 <= ny < self.n and self.g[ny][nx] not in (".", c):
                             out[y][x] = c
                             break
         self.g = out
 
     def image(self):
-        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-        for y in range(16):
-            for x in range(16):
+        im = Image.new("RGBA", (self.n, self.n), (0, 0, 0, 0))
+        for y in range(self.n):
+            for x in range(self.n):
                 col = PAL[self.g[y][x]]
                 if col:
                     im.putpixel((x, y), col)
@@ -142,24 +145,6 @@ def build():  # hammer, head up on the left, handle down to the right
             c.px(2 + i + j, 7 - i + j, "G" if j < 2 else "D")
     for i in range(4):
         c.px(3 + i, 6 - i, "W")
-    c.outline("N")
-    return c
-
-
-def builds():  # house
-    c = Canvas()
-    c.rect(10, 1, 11, 5, "r")
-    c.rect(10, 1, 11, 1, "R")
-    for i, (x0, x1) in enumerate(((7, 8), (6, 9), (5, 10), (4, 11), (3, 12), (2, 13), (1, 14))):
-        c.rect(x0, 2 + i, x1, 2 + i, "E")
-        if i:
-            c.px(x0, 2 + i, "R")
-    c.rect(1, 8, 14, 8, "r")
-    c.rect(3, 9, 12, 14, "K")
-    c.rect(12, 9, 12, 14, "S")
-    c.rect(7, 11, 9, 14, "T"); c.px(9, 12, "Y"); c.rect(7, 11, 7, 14, "t")
-    for (x, y) in ((4, 10), (10, 10)):
-        c.rect(x, y, x + 1, y + 1, "C"); c.px(x, y, "W")
     c.outline("N")
     return c
 
@@ -299,10 +284,215 @@ def art_hopper():
     return c
 
 
+# ---- 24 by 24 icons for the home page's bigger buttons (drawn at their own size, never scaled) ----
+
+def L():
+    return Canvas(24)
+
+
+def build_l():  # hammer, head up on the left, handle down to the right
+    c = L()
+    for k in range(13):
+        c.px(9 + k, 9 + k, "T"); c.px(10 + k, 9 + k, "T"); c.px(11 + k, 9 + k, "t")
+    for y in range(24):
+        for x in range(24):
+            u, v = x - y, x + y
+            if -10 <= u <= 8 and 14 <= v <= 22:
+                c.px(x, y, "W" if v <= 15 else "D" if v >= 21 else "G")
+    c.outline("N")
+    return c
+
+
+def builds_l():  # cottage with a chimney
+    c = L()
+    c.rect(15, 2, 18, 10, "R"); c.rect(18, 2, 18, 10, "r"); c.rect(14, 1, 19, 2, "r")
+    for y in range(4, 14):
+        half = 1 + (y - 4) * 1.15
+        x0, x1 = max(0, round(11.5 - half)), min(23, round(11.5 + half))
+        c.rect(x0, y, x1, y, "E")
+        c.px(x0, y, "R")
+        if (y - 4) % 3 == 2:
+            c.rect(x0 + 1, y, x1 - 1, y, "R")
+    c.rect(1, 14, 22, 14, "r")
+    c.rect(3, 15, 20, 22, "K")
+    c.rect(19, 15, 20, 22, "S")
+    c.rect(3, 15, 4, 22, "T"); c.rect(19, 15, 20, 22, "T"); c.rect(19, 15, 19, 22, "t")
+    c.rect(3, 21, 20, 22, "D")
+    for x in (5, 9, 13, 17):
+        c.px(x, 21, "G")
+    c.rect(10, 17, 13, 22, "T"); c.rect(11, 16, 12, 16, "T"); c.rect(10, 17, 10, 22, "t"); c.px(12, 19, "Y")
+    for x0 in (5, 15):
+        c.rect(x0, 17, x0 + 3, 20, "T")
+        c.rect(x0 + 1, 18, x0 + 2, 19, "C"); c.px(x0 + 1, 18, "W")
+    c.outline("N")
+    return c
+
+
+def schematics_l():  # rolled blueprint with a house plan
+    c = L()
+    c.rect(5, 4, 18, 19, "B")
+    for x in (8, 11, 14):
+        c.rect(x, 5, x, 18, "L")
+    for y in (8, 11, 14):
+        c.rect(6, y, 17, y, "L")
+    c.rect(8, 11, 15, 11, "W"); c.rect(8, 16, 15, 16, "W"); c.rect(8, 11, 8, 16, "W"); c.rect(15, 11, 15, 16, "W")
+    for i in range(5):
+        c.px(7 + i, 10 - i, "W"); c.px(16 - i, 10 - i, "W")
+    c.rect(11, 13, 12, 16, "W")
+    for y0 in (1, 18):
+        c.rect(2, y0, 21, y0 + 4, "K")
+        c.rect(2, y0 + 4, 21, y0 + 4, "S")
+        c.rect(2, y0, 2, y0 + 4, "S"); c.rect(21, y0, 21, y0 + 4, "S")
+        c.rect(3, y0 + 1, 20, y0 + 1, "W")
+    c.outline("N")
+    return c
+
+
+def capture_l():  # camera
+    c = L()
+    c.rect(5, 5, 9, 7, "D"); c.rect(14, 5, 19, 7, "Y"); c.rect(15, 5, 16, 5, "W")
+    c.rect(2, 8, 21, 20, "G"); c.rect(2, 8, 21, 9, "W"); c.rect(2, 18, 21, 20, "D")
+    c.rect(3, 11, 5, 12, "E")
+    c.disc(12, 14, 6.3, "N"); c.disc(12, 14, 5.2, "D"); c.disc(12, 14, 4.2, "C"); c.disc(12, 14, 2.3, "B")
+    c.px(10, 12, "W"); c.px(11, 12, "W"); c.px(10, 13, "W")
+    c.outline("N")
+    return c
+
+
+DIGITS5 = {
+    "1": (".X.", "XX.", ".X.", ".X.", "XXX"),
+    "2": ("XX.", "..X", ".X.", "X..", "XXX"),
+    "3": ("XX.", "..X", ".X.", "..X", "XX."),
+}
+
+
+def board_l():
+    c = L()
+    c.frame(3, 2, 20, 23, "N", "K")
+    c.rect(8, 0, 15, 2, "N"); c.rect(9, 0, 14, 1, "G")
+    return c
+
+
+CHECK = ((0, 1), (0, 2), (1, 2), (1, 3), (2, 2), (2, 3), (3, 1), (3, 2), (4, 0), (4, 1))
+
+
+def requirements_l():  # clipboard with checks, centered with room above and below
+    c = board_l()
+    top = 3 + (20 - (4 + 6 + 6)) // 2
+    for i in range(3):
+        y = top + i * 6
+        for (dx, dy) in CHECK:
+            c.px(6 + dx, y + dy, "P")
+        c.rect(12, y + 1, 17, y + 2, "D")
+    return c
+
+
+def queue_l():  # the same clipboard, numbered
+    c = board_l()
+    top = 4
+    for i, digit in enumerate("123"):
+        y = top + i * 6
+        for dy, row in enumerate(DIGITS5[digit]):
+            for dx, ch in enumerate(row):
+                if ch == "X":
+                    c.px(6 + dx, y + dy, "N")
+        c.rect(12, y + 2, 17, y + 3, "D")
+    return c
+
+
+def log_end(c, cx, cy):
+    c.disc(cx, cy, 5.4, "t"); c.disc(cx, cy, 4.6, "T"); c.disc(cx, cy, 3.4, "K"); c.disc(cx, cy, 2.4, "Y"); c.disc(cx, cy, 1.2, "T")
+
+
+def materials_l():  # three logs seen end on: two below, one on top in the middle
+    c = L()
+    log_end(c, 6.5, 16.5)
+    log_end(c, 17.5, 16.5)
+    log_end(c, 12, 7.5)
+    c.outline("N")
+    return c
+
+
+def how_l():  # question mark badge
+    c = L()
+    c.circle(11.5, 11.5, 10.8, "N", "B")
+    c.rows(7, [
+        " XXXX ",
+        "XX  XX",
+        "XX  XX",
+        "    XX",
+        "   XX ",
+        "  XX  ",
+        "  XX  ",
+        "      ",
+        "  XX  ",
+        "  XX  ",
+    ], 9)
+    for y in range(24):
+        for x in range(24):
+            if c.g[y][x] == "X":
+                c.g[y][x] = "W"
+    return c
+
+
+def back_l():  # arrow pointing left
+    c = L()
+    c.rect(9, 9, 21, 14, "B"); c.rect(9, 9, 21, 10, "L")
+    for x in range(2, 11):
+        half = (x - 2) * 1.25
+        for y in range(24):
+            if abs(y - 11.5) <= half:
+                c.px(x, y, "L" if y < 11.5 else "B")
+    c.outline("N")
+    return c
+
+
+def gear_l():
+    c = L()
+    import math
+    for k in range(8):
+        a = math.radians(k * 45)
+        c.disc(11.5 + 8.6 * math.cos(a), 11.5 + 8.6 * math.sin(a), 2.4, "G")
+    c.disc(11.5, 11.5, 7.4, "G")
+    for y in range(24):
+        for x in range(24):
+            d = ((x - 11.5) ** 2 + (y - 11.5) ** 2) ** 0.5
+            if c.g[y][x] == "G" and d > 5.6 and x + y < 23:
+                c.px(x, y, "W")
+            elif c.g[y][x] == "G" and d > 5.6 and x + y > 23:
+                c.px(x, y, "D")
+    c.disc(11.5, 11.5, 3.6, "N"); c.disc(11.5, 11.5, 2.2, "D")
+    c.outline("N")
+    return c
+
+
+def builds():  # house for the 16 px tabs
+    c = Canvas()
+    c.rect(10, 1, 11, 4, "R"); c.rect(10, 1, 11, 1, "r")
+    for i, (x0, x1) in enumerate(((7, 8), (6, 9), (5, 10), (4, 11), (3, 12), (2, 13))):
+        c.rect(x0, 2 + i, x1, 2 + i, "E")
+        if i:
+            c.px(x0, 2 + i, "R")
+    c.rect(1, 8, 14, 8, "r")
+    c.rect(3, 9, 12, 14, "K")
+    c.rect(11, 9, 12, 14, "S")
+    c.rect(3, 9, 3, 14, "T"); c.rect(12, 9, 12, 14, "T")
+    c.rect(3, 14, 12, 14, "D")
+    c.rect(7, 11, 8, 14, "T"); c.px(8, 12, "Y")
+    for (x, y) in ((4, 10), (10, 10)):
+        c.rect(x, y, x + 1, y + 1, "C"); c.px(x, y, "W")
+    c.outline("N")
+    return c
+
+
 ICONS = {
-    "build": build, "my_builds": builds, "schematics": schematics, "capture": capture, "queue": queue,
-    "how_it_works": how, "materials": materials, "requirements": requirements, "back": back,
+    "build": build, "my_builds": builds, "schematics": schematics,
     "art_wheat": art_wheat, "art_cow": art_cow, "art_furnace": art_furnace, "art_hopper": art_hopper,
+}
+
+LARGE = {
+    "build": build_l, "my_builds": builds_l, "schematics": schematics_l, "capture": capture_l, "queue": queue_l,
+    "requirements": requirements_l, "materials": materials_l, "how_it_works": how_l, "back": back_l, "gear": gear_l,
 }
 
 if __name__ == "__main__":
@@ -310,4 +500,6 @@ if __name__ == "__main__":
     out.mkdir(parents=True, exist_ok=True)
     for name, fn in ICONS.items():
         fn().image().save(out / f"{name}.png")
+    for name, fn in LARGE.items():
+        fn().image().save(out / f"{name}_l.png")
     print(len(ICONS), "icons")

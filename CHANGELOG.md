@@ -14,14 +14,14 @@ An update for Minecraft 1.21.1.
 
 ### Menu
 
-- **New icons.** The tabs and the home page have icons drawn for the menu (a hammer, a house, a blueprint scroll, a camera, a numbered list, a question mark, ingots, a checklist, an arrow), and the Farms and Utilities cards show a wheat ear and a cow, and a furnace and a hopper, drawn for the menu. The version number sits in the bottom left corner.
+- **New icons.** The tabs and the home page have icons drawn for the menu (a hammer, a cottage, a blueprint scroll, a camera, a numbered list, a question mark, three logs, a checklist, an arrow; the home page's are 24 pixels, so its buttons are bigger and the icons sit at their left edge), and the Farms and Utilities cards show a wheat ear and a cow, and a furnace and a hopper, drawn for the menu. The version number sits in the bottom left corner.
 - **Tabs and cards.** Each tab is as wide as its name needs, so "My Schematics" fits, and a card alone on its row of the Build or category pages spans both columns.
 - **Fewer scrolls on wide screens.** The work page, My Schematics and a finished farm in My Builds put How It Works on its own line and pair their other buttons in two columns.
 - **Current Project.** The card now also appears for imported schematics and shows the build's state and progress.
 - **My Schematics.** A new Capture Area button starts a capture from the menu.
 - **Settings.** The tab has a gray gear, its option cards and the build speed levels no longer carry icons (only farms do), the notes on its cards and on the delivery buttons are shorter so they fit instead of scrolling, and a new Hologram card picks Full, Outline Only or Aimed Block Only, the same choice as the Hologram key. It is now remembered between sessions.
 - **Header.** The title and subtitle sit at the left edge of the header.
-- **New Build home.** On a screen at least 576 by 320 GUI pixels (a 1080p screen at GUI scale 3 or smaller; the window grows up to 20% more where the screen has room), the first page of the Build tab is a home with a side menu (Build, My Builds, My Schematics, Capture Area, Build Queue, Settings), your current project and its progress, quick actions (How It Works, Materials, Requirements, Back), big Farms and Utilities cards and the head of your build queue. Farms opens the farm categories and Build Queue (or View Queue) opens the queue on a page of its own. Smaller screens keep the plain first page.
+- **New Build home.** On a screen at least 576 by 340 GUI pixels (a 1080p screen at GUI scale 3 or smaller; the window grows up to 20% more where the screen has room), the first page of the Build tab is a home with a side menu (Build, My Builds, My Schematics, Capture Area, Build Queue, Settings), your current project and its progress, quick actions (How It Works, Materials, Requirements, Back), big Farms and Utilities cards and the head of your build queue. Farms opens the farm categories and Build Queue (or View Queue) opens the queue on a page of its own. Smaller screens keep the plain first page.
 
 ## Fixes
 
