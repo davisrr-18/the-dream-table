@@ -95,7 +95,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private TablePage homePage;
 	private TablePage queue;
 	private TablePage farms;
-	private TablePage work;
+	private WorkPage work;
 	private TablePage requirements;
 	private TablePage schemes;
 	private TablePage options;
@@ -146,10 +146,10 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		}
 		ui = new PageContext(this.handler, view, painter, this);
 		selection = new SelectionPage(ui);
-		homePage = new HomePage(ui, () -> home, this::openTab, search);
+		work = new WorkPage(ui);
+		homePage = new HomePage(ui, () -> home, this::openTab, search, work);
 		queue = new QueuePage(ui);
 		farms = new FarmsPage(ui);
-		work = new WorkPage(ui);
 		requirements = new RequirementsPage(ui);
 		schemes = new SchemesPage(ui);
 		options = new OptionsPage(ui, feedback);
@@ -455,7 +455,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			return category;
 		}
 		return switch (this.handler.getPage()) {
-			case DreamTableScreenHandler.PAGE_WORK -> work;
+			case DreamTableScreenHandler.PAGE_WORK -> home != null ? homePage : work;
 			case DreamTableScreenHandler.PAGE_REQUIREMENTS -> requirements;
 			case DreamTableScreenHandler.PAGE_SCHEMES -> schemes;
 			case DreamTableScreenHandler.PAGE_OPTIONS -> options;
@@ -478,7 +478,9 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private void layout() {
 		int current = this.handler.getPage();
 		laidOutPage = current;
-		HomeLayout window = current == DreamTableScreenHandler.PAGE_SELECT || current == DreamTableScreenHandler.PAGE_FARMS
+		HomeLayout window = current == DreamTableScreenHandler.PAGE_SELECT
+				|| current == DreamTableScreenHandler.PAGE_FARMS
+				|| current == DreamTableScreenHandler.PAGE_WORK
 				? HomeLayout.fitting(this.width, this.height) : null;
 		boolean searches = current == DreamTableScreenHandler.PAGE_SWAP || current == DreamTableScreenHandler.PAGE_LOADED
 				|| current == DreamTableScreenHandler.PAGE_FARMS && window != null;

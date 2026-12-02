@@ -219,4 +219,38 @@ public record HomeLayout(int x, int y, int percent) {
 		int pagerTop = item(ITEMS - 1).bottom() + s(4);
 		return new UiRect(index == 0 ? middle - halfGap - width : middle + halfGap, pagerTop, width, height);
 	}
+
+	// The work page, beside the side menu
+
+	public static final int WORK_BUTTONS = 6;
+
+	public UiRect workButton(int index) {
+		int top = farmsFilter(0).y();
+		int bottom = item(ITEMS - 1).bottom();
+		int gap = s(6);
+		int y0 = top + index * (bottom - top + gap) / WORK_BUTTONS;
+		int y1 = top + (index + 1) * (bottom - top + gap) / WORK_BUTTONS - gap;
+		return new UiRect(x + boxX(), y0, s(130), y1 - y0);
+	}
+
+	public UiRect workRight() {
+		int left = x + boxX() + s(130) + s(10);
+		int top = farmsFilter(0).y();
+		return new UiRect(left, top, x + boxRight() - left, item(ITEMS - 1).bottom() - top);
+	}
+
+	public UiRect workBuild() {
+		UiRect right = workRight();
+		int height = s(28);
+		int width = right.width() - s(24);
+		return new UiRect(right.x() + (right.width() - width) / 2, item(ITEMS - 1).bottom() - height, width, height);
+	}
+
+	/** The 3D model box between the status text (or progress bar) and the build button. */
+	public UiRect workPicture(int textBottom) {
+		UiRect right = workRight();
+		int top = textBottom + s(8);
+		int bottom = workBuild().y() - s(8);
+		return new UiRect(right.x(), top, right.width(), Math.max(0, bottom - top));
+	}
 }

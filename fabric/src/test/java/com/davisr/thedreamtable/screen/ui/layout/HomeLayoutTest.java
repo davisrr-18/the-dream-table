@@ -265,6 +265,32 @@ class HomeLayoutTest {
 		});
 	}
 
+	@Test
+	void theWorkPagePartsAreInsideTheContentAreaBesideTheSideMenuAndApart() {
+		atEverySize(home -> {
+			int settingsBottom = home.item(HomeLayout.ITEMS - 1).bottom();
+			assertEquals(settingsBottom, home.workButton(HomeLayout.WORK_BUTTONS - 1).bottom(), home.percent() + "%: last slot bottom");
+			assertEquals(settingsBottom, home.workBuild().bottom(), home.percent() + "%: build button bottom");
+
+			int textBottom = home.workRight().y() + (50 * home.percent() + 50) / 100;
+			UiRect picture = home.workPicture(textBottom);
+			int minPicture = (80 * home.percent() + 50) / 100;
+			assertTrue(picture.height() >= minPicture, home.percent() + "%: picture height " + picture.height() + " < " + minPicture);
+
+			List<UiRect> parts = new ArrayList<>(List.of(home.farmsBack(), picture, home.workBuild()));
+			for (int index = 0; index < HomeLayout.WORK_BUTTONS; index++) {
+				parts.add(home.workButton(index));
+			}
+			for (int first = 0; first < parts.size(); first++) {
+				assertTrue(content(home).contains(parts.get(first)), home.percent() + "%: " + parts.get(first));
+				assertTrue(parts.get(first).x() >= home.item(0).right(), "beside the side menu");
+				for (int second = first + 1; second < parts.size(); second++) {
+					assertFalse(overlap(parts.get(first), parts.get(second)), parts.get(first) + " covers " + parts.get(second));
+				}
+			}
+		});
+	}
+
 	private static boolean overlap(UiRect first, UiRect second) {
 		return first.x() < second.right() && second.x() < first.right() && first.y() < second.bottom() && second.y() < first.bottom();
 	}

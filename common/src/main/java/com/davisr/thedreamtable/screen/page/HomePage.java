@@ -49,6 +49,7 @@ public final class HomePage implements TablePage {
 	private final Consumer<PrimaryTab> openTab;
 	private final List<Part> parts = new ArrayList<>();
 	private final HomeFarms farms;
+	private final HomeWork work;
 	private int mouseX;
 	private int mouseY;
 
@@ -56,11 +57,13 @@ public final class HomePage implements TablePage {
 	 * @param layout where the window stands this frame, or null while the screen does not show this page
 	 * @param openTab opens a primary tab, like clicking it
 	 */
-	public HomePage(PageContext ui, Supplier<HomeLayout> layout, Consumer<PrimaryTab> openTab, SearchBox search) {
+	public HomePage(PageContext ui, Supplier<HomeLayout> layout, Consumer<PrimaryTab> openTab, SearchBox search, WorkPage work) {
 		this.ui = ui;
 		this.layout = layout;
 		this.openTab = openTab;
-		this.farms = new HomeFarms(ui, search, (key, bounds, label, state, selected, enabled, action) -> part(key, bounds, label, state, Text.empty(), selected, enabled, action));
+		HomeFarms.Parts registrar = (key, bounds, label, state, selected, enabled, action) -> part(key, bounds, label, state, Text.empty(), selected, enabled, action);
+		this.farms = new HomeFarms(ui, search, registrar);
+		this.work = new HomeWork(ui, work, registrar);
 	}
 
 	@Override
@@ -73,8 +76,13 @@ public final class HomePage implements TablePage {
 		this.mouseY = mouseY;
 		parts.clear();
 		drawSide(context, home);
-		if (ui.handler().getPage() == DreamTableScreenHandler.PAGE_FARMS) {
+		int page = ui.handler().getPage();
+		if (page == DreamTableScreenHandler.PAGE_FARMS) {
 			farms.draw(context, home);
+			return;
+		}
+		if (page == DreamTableScreenHandler.PAGE_WORK) {
+			work.draw(context, home);
 			return;
 		}
 		drawProject(context, home);

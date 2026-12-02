@@ -205,14 +205,18 @@ public final class Painter {
 	}
 
 	public void destructiveButton(DrawContext context, Text label, int x, int y, int w, boolean hovered, boolean enabled) {
-		int color = enabled ? TITLE : MUTED;
-		if (!enabled) {
-			disabledFrame(context, x, y, w, BUTTON_HEIGHT);
-		} else {
-			frame(context, x, y, w, BUTTON_HEIGHT, 0xFF5B1714, hovered ? 0xFFD65A52 : ERROR,
-					0xFF5B1714, hovered ? 0xFFC64A43 : 0xFFA8322D, 0xFF76221E, 0xFFE97B74);
-		}
+		int color = destructiveFrame(context, x, y, w, BUTTON_HEIGHT, hovered, enabled);
 		fitted(context, label, x + 8, y + 10, w - 16, color, true);
+	}
+
+	public int destructiveFrame(DrawContext context, int x, int y, int w, int h, boolean hovered, boolean enabled) {
+		if (!enabled) {
+			disabledFrame(context, x, y, w, h);
+			return MUTED;
+		}
+		frame(context, x, y, w, h, 0xFF5B1714, hovered ? 0xFFD65A52 : ERROR,
+				0xFF5B1714, hovered ? 0xFFC64A43 : 0xFFA8322D, 0xFF76221E, 0xFFE97B74);
+		return TITLE;
 	}
 
 	/** A small button, {@code height} pixels tall, for filters and sorting. */
