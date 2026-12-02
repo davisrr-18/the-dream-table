@@ -12,6 +12,7 @@ import com.davisr.thedreamtable.screen.ui.HomeArt;
 import com.davisr.thedreamtable.screen.ui.MenuArt;
 import com.davisr.thedreamtable.screen.ui.MenuIcons;
 import com.davisr.thedreamtable.screen.ui.Painter;
+import com.davisr.thedreamtable.screen.ui.SearchBox;
 import com.davisr.thedreamtable.screen.ui.layout.HomeLayout;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import net.minecraft.client.MinecraftClient;
@@ -31,7 +32,7 @@ import java.util.function.Supplier;
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /**
- * The first Build page on a screen with room for it: a side menu to the other pages, then four boxes: the current
+ * The home window of a screen with room for it: a side menu to the other pages beside either the Farms page ({@link HomeFarms}) or four boxes: the current
  * project, quick actions for it, the two big choices (Farms and Utilities) and the head of the build queue. It is drawn in
  * the window's own coordinates ({@link HomeLayout}) and never scrolls. Smaller screens keep {@link SelectionPage}.
  */
@@ -47,6 +48,7 @@ public final class HomePage implements TablePage {
 	private final Supplier<HomeLayout> layout;
 	private final Consumer<PrimaryTab> openTab;
 	private final List<Part> parts = new ArrayList<>();
+	private final HomeFarms farms;
 	private int mouseX;
 	private int mouseY;
 
@@ -54,10 +56,11 @@ public final class HomePage implements TablePage {
 	 * @param layout where the window stands this frame, or null while the screen does not show this page
 	 * @param openTab opens a primary tab, like clicking it
 	 */
-	public HomePage(PageContext ui, Supplier<HomeLayout> layout, Consumer<PrimaryTab> openTab) {
+	public HomePage(PageContext ui, Supplier<HomeLayout> layout, Consumer<PrimaryTab> openTab, SearchBox search) {
 		this.ui = ui;
 		this.layout = layout;
 		this.openTab = openTab;
+		this.farms = new HomeFarms(ui, search, (key, bounds, label, state, selected, enabled, action) -> part(key, bounds, label, state, Text.empty(), selected, enabled, action));
 	}
 
 	@Override
@@ -70,6 +73,10 @@ public final class HomePage implements TablePage {
 		this.mouseY = mouseY;
 		parts.clear();
 		drawSide(context, home);
+		if (ui.handler().getPage() == DreamTableScreenHandler.PAGE_FARMS) {
+			farms.draw(context, home);
+			return;
+		}
 		drawProject(context, home);
 		drawActions(context, home);
 		drawChoices(context, home);
@@ -120,7 +127,11 @@ public final class HomePage implements TablePage {
 
 	private Runnable sideAction(int index) {
 		return switch (index) {
-			case 0 -> () -> { };
+			case 0 -> () -> {
+				if (ui.handler().getPage() != DreamTableScreenHandler.PAGE_SELECT) {
+					ui.go(DreamTableScreenHandler.PAGE_SELECT, DreamTableScreenHandler.BUTTON_MENU);
+				}
+			};
 			case 1 -> () -> openTab.accept(PrimaryTab.FARMS);
 			case 2 -> () -> openTab.accept(PrimaryTab.SCHEMATICS);
 			case 3 -> () -> {

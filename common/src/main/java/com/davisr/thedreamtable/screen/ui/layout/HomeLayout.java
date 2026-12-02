@@ -173,4 +173,43 @@ public record HomeLayout(int x, int y, int percent) {
 		int width = (box.width() - pad() * 2 - s(6)) / 2;
 		return new UiRect(box.x() + pad() + index * (width + s(6)), box.bottom() - pad() - height, width, height);
 	}
+
+	// The Farms page, in the room the four boxes take on the home page
+
+	public static final int FARM_FILTERS = 4;
+	public static final int FARM_COLUMNS = 3;
+	public static final int FARMS_PER_PAGE = 6;
+
+	private int contentWidth() {
+		return boxRight() - boxX();
+	}
+
+	public UiRect farmsBack() {
+		return new UiRect(x + boxX(), y + top(), s(32), s(28));
+	}
+
+	public UiRect farmsSearch() {
+		return new UiRect(x + boxRight() - s(150), y + top() + (s(28) - 18) / 2, s(150), 18);
+	}
+
+	/** The filter buttons in one row: all farms, then one per category. */
+	public UiRect farmsFilter(int index) {
+		int width = (contentWidth() - s(6) * (FARM_FILTERS - 1)) / FARM_FILTERS;
+		return new UiRect(x + boxX() + index * (width + s(6)), farmsBack().bottom() + s(8), width, s(22));
+	}
+
+	public UiRect farmCard(int index) {
+		int gap = s(8);
+		int top = farmsFilter(0).bottom() + gap;
+		int width = (contentWidth() - gap * (FARM_COLUMNS - 1)) / FARM_COLUMNS;
+		int height = (farmsPager(0).y() - gap - top - gap) / 2;
+		return new UiRect(x + boxX() + index % FARM_COLUMNS * (width + gap), top + index / FARM_COLUMNS * (height + gap), width, height);
+	}
+
+	/** The pager's arrows under the cards: 0 goes back a page, 1 goes forward; the page number stands between them. */
+	public UiRect farmsPager(int index) {
+		int width = s(30);
+		int middle = x + boxX() + contentWidth() / 2;
+		return new UiRect(index == 0 ? middle - s(28) - width : middle + s(28), panel().bottom() - s(12) - s(20), width, s(20));
+	}
 }

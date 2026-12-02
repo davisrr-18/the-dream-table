@@ -146,7 +146,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		}
 		ui = new PageContext(this.handler, view, painter, this);
 		selection = new SelectionPage(ui);
-		homePage = new HomePage(ui, () -> home, this::openTab);
+		homePage = new HomePage(ui, () -> home, this::openTab, search);
 		queue = new QueuePage(ui);
 		farms = new FarmsPage(ui);
 		work = new WorkPage(ui);
@@ -211,7 +211,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
 		// A click or a server update can change the page after this frame's first layout; draw it with its own geometry,
 		// not the previous page's (the search bar's room moved the content by a bar's height for one frame).
-		if (this.handler.getPage() != laidOutPage || (search.visible() ? SEARCH_SPACE : 0) != geometry.toolbar().height()) {
+		if (this.handler.getPage() != laidOutPage || (search.visible() && home == null ? SEARCH_SPACE : 0) != geometry.toolbar().height()) {
 			layout();
 		}
 		TablePage page = page();
@@ -224,7 +224,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			drawTabs(context, mouseX, mouseY);
 		}
 		view.drawScrollbar(context, painter, mouseX, mouseY);
-		search.draw(context, painter, searchX(), geometry.toolbar().y() + 4, searchWidth());
+		search.draw(context, painter, searchBounds().x(), searchBounds().y(), searchBounds().width());
 		boolean drawable = view.clip(context);
 		ui.beginControls(this.handler.getPage(), page);
 		ui.setFocusedControl(keyboardFocus && getFocused() instanceof UiControl focused ? focused.id() : null);
@@ -467,7 +467,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			case DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.PAGE_MY_FARM_INFO -> farmInfo;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> schemesHelp;
 			case DreamTableScreenHandler.PAGE_QUEUE -> queue;
-			case DreamTableScreenHandler.PAGE_FARMS -> farms;
+			case DreamTableScreenHandler.PAGE_FARMS -> home != null ? homePage : farms;
 			default -> home != null ? homePage : selection;
 		};
 	}
@@ -478,7 +478,10 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private void layout() {
 		int current = this.handler.getPage();
 		laidOutPage = current;
-		boolean searches = current == DreamTableScreenHandler.PAGE_SWAP || current == DreamTableScreenHandler.PAGE_LOADED;
+		HomeLayout window = current == DreamTableScreenHandler.PAGE_SELECT || current == DreamTableScreenHandler.PAGE_FARMS
+				? HomeLayout.fitting(this.width, this.height) : null;
+		boolean searches = current == DreamTableScreenHandler.PAGE_SWAP || current == DreamTableScreenHandler.PAGE_LOADED
+				|| current == DreamTableScreenHandler.PAGE_FARMS && window != null;
 		search.setHint(Text.translatable("gui.the_dream_table.search"));
 		if (search.sync(current, searches, (from, to) -> false)
 				&& pendingFocusRestore == null) {
@@ -486,8 +489,8 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		} else if (!search.visible() && getFocused() == search.widget()) {
 			setFocused(null);
 		}
+		home = window;
 		int toolbarHeight = search.visible() ? SEARCH_SPACE : 0;
-		home = current == DreamTableScreenHandler.PAGE_SELECT ? HomeLayout.fitting(this.width, this.height) : null;
 		geometry = home != null ? ScreenGeometry.home(home)
 				: ScreenGeometry.calculate(this.width, this.height, toolbarHeight, current == DreamTableScreenHandler.PAGE_REQUIREMENTS);
 		view.layout(geometry, current, () -> page().contentHeight());
@@ -511,7 +514,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 				spec = new ControlSpec(spec.id(), spec.group(), bounds, spec.label(), spec.state(), false, false, spec.disabledReason(), spec.row(), spec.column());
 				tabControls.get(tab).update(spec, () -> openTab(tab));
 			}
-			chromeControls = List.of();
+			chromeControls = search.visible() ? List.of(searchSpec()) : List.of();
 			return;
 		}
 		// Compact tabs show only their icon, so they stay equal.
@@ -532,19 +535,18 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			x += tabWidth;
 		}
 		if (search.visible()) {
-			UiRect bounds = new UiRect(searchX(), geometry.toolbar().y() + 4, searchWidth(), 18);
-			specs.add(new ControlSpec(SEARCH_CONTROL, ControlGroup.CONTENT, bounds,
-					Text.translatable("gui.the_dream_table.search"), Text.empty(), true, false, Text.empty(), -1, 0));
+			specs.add(searchSpec());
 		}
 		chromeControls = List.copyOf(specs);
 	}
 
-	private int searchX() {
-		return view.collectionX();
+	private UiRect searchBounds() {
+		return home != null ? home.farmsSearch() : new UiRect(view.collectionX(), geometry.toolbar().y() + 4, view.collectionWidth(), 18);
 	}
 
-	private int searchWidth() {
-		return view.collectionWidth();
+	private ControlSpec searchSpec() {
+		return new ControlSpec(SEARCH_CONTROL, ControlGroup.CONTENT, searchBounds(),
+				Text.translatable("gui.the_dream_table.search"), Text.empty(), true, false, Text.empty(), -1, 0);
 	}
 
 	private ControlSpec tabSpec(PrimaryTab tab, UiRect bounds) {

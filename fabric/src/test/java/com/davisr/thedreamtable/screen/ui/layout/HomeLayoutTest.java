@@ -231,6 +231,30 @@ class HomeLayoutTest {
 		});
 	}
 
+	@Test
+	void theFarmsPagePartsAreInsideTheContentAreaBesideTheSideMenuAndApart() {
+		atEverySize(home -> {
+			List<UiRect> parts = new ArrayList<>(List.of(home.farmsBack(), home.farmsSearch(), home.farmsPager(0), home.farmsPager(1)));
+			for (int index = 0; index < HomeLayout.FARM_FILTERS; index++) {
+				parts.add(home.farmsFilter(index));
+			}
+			for (int index = 0; index < HomeLayout.FARMS_PER_PAGE; index++) {
+				parts.add(home.farmCard(index));
+				// The name line and a 48 px item picture.
+				assertTrue(home.farmCard(index).height() >= 18 + 48 + 5, home.percent() + "%: " + home.farmCard(index));
+			}
+			// "Resource Farms" is 80 px at the game's font.
+			assertTrue(home.farmsFilter(0).width() >= 80 + 6);
+			for (int first = 0; first < parts.size(); first++) {
+				assertTrue(content(home).contains(parts.get(first)), home.percent() + "%: " + parts.get(first));
+				assertTrue(parts.get(first).x() >= home.item(0).right(), "beside the side menu");
+				for (int second = first + 1; second < parts.size(); second++) {
+					assertFalse(overlap(parts.get(first), parts.get(second)), parts.get(first) + " covers " + parts.get(second));
+				}
+			}
+		});
+	}
+
 	private static boolean overlap(UiRect first, UiRect second) {
 		return first.x() < second.right() && second.x() < first.right() && first.y() < second.bottom() && second.y() < first.bottom();
 	}
