@@ -162,27 +162,27 @@ final class SessionAreas {
 	 * before areas existed are recorded the first time their table ticks, when the session was saved by a version that never did.
 	 */
 	void recordFinished(ServerWorld world, FarmTemplate template, @Nullable UUID instanceId, @Nullable String customName,
-			BitSet placed, BitSet paid) {
+			BitSet placed, BitSet paid, BitSet faceCharged) {
 		progress.setFinishedRecorded(true);
 		// Saved with the table, so a crash after the farm is recorded doesn't record it, and its alert, a second time.
 		session.sync();
 		FarmAreas areas = FarmAreas.of(world);
 		if (instanceId == null) {
-			areas.recordFinished(session.player(), template, FarmBuilder.site(session), session.swaps(), UUID.randomUUID(), null, placed, paid);
+			areas.recordFinished(session.player(), template, FarmBuilder.site(session), session.swaps(), UUID.randomUUID(), null, placed, paid, faceCharged);
 		} else {
-			areas.recordFinished(session.player(), template, FarmBuilder.site(session), session.swaps(), instanceId, customName, placed, paid);
+			areas.recordFinished(session.player(), template, FarmBuilder.site(session), session.swaps(), instanceId, customName, placed, paid, faceCharged);
 		}
 		areas.release(key());
 	}
 
-	void completeRepair(ServerWorld world, RepairContext context, BitSet placed, BitSet paid) {
+	void completeRepair(ServerWorld world, RepairContext context, BitSet placed, BitSet paid, BitSet faceCharged) {
 		progress.setFinishedRecorded(true);
 		session.sync();
 		FarmAreas areas = FarmAreas.of(world);
-		if (!areas.completeRepair(context.farmKey().instanceId(), context.operationId(), placed, paid)) {
+		if (!areas.completeRepair(context.farmKey().instanceId(), context.operationId(), placed, paid, faceCharged)) {
 			// The lease was reconciled away while the repair ran. The blocks it placed stand, so the record still gets them.
 			TheDreamTableMod.LOGGER.warn("Repair lease of farm {} was gone at completion; merging its placed steps directly", context.farmKey().instanceId());
-			areas.mergePlacement(context.farmKey().instanceId(), placed, paid);
+			areas.mergePlacement(context.farmKey().instanceId(), placed, paid, faceCharged);
 		}
 		areas.release(key());
 	}

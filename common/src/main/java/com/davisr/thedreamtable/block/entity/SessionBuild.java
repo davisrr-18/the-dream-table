@@ -459,12 +459,13 @@ public final class SessionBuild {
 		if (context == null) {
 			BitSet placed = progress.placedSteps();
 			BitSet paid = progress.paidSteps();
+			BitSet faceCharged = progress.faceChargedSteps();
 			if (legacy && placed.isEmpty()) {
 				// Nothing was kept of what this old build placed, so every step counts as both, like any record saved before them.
 				placed.set(0, template.steps().size());
 				paid.set(0, template.steps().size());
 			}
-			areas.recordFinished(world, template, progress.repairInstanceId(), progress.repairCustomName(), placed, paid);
+			areas.recordFinished(world, template, progress.repairInstanceId(), progress.repairCustomName(), placed, paid, faceCharged);
 			if (repairInstanceId != null) {
 				FarmAreas farmAreas = FarmAreas.of(world);
 				long time = System.currentTimeMillis();
@@ -475,7 +476,7 @@ public final class SessionBuild {
 			FarmAreas farmAreas = FarmAreas.of(world);
 			long time = System.currentTimeMillis();
 			farmAreas.resolveRepairAlerts(context.farmKey().instanceId(), time);
-			areas.completeRepair(world, context, progress.placedSteps(), progress.paidSteps());
+			areas.completeRepair(world, context, progress.placedSteps(), progress.paidSteps(), progress.faceChargedSteps());
 			farmAreas.observeAlert(context.farmKey().instanceId(), FarmAlertType.REPAIR_COMPLETED, 1, time);
 		}
 	}
@@ -490,6 +491,11 @@ public final class SessionBuild {
 	/** Marks the current step as placed by the table, and whether it used a delivered item. */
 	public void recordPlaced(boolean usedItem) {
 		progress.recordPlaced(usedItem);
+	}
+
+	/** Marks the current step as placed by the table, whether it used a delivered item, and whether it was charged per face. */
+	public void recordPlaced(boolean usedItem, boolean face) {
+		progress.recordPlaced(usedItem, face);
 	}
 
 	/** The layer clearing of this build's footprint, made on first use. */

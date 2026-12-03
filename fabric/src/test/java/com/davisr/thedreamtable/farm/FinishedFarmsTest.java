@@ -709,4 +709,47 @@ class FinishedFarmsTest {
 		//?}
 		assertNotEquals(old.instanceId(), replacement.instanceId());
 	}
+
+	@Test
+	void faceChargedMarkerPersistsAcrossSaveLoadAndMixedRepair() {
+		FarmTemplate cane = FarmTemplates.get(FarmOptions.SUGAR_CANE.id());
+		UUID instanceId = UUID.randomUUID();
+		BitSet placed = new BitSet();
+		placed.set(0, 3);
+		BitSet paid = new BitSet();
+		paid.set(0);
+		paid.set(1);
+
+		// Old record without FaceChargedSteps: faceCharged stays empty after save/load.
+		FarmAreas areas = new FarmAreas();
+		areas.recordFinished(PLAYER, cane, SITE, Map.of(), instanceId, null, placed, paid);
+		//? if <1.21 {
+		/*NbtCompound oldNbt = areas.writeNbt(new NbtCompound());
+		*///?} else {
+		NbtCompound oldNbt = areas.writeNbt(new NbtCompound(), null);
+		//?}
+		FarmAreas reloadedOld = FarmAreas.read(oldNbt, null);
+		assertTrue(reloadedOld.finished(instanceId).orElseThrow().faceCharged().isEmpty());
+
+		// Mixed repair: step 0 stays old (faceCharged=false), step 1 is re-placed and paid per face, step 2 is placed free.
+		BitSet repaired = new BitSet();
+		repaired.set(1);
+		repaired.set(2);
+		BitSet repairPaid = new BitSet();
+		repairPaid.set(1);
+		BitSet repairFaceCharged = new BitSet();
+		repairFaceCharged.set(1);
+		reloadedOld.mergePlacement(instanceId, repaired, repairPaid, repairFaceCharged);
+
+		//? if <1.21 {
+		/*NbtCompound mixedNbt = reloadedOld.writeNbt(new NbtCompound());
+		*///?} else {
+		NbtCompound mixedNbt = reloadedOld.writeNbt(new NbtCompound(), null);
+		//?}
+		FarmAreas reloadedMixed = FarmAreas.read(mixedNbt, null);
+		FarmAreas.Finished finished = reloadedMixed.finished(instanceId).orElseThrow();
+		assertFalse(finished.faceCharged().get(0));
+		assertTrue(finished.faceCharged().get(1));
+		assertFalse(finished.faceCharged().get(2));
+	}
 }

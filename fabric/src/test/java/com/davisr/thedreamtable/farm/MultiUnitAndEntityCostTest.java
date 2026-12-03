@@ -6,10 +6,13 @@ import net.minecraft.block.Blocks;
 import net.minecraft.block.CandleBlock;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.block.SnowBlock;
+import net.minecraft.block.enums.BedPart;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.state.property.Properties;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -88,5 +91,66 @@ class MultiUnitAndEntityCostTest {
 
 		FarmStep doubleSlab = FarmStep.block(0, 0, 0, Blocks.OAK_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE), Items.OAK_SLAB);
 		assertEquals(1, FarmDismantler.refundUnits(doubleSlab, Blocks.OAK_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.BOTTOM)));
+
+		FarmStep threeVines = FarmStep.block(0, 0, 0, Blocks.VINE.getDefaultState()
+				.with(Properties.NORTH, true).with(Properties.EAST, true).with(Properties.SOUTH, true), Items.VINE);
+		assertEquals(1, FarmDismantler.refundUnits(threeVines, Blocks.VINE.getDefaultState().with(Properties.NORTH, true), true));
+		assertEquals(3, FarmDismantler.refundUnits(threeVines, Blocks.VINE.getDefaultState()
+				.with(Properties.NORTH, true).with(Properties.EAST, true).with(Properties.SOUTH, true).with(Properties.WEST, true), true));
+		assertEquals(1, FarmDismantler.refundUnits(threeVines, Blocks.VINE.getDefaultState()
+				.with(Properties.NORTH, true).with(Properties.EAST, true).with(Properties.SOUTH, true), false),
+				"old record without face-charged marker caps face-block refunds at 1");
+		//? if <1.21.11 {
+		//?} else {
+		/*FarmStep threeResin = FarmStep.block(0, 0, 0, Blocks.RESIN_CLUMP.getDefaultState()
+				.with(Properties.DOWN, true).with(Properties.NORTH, true).with(Properties.EAST, true), Items.RESIN_CLUMP);
+		assertEquals(3, FarmDismantler.refundUnits(threeResin, Blocks.RESIN_CLUMP.getDefaultState()
+				.with(Properties.DOWN, true).with(Properties.NORTH, true).with(Properties.EAST, true), true));
+		assertEquals(1, FarmDismantler.refundUnits(threeResin, Blocks.RESIN_CLUMP.getDefaultState()
+				.with(Properties.DOWN, true).with(Properties.NORTH, true).with(Properties.EAST, true), false));
+		*///?}
+	}
+
+	@Test
+	void legacyFreeBlocksAreSkippedInSurvivalButPlacedInCreative() {
+		FarmStep cauldron = FarmStep.block(0, 0, 0, Blocks.WATER_CAULDRON.getDefaultState(), null);
+		FarmStep pot = FarmStep.block(1, 0, 0, Blocks.POTTED_OAK_SAPLING.getDefaultState(), null);
+		FarmStep candleCake = FarmStep.block(2, 0, 0, Blocks.RED_CANDLE_CAKE.getDefaultState(), null);
+		FarmStep bubble = FarmStep.block(3, 0, 0, Blocks.BUBBLE_COLUMN.getDefaultState(), null);
+		FarmStep stem = FarmStep.block(4, 0, 0, Blocks.ATTACHED_PUMPKIN_STEM.getDefaultState(), null);
+		FarmStep kelp = FarmStep.block(5, 0, 0, Blocks.KELP_PLANT.getDefaultState(), null);
+
+		for (FarmStep legacy : List.of(cauldron, pot, candleCake, bubble, stem, kelp)) {
+			assertTrue(FarmBuilder.skipLegacyFreeBlock(legacy, false));
+			assertFalse(FarmBuilder.skipLegacyFreeBlock(legacy, true));
+		}
+
+		FarmStep doorUpper = FarmStep.block(0, 1, 0, Blocks.OAK_DOOR.getDefaultState().with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), null);
+		FarmStep bedHead = FarmStep.block(1, 0, 0, Blocks.RED_BED.getDefaultState().with(Properties.BED_PART, BedPart.HEAD), null);
+		FarmStep plantUpper = FarmStep.block(2, 1, 0, Blocks.SUNFLOWER.getDefaultState().with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), null);
+		FarmStep paid = FarmStep.block(3, 0, 0, Blocks.STONE.getDefaultState(), Items.STONE);
+
+		for (FarmStep allowed : List.of(doorUpper, bedHead, plantUpper, paid)) {
+			assertFalse(FarmBuilder.skipLegacyFreeBlock(allowed, false));
+			assertFalse(FarmBuilder.skipLegacyFreeBlock(allowed, true));
+		}
+	}
+
+	@Test
+	void freeUpperHalfIsSkippedInSurvivalWhenLowerHalfIsMissing() {
+		net.minecraft.block.BlockState lowerDoor = Blocks.OAK_DOOR.getDefaultState().with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
+		net.minecraft.block.BlockState upperDoor = Blocks.OAK_DOOR.getDefaultState().with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER);
+		FarmStep upperDoorStep = FarmStep.block(0, 1, 0, upperDoor, null);
+		assertFalse(FarmBuilder.skipMissingLowerHalf(upperDoorStep, upperDoor, lowerDoor, false));
+		assertTrue(FarmBuilder.skipMissingLowerHalf(upperDoorStep, upperDoor, Blocks.STONE.getDefaultState(), false));
+		assertTrue(FarmBuilder.skipMissingLowerHalf(upperDoorStep, upperDoor, upperDoor, false));
+		assertFalse(FarmBuilder.skipMissingLowerHalf(upperDoorStep, upperDoor, Blocks.AIR.getDefaultState(), true));
+
+		net.minecraft.block.BlockState lowerPlant = Blocks.SUNFLOWER.getDefaultState().with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
+		net.minecraft.block.BlockState upperPlant = Blocks.SUNFLOWER.getDefaultState().with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER);
+		FarmStep upperPlantStep = FarmStep.block(1, 1, 0, upperPlant, null);
+		assertFalse(FarmBuilder.skipMissingLowerHalf(upperPlantStep, upperPlant, lowerPlant, false));
+		assertTrue(FarmBuilder.skipMissingLowerHalf(upperPlantStep, upperPlant, Blocks.AIR.getDefaultState(), false));
+		assertTrue(FarmBuilder.skipMissingLowerHalf(upperPlantStep, upperPlant, lowerDoor, false));
 	}
 }

@@ -58,4 +58,26 @@ class LegacyDoneTest {
 		loaded.read(building);
 		assertFalse(loaded.legacyDone());
 	}
+
+	@Test
+	void faceChargedStepsRoundTripAndStayEmptyForLegacyBuilds() {
+		BuildProgress legacy = new BuildProgress();
+		NbtCompound legacyNbt = new NbtCompound();
+		legacyNbt.putString("Phase", DreamTableBlockEntity.PHASE_DONE);
+		legacyNbt.putInt("BuildIndex", 3);
+		legacy.read(legacyNbt);
+		assertTrue(legacy.paidSteps().get(0));
+		assertTrue(legacy.faceChargedSteps().isEmpty());
+
+		BuildProgress current = new BuildProgress();
+		current.recordPlaced(true, true);
+		current.advance();
+		current.recordPlaced(false, true);
+		NbtCompound saved = new NbtCompound();
+		current.write(saved);
+		BuildProgress reloaded = new BuildProgress();
+		reloaded.read(saved);
+		assertTrue(reloaded.faceChargedSteps().get(0));
+		assertFalse(reloaded.faceChargedSteps().get(1));
+	}
 }

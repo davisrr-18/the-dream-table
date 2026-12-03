@@ -63,6 +63,9 @@ public final class CaptureScan {
 						continue;
 					}
 					state = BlockItems.normalize(state);
+					if (state == null) {
+						continue;
+					}
 					if (blocks.size() >= CaptureBox.MAX_BLOCKS) {
 						return new Result(new CaptureProblem(CaptureProblem.Kind.TOO_MANY_BLOCKS, blocks.size() + 1L, CaptureBox.MAX_BLOCKS), List.of());
 					}

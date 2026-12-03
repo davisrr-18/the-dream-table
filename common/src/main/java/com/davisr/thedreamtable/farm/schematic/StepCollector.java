@@ -210,6 +210,9 @@ final class StepCollector {
 			return;
 		}
 		state = BlockItems.normalize(state);
+		if (state == null) {
+			return;
+		}
 		if (CREATIVE_ONLY.contains(state.getBlock()) || state.getBlock() instanceof InfestedBlock) {
 			creativeNames.add(Registries.BLOCK.getId(state.getBlock()).toString());
 		}

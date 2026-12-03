@@ -42,7 +42,8 @@ public final class FarmCare {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.repair_busy"));
 			return false;
 		}
-		if (FarmLoader.missing(farm, template) == 0) {
+		FarmAreas.Presence presence = FarmAreas.presence(farm.world(), template, site, farm.farm().swaps());
+		if (!presence.unloaded() && presence.missing() == 0 && presence.needs().isEmpty()) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.repair_nothing"));
 			return false;
 		}
@@ -95,7 +96,8 @@ public final class FarmCare {
 		NbtCompound alerts = areas.alerts(farm.farm().instanceId()).map(saved -> saved.write(new NbtCompound())).orElse(null);
 		NbtCompound production = areas.production(farm.farm().instanceId()).map(saved -> saved.write(new NbtCompound())).orElse(null);
 		FarmDismantler job = new FarmDismantler(player.getUuid(), template, site, farm.farm().swaps(), placed, farm.farm().paid(),
-				session.table().getPos(), new FarmDismantler.Identity(farm.farm().instanceId(), farm.farm().ownerUuid(), farm.farm().customName(), alerts, production));
+				farm.farm().faceCharged(), session.table().getPos(),
+				new FarmDismantler.Identity(farm.farm().instanceId(), farm.farm().ownerUuid(), farm.farm().customName(), alerts, production));
 		areas.release(farm.farm().key());
 		// The claim keeps guarding the farm: it is released above, and a dismantling farm must stay protected too.
 		areas.claim(job.areaKey(), site.footprint(template), job.guard());

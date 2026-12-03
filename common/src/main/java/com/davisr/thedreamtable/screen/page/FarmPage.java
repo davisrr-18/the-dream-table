@@ -89,9 +89,11 @@ public final class FarmPage implements TablePage {
 		Text loadedReason = keepLoadedReason(LoadedFarmsView.limit(), farm.loaded(), farm.ownerQuotaFull());
 		reasonButton("keep_loaded", context, loadedLabel(farm, LoadedFarmsView.limit(), canLoad(farm)), loadedReason, LOADED, mouseX, mouseY, farm.loaded());
 		if (farm.available()) {
+			FarmDetailsPayload details = LoadedFarmsView.details();
+			boolean hasNeeds = details != null && !details.needs().isEmpty();
 			boolean busy = ProjectState.locked(ui.handler());
-			reasonButton("repair", context, busy ? Text.translatable("gui.the_dream_table.repair_table_busy") : repairLabel(farm),
-					repairReason(busy, farm.missing()), REPAIR, mouseX, mouseY, false);
+			reasonButton("repair", context, busy ? Text.translatable("gui.the_dream_table.repair_table_busy") : repairLabel(farm, hasNeeds),
+					repairReason(busy, farm.missing(), hasNeeds), REPAIR, mouseX, mouseY, false);
 		}
 		ui.buttonAt("track", context, Text.translatable(farm.tracked() ? "gui.the_dream_table.untrack" : "gui.the_dream_table.track"),
 				buttonX(row(farm, TRACK)), rowY(row(farm, TRACK)), buttonWidth(row(farm, TRACK)), mouseX, mouseY, true, farm.tracked());
@@ -154,7 +156,9 @@ public final class FarmPage implements TablePage {
 			ui.actions().click();
 			return true;
 		}
-		if (farm.available() && ui.buttonHit(mouseX, mouseY, buttonX(REPAIR), rowY(REPAIR), buttonWidth(REPAIR)) && farm.missing() != 0) {
+		FarmDetailsPayload details = LoadedFarmsView.details();
+		boolean canRepair = farm.missing() != 0 || (details != null && !details.needs().isEmpty());
+		if (farm.available() && ui.buttonHit(mouseX, mouseY, buttonX(REPAIR), rowY(REPAIR), buttonWidth(REPAIR)) && canRepair) {
 			if (ProjectState.locked(ui.handler())) {
 				ui.message("gui.the_dream_table.repair_busy");
 				return true;

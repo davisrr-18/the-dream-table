@@ -100,10 +100,14 @@ final class FarmTexts {
 
 	/** Why Repair is off, or null when it can be used: not while the table is busy, not for a whole farm. */
 	static Text repairReason(boolean tableBusy, int missing) {
+		return repairReason(tableBusy, missing, false);
+	}
+
+	static Text repairReason(boolean tableBusy, int missing, boolean hasNeeds) {
 		if (tableBusy) {
 			return Text.translatable("gui.the_dream_table.repair_busy");
 		}
-		return missing == 0 ? Text.translatable("gui.the_dream_table.reason_repair_whole") : null;
+		return missing == 0 && !hasNeeds ? Text.translatable("gui.the_dream_table.reason_repair_whole") : null;
 	}
 
 	/** {@code limit} is the server's Keep Loaded limit; {@code canLoad} whether this farm could be switched on. */
@@ -117,10 +121,14 @@ final class FarmTexts {
 		return Text.translatable(canLoad ? "gui.the_dream_table.keep_loaded_off" : "gui.the_dream_table.keep_loaded_limit");
 	}
 
-	/** "Repair · 12 missing", "Nothing To Repair" when the farm is whole, or just "Repair" while part of it is unloaded. */
+	/** "Repair · 12 missing", "Nothing To Repair" when the farm is whole, or just "Repair" while part of it is unloaded or only entities are needed. */
 	static Text repairLabel(FarmLoader.Entry farm) {
+		return repairLabel(farm, false);
+	}
+
+	static Text repairLabel(FarmLoader.Entry farm, boolean hasNeeds) {
 		if (farm.missing() == 0) {
-			return Text.translatable("gui.the_dream_table.repair_none");
+			return Text.translatable(hasNeeds ? "gui.the_dream_table.repair" : "gui.the_dream_table.repair_none");
 		}
 		if (farm.missing() == FarmLoader.UNKNOWN) {
 			return Text.translatable("gui.the_dream_table.repair");

@@ -5,7 +5,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.CandleBlock;
 import net.minecraft.block.CandleCakeBlock;
-import net.minecraft.block.DoorBlock;
+import net.minecraft.block.CropBlock;
 import net.minecraft.block.FlowerPotBlock;
 import net.minecraft.block.SeaPickleBlock;
 import net.minecraft.block.SlabBlock;
@@ -18,8 +18,11 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.item.SpawnEggItem;
+import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.Properties;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
 
 /** Which item the player hands over for a block or an entity, and how many units a block state takes. Null means the step is free. */
@@ -84,11 +87,18 @@ public final class BlockItems {
 			Map.entry(EntityType.BAMBOO_CHEST_RAFT, Items.BAMBOO_CHEST_RAFT));
 			*///?}
 
+	private static final List<BooleanProperty> FACE_PROPERTIES = List.of(
+			Properties.UP, Properties.DOWN, Properties.NORTH, Properties.EAST, Properties.SOUTH, Properties.WEST);
+
 	private BlockItems() {
 	}
 
-	/** Replaces states that carry extra contents or attachments with their base empty block, and bubble columns with a water source. */
-	public static BlockState normalize(BlockState state) {
+	/**
+	 * Replaces states that carry extra contents or attachments with their base empty block, bubble columns with a water source,
+	 * and grown or filled blocks with their empty or age-0 form. Returns null when a state cannot exist once normalized (e.g. a
+	 * pitcher crop upper half at age 0).
+	 */
+	public static @Nullable BlockState normalize(BlockState state) {
 		if (state.isOf(Blocks.BUBBLE_COLUMN)) {
 			return Blocks.WATER.getDefaultState();
 		}
@@ -100,6 +110,36 @@ public final class BlockItems {
 		}
 		if (state.getBlock() instanceof CandleCakeBlock) {
 			return Blocks.CAKE.getDefaultState();
+		}
+		if (state.getBlock() instanceof CropBlock crop) {
+			return crop.withAge(0);
+		}
+		if (state.isOf(Blocks.PITCHER_CROP)) {
+			if (state.contains(Properties.DOUBLE_BLOCK_HALF) && state.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
+				return null;
+			}
+			return state.contains(Properties.AGE_4) ? state.with(Properties.AGE_4, 0) : state;
+		}
+		if (state.isOf(Blocks.NETHER_WART) && state.contains(Properties.AGE_3)) {
+			return state.with(Properties.AGE_3, 0);
+		}
+		if (state.isOf(Blocks.COCOA) && state.contains(Properties.AGE_2)) {
+			return state.with(Properties.AGE_2, 0);
+		}
+		if (state.isOf(Blocks.SWEET_BERRY_BUSH) && state.contains(Properties.AGE_3)) {
+			return state.with(Properties.AGE_3, 0);
+		}
+		if ((state.isOf(Blocks.CAVE_VINES) || state.isOf(Blocks.CAVE_VINES_PLANT)) && state.contains(Properties.BERRIES)) {
+			return state.with(Properties.BERRIES, false);
+		}
+		if ((state.isOf(Blocks.BEEHIVE) || state.isOf(Blocks.BEE_NEST)) && state.contains(Properties.HONEY_LEVEL)) {
+			return state.with(Properties.HONEY_LEVEL, 0);
+		}
+		if (state.isOf(Blocks.RESPAWN_ANCHOR) && state.contains(Properties.CHARGES)) {
+			return state.with(Properties.CHARGES, 0);
+		}
+		if (state.isOf(Blocks.COMPOSTER) && state.contains(Properties.LEVEL_8) && state.get(Properties.LEVEL_8) > 6) {
+			return state.with(Properties.LEVEL_8, 6);
 		}
 		return state;
 	}
@@ -137,16 +177,33 @@ public final class BlockItems {
 			return state.get(Properties.SEGMENT_AMOUNT);
 		}
 		*///?}
+		if (isFaceBlock(state)) {
+			int faces = 0;
+			for (BooleanProperty face : FACE_PROPERTIES) {
+				if (state.contains(face) && state.get(face)) {
+					faces++;
+				}
+			}
+			return Math.max(1, faces);
+		}
 		return 1;
 	}
 
-	/** The upper half of a door, the head of a bed, and the upper half of tall seagrass come with the item placed for the other half. */
-	static Item itemFor(BlockState state) {
+	//? if <1.21.11 {
+	public static boolean isFaceBlock(BlockState state) {
+		return state.isOf(Blocks.VINE) || state.isOf(Blocks.GLOW_LICHEN) || state.isOf(Blocks.SCULK_VEIN);
+	}
+	//?} else {
+	/*public static boolean isFaceBlock(BlockState state) {
+		return state.isOf(Blocks.VINE) || state.isOf(Blocks.GLOW_LICHEN) || state.isOf(Blocks.SCULK_VEIN)
+				|| state.isOf(Blocks.RESIN_CLUMP);
+	}
+	*///?}
+
+	/** The upper half of a door or two-block plant, and the head of a bed, come with the item placed for the other half. */
+	public static Item itemFor(BlockState state) {
 		Block block = state.getBlock();
-		if (block instanceof DoorBlock && state.contains(DoorBlock.HALF) && state.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
-			return null;
-		}
-		if (state.isOf(Blocks.TALL_SEAGRASS) && state.contains(Properties.DOUBLE_BLOCK_HALF) && state.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
+		if (state.contains(Properties.DOUBLE_BLOCK_HALF) && state.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
 			return null;
 		}
 		if (state.contains(Properties.BED_PART) && state.get(Properties.BED_PART) == BedPart.HEAD) {

@@ -7,6 +7,7 @@ import com.davisr.thedreamtable.block.entity.MaterialLedger;
 import com.davisr.thedreamtable.farm.alert.FarmAlerts;
 import com.davisr.thedreamtable.farm.alert.FarmAlertType;
 import net.minecraft.block.BlockState;
+import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
@@ -14,6 +15,7 @@ import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.PersistentState;
 //? if <1.21.11 {
@@ -32,6 +34,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
@@ -100,7 +104,8 @@ public final class FarmAreas extends PersistentState {
 	 * records saved before they existed have every step set.
 	 */
 	private record Built(UUID instanceId, String farmId, long signature, FarmSite site, Map<Item, Item> swaps,
-			@Nullable String customName, long finishedAt, @Nullable FarmTemplate layout, BitSet placed, BitSet paid) {
+			@Nullable String customName, long finishedAt, @Nullable FarmTemplate layout, BitSet placed, BitSet paid,
+			BitSet faceCharged) {
 	}
 
 	/**
@@ -109,7 +114,7 @@ public final class FarmAreas extends PersistentState {
 	 */
 	public record Finished(String id, Key key, UUID instanceId, UUID ownerUuid, String farmId, long signature, FarmSite site, Map<Item, Item> swaps,
 			@Nullable String customName, BlockPos where, Box box, long finishedAt, @Nullable FarmTemplate layout, FarmOperation operation,
-			@Nullable RepairLease repairLease, BitSet placed, BitSet paid) {
+			@Nullable RepairLease repairLease, BitSet placed, BitSet paid, BitSet faceCharged) {
 	}
 
 	/**
@@ -173,13 +178,19 @@ public final class FarmAreas extends PersistentState {
 	/** Records a finished farm with the steps the table placed and the ones it was paid for. Recording the same farm twice changes nothing. */
 	public void recordFinished(UUID player, FarmTemplate template, FarmSite site, Map<Item, Item> swaps, UUID instanceId,
 			@Nullable String customName, BitSet placed, BitSet paid) {
+		recordFinished(player, template, site, swaps, instanceId, customName, placed, paid, new BitSet());
+	}
+
+	/** Records a finished farm with the steps the table placed, paid for, and charged per face. Recording the same farm twice changes nothing. */
+	public void recordFinished(UUID player, FarmTemplate template, FarmSite site, Map<Item, Item> swaps, UUID instanceId,
+			@Nullable String customName, BitSet placed, BitSet paid, BitSet faceCharged) {
 		Key key = Key.finished(player, site);
 		if (!areas.containsKey(key)) {
 			String farmId = FarmTemplates.baseId(template.id());
 			String layoutId = FarmTemplates.isSaved(template.id()) ? template.id() : FarmTemplates.newSavedId(farmId, template.signature());
 			FarmTemplate layout = saved(layoutId, template);
 			areas.put(key, new Area(site.footprint(template), new Built(instanceId, FarmTemplates.baseId(template.id()), template.signature(), site, Map.copyOf(swaps),
-					customName, System.currentTimeMillis(), layout, (BitSet) placed.clone(), (BitSet) paid.clone())));
+					customName, System.currentTimeMillis(), layout, (BitSet) placed.clone(), (BitSet) paid.clone(), (BitSet) faceCharged.clone())));
 			byInstance = null;
 			markDirty();
 		}
@@ -335,32 +346,42 @@ public final class FarmAreas extends PersistentState {
 		return endRepair(instanceId, operationId);
 	}
 
+	public boolean completeRepair(UUID instanceId, UUID operationId, BitSet placed, BitSet paid) {
+		return completeRepair(instanceId, operationId, placed, paid, new BitSet());
+	}
+
 	/**
 	 * Ends the repair and adds what it placed to the farm's own record. A step the repair placed again takes that
-	 * placement's payment, so a free replacement of a paid block doesn't refund; steps it left alone keep theirs.
+	 * placement's payment and face-charge marker, so a free replacement of a paid block doesn't refund and old steps stay capped.
 	 */
-	public boolean completeRepair(UUID instanceId, UUID operationId, BitSet placed, BitSet paid) {
+	public boolean completeRepair(UUID instanceId, UUID operationId, BitSet placed, BitSet paid, BitSet faceCharged) {
 		if (!endRepair(instanceId, operationId)) {
 			return false;
 		}
-		mergePlacement(instanceId, placed, paid);
+		mergePlacement(instanceId, placed, paid, faceCharged);
 		return true;
+	}
+
+	public void mergePlacement(UUID instanceId, BitSet placed, BitSet paid) {
+		mergePlacement(instanceId, placed, paid, new BitSet());
 	}
 
 	/**
 	 * Adds what a repair placed to the farm's record, whether or not its lease is still held: the blocks stand either way.
 	 * Does nothing when the farm has no record any more.
 	 */
-	public void mergePlacement(UUID instanceId, BitSet placed, BitSet paid) {
+	public void mergePlacement(UUID instanceId, BitSet placed, BitSet paid, BitSet faceCharged) {
 		updateBuilt(instanceId, built -> {
 			BitSet allPlaced = (BitSet) built.placed().clone();
 			allPlaced.or(placed);
 			BitSet allPaid = (BitSet) built.paid().clone();
+			BitSet allFaceCharged = (BitSet) built.faceCharged().clone();
 			for (int step = placed.nextSetBit(0); step >= 0; step = placed.nextSetBit(step + 1)) {
 				allPaid.set(step, paid.get(step));
+				allFaceCharged.set(step, faceCharged.get(step));
 			}
 			return new Built(built.instanceId(), built.farmId(), built.signature(), built.site(), built.swaps(), built.customName(),
-					built.finishedAt(), built.layout(), allPlaced, allPaid);
+					built.finishedAt(), built.layout(), allPlaced, allPaid, allFaceCharged);
 		});
 	}
 
@@ -518,7 +539,7 @@ public final class FarmAreas extends PersistentState {
 		RepairLease lease = repairLeases.get(built.instanceId());
 		return new Finished(key.table() + "/" + key.spot(), key, built.instanceId(), key.player(), built.farmId(), built.signature(), built.site(), built.swaps(),
 				built.customName(), where, area.box(), built.finishedAt(), built.layout(), lease == null ? FarmOperation.READY : FarmOperation.REPAIRING,
-				lease, built.placed(), built.paid());
+				lease, built.placed(), built.paid(), built.faceCharged());
 	}
 
 	/** What block protection needs from a finished farm, or one being taken down: who owns it and its design at its site. */
@@ -682,27 +703,64 @@ public final class FarmAreas extends PersistentState {
 		return current.isReplaceable() ? Spot.MISSING : Spot.CHANGED;
 	}
 
-	/** Compares every block of the farm with the world. */
+	/** Compares every block and paid entity step of the farm with the world. */
 	public static Presence presence(ServerWorld world, FarmTemplate template, FarmSite site, Map<Item, Item> swaps) {
+		return presence(template, site, swaps,
+				world::isChunkLoaded,
+				pos -> world.isChunkLoaded(pos) && world.isChunkLoaded(ChunkPos.toLong(pos.getX() >> 4, pos.getZ() >> 4)),
+				world::getBlockState,
+				(pos, step) -> FarmSpawns.status(world, pos, step));
+	}
+
+	static Presence presence(FarmTemplate template, FarmSite site, Map<Item, Item> swaps,
+			Predicate<BlockPos> chunkLoaded, Predicate<BlockPos> entityChunkLoaded,
+			Function<BlockPos, BlockState> blockAt,
+			BiFunction<BlockPos, FarmStep, FarmSpawns.Result> entityStatus) {
 		int blocks = 0;
 		int found = 0;
 		int missing = 0;
 		boolean unloaded = false;
 		Map<Item, Integer> needs = new LinkedHashMap<>();
+		Set<EntitySpot> seenEntities = null;
 		BitSet growth = FarmGrowth.growth(template);
 		for (int index = 0; index < template.steps().size(); index++) {
 			FarmStep step = template.steps().get(index);
-			if (step.isEntity() || step.state() == null || growth.get(index)) {
+			if (growth.get(index)) {
+				continue;
+			}
+			if (step.isEntity()) {
+				if (step.item() == null) {
+					continue;
+				}
+				BlockPos pos = site.target(template, step);
+				if (!entityChunkLoaded.test(pos)) {
+					unloaded = true;
+					continue;
+				}
+				if (seenEntities == null) {
+					seenEntities = new HashSet<>();
+				}
+				if (!seenEntities.add(new EntitySpot(pos, step.entity()))) {
+					// A second step for the same entity type at the same block finds the first one present once spawned.
+					continue;
+				}
+				FarmSpawns.Result status = entityStatus.apply(pos, step);
+				if (status != FarmSpawns.Result.PRESENT && status != FarmSpawns.Result.BLOCKED) {
+					needs.merge(swaps.getOrDefault(step.item(), step.item()), step.units(), Integer::sum);
+				}
+				continue;
+			}
+			if (step.state() == null || FarmBuilder.skipLegacyFreeBlock(step, false)) {
 				continue;
 			}
 			BlockPos pos = site.target(template, step);
-			if (!world.isChunkLoaded(pos)) {
+			if (!chunkLoaded.test(pos)) {
 				unloaded = true;
 				continue;
 			}
 			BlockState expected = site.orient(MaterialSwaps.apply(step.state(), swaps));
 			blocks++;
-			switch (spot(world.getBlockState(pos), expected)) {
+			switch (spot(blockAt.apply(pos), expected)) {
 				case FARM -> found++;
 				case MISSING -> {
 					missing++;
@@ -715,6 +773,9 @@ public final class FarmAreas extends PersistentState {
 			}
 		}
 		return new Presence(blocks == 0 ? 0 : found * 100 / blocks, missing, blocks - found - missing, unloaded, needs);
+	}
+
+	private record EntitySpot(BlockPos pos, EntityType<?> type) {
 	}
 
 	//? if <1.21 {
@@ -768,6 +829,9 @@ public final class FarmAreas extends PersistentState {
 				}
 				item.putLongArray("PlacedSteps", built.placed().toLongArray());
 				item.putLongArray("PaidSteps", built.paid().toLongArray());
+				if (!built.faceCharged().isEmpty()) {
+					item.putLongArray("FaceChargedSteps", built.faceCharged().toLongArray());
+				}
 			}
 			list.add(item);
 		}
@@ -859,9 +923,10 @@ public final class FarmAreas extends PersistentState {
 		boolean steps = Nbts.hasLongArray(item, "PlacedSteps") && Nbts.hasLongArray(item, "PaidSteps");
 		BitSet placed = steps ? BitSet.valueOf(Nbts.longs(item, "PlacedSteps")) : every(layout);
 		BitSet paid = steps ? BitSet.valueOf(Nbts.longs(item, "PaidSteps")) : every(layout);
+		BitSet faceCharged = steps ? BitSet.valueOf(Nbts.longs(item, "FaceChargedSteps")) : new BitSet();
 		// Collaborator, invite and payer data saved by earlier versions is not read and is dropped on the next save.
 		return new Built(instanceId, farmId, signature, FarmSite.read(Nbts.getCompound(item, "Site")), MaterialLedger.readSwaps(item), customName,
-				Nbts.getLong(item, "FinishedAt"), layout, placed, paid);
+				Nbts.getLong(item, "FinishedAt"), layout, placed, paid, faceCharged);
 	}
 
 	/** A copy of the design under its saved id, kept in {@link FarmTemplates} so builds and take-aparts can find it. */

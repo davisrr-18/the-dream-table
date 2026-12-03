@@ -823,7 +823,7 @@ public final class TableSession {
 			} else {
 				FarmSite site = FarmBuilder.site(this);
 				FarmDismantler job = new FarmDismantler(player, selectedFarm, template.signature(), site, desk.swaps(),
-						progress.placedSteps(), progress.paidSteps(), progress.index());
+						progress.placedSteps(), progress.paidSteps(), progress.faceChargedSteps(), progress.index());
 				FarmAreas.of(serverWorld).claim(job.areaKey(), site.footprint(template));
 				table.startDismantling(job);
 				if (discarder != null) {
@@ -850,7 +850,7 @@ public final class TableSession {
 	private void mergeRepair(World world) {
 		RepairContext repair = progress.repairContext();
 		if (repair != null && world instanceof ServerWorld serverWorld) {
-			FarmAreas.of(serverWorld).mergePlacement(repair.farmKey().instanceId(), progress.placedSteps(), progress.paidSteps());
+			FarmAreas.of(serverWorld).mergePlacement(repair.farmKey().instanceId(), progress.placedSteps(), progress.paidSteps(), progress.faceChargedSteps());
 		}
 	}
 

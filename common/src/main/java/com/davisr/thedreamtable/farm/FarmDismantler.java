@@ -11,6 +11,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.enums.BedPart;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.vehicle.AbstractMinecartEntity;
@@ -24,6 +25,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.state.property.Properties;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -60,6 +62,7 @@ public final class FarmDismantler {
 	private final Map<Item, Item> swaps;
 	private final BitSet placed;
 	private final BitSet paid;
+	private final BitSet faceCharged;
 	/** Unique reservation for new jobs; zero keeps the reservation used by saves from before per-job keys. */
 	private final long areaSpot;
 	/** The table running the job, which holds its area claim and chunk. Differs from the site's table when a farm is taken down at another table. */
@@ -93,17 +96,28 @@ public final class FarmDismantler {
 	}
 
 	public FarmDismantler(UUID player, String farmId, long signature, FarmSite site, Map<Item, Item> swaps, BitSet placed, BitSet paid, int buildIndex) {
-		this(player, farmId, signature, site, swaps, placed, paid, buildIndex, areaSpot(site), site.table(), null, null);
+		this(player, farmId, signature, site, swaps, placed, paid, new BitSet(), buildIndex);
+	}
+
+	public FarmDismantler(UUID player, String farmId, long signature, FarmSite site, Map<Item, Item> swaps, BitSet placed, BitSet paid,
+			BitSet faceCharged, int buildIndex) {
+		this(player, farmId, signature, site, swaps, placed, paid, faceCharged, buildIndex, areaSpot(site), site.table(), null, null);
 	}
 
 	/** Takes a finished farm down from {@code host}, with the design it was built with, refunding each paid step to the owner. */
 	public FarmDismantler(UUID player, FarmTemplate layout, FarmSite site, Map<Item, Item> swaps, BitSet placed, BitSet paid,
 			BlockPos host, Identity identity) {
-		this(player, layout.id(), layout.signature(), site, swaps, placed, paid, layout.steps().size(), areaSpot(site), host, layout, identity);
+		this(player, layout, site, swaps, placed, paid, new BitSet(), host, identity);
 	}
 
-	private FarmDismantler(UUID player, String farmId, long signature, FarmSite site, Map<Item, Item> swaps, BitSet placed, BitSet paid, int buildIndex,
-			long areaSpot, BlockPos host, @Nullable FarmTemplate layout, @Nullable Identity identity) {
+	/** Takes a finished farm down from {@code host}, with the design it was built with, refunding each paid step to the owner. */
+	public FarmDismantler(UUID player, FarmTemplate layout, FarmSite site, Map<Item, Item> swaps, BitSet placed, BitSet paid,
+			BitSet faceCharged, BlockPos host, Identity identity) {
+		this(player, layout.id(), layout.signature(), site, swaps, placed, paid, faceCharged, layout.steps().size(), areaSpot(site), host, layout, identity);
+	}
+
+	private FarmDismantler(UUID player, String farmId, long signature, FarmSite site, Map<Item, Item> swaps, BitSet placed, BitSet paid,
+			BitSet faceCharged, int buildIndex, long areaSpot, BlockPos host, @Nullable FarmTemplate layout, @Nullable Identity identity) {
 		this.identity = identity;
 		this.player = player;
 		this.farmId = farmId;
@@ -112,6 +126,7 @@ public final class FarmDismantler {
 		this.swaps = swaps;
 		this.placed = placed;
 		this.paid = paid;
+		this.faceCharged = faceCharged;
 		this.areaSpot = areaSpot;
 		this.host = host;
 		this.layout = layout;
@@ -215,8 +230,10 @@ public final class FarmDismantler {
 		}
 		BitSet leftPaid = (BitSet) paid.clone();
 		leftPaid.and(left);
+		BitSet leftFaceCharged = (BitSet) faceCharged.clone();
+		leftFaceCharged.and(left);
 		FarmAreas areas = FarmAreas.of(world);
-		areas.recordFinished(identity.owner(), layout, site, swaps, identity.instanceId(), identity.customName(), left, leftPaid);
+		areas.recordFinished(identity.owner(), layout, site, swaps, identity.instanceId(), identity.customName(), left, leftPaid, leftFaceCharged);
 		if (identity.alerts() != null) {
 			areas.restoreAlerts(identity.instanceId(), FarmAlerts.read(identity.alerts()));
 		}
@@ -274,8 +291,8 @@ public final class FarmDismantler {
 		if (!BlockMatch.stillFarm(current, expected)) {
 			return true;
 		}
-		// Remove both halves of a bed in the same batch before settle() sends neighbor updates.
-		int partner = findBedPartner(template, site, placed, index, pos, expected);
+		// Remove both halves of a bed, door, or two-tall plant in the same batch before settle() sends neighbor updates.
+		int partner = findPartner(template, site, placed, index, pos, expected);
 		if (partner >= 0) {
 			FarmStep partnerStep = template.steps().get(partner);
 			BlockPos partnerPos = site.target(template, partnerStep);
@@ -294,6 +311,8 @@ public final class FarmDismantler {
 				}
 				breakBlock(world, step, index, pos, expected, current, batch);
 				breakBlock(world, partnerStep, partner, partnerPos, partnerExpected, partnerCurrent, batch);
+				// Removed ahead of its turn: a record restored mid-job must not list it as standing.
+				placed.clear(partner);
 				return true;
 			}
 		}
@@ -305,6 +324,20 @@ public final class FarmDismantler {
 		return true;
 	}
 
+	static int findPartner(FarmTemplate template, FarmSite site, BitSet placed, int index, BlockPos pos, BlockState expected) {
+		int bed = findBedPartner(template, site, placed, index, pos, expected);
+		if (bed >= 0) {
+			return bed;
+		}
+		if (!expected.contains(Properties.DOUBLE_BLOCK_HALF)) {
+			return -1;
+		}
+		Direction towardsOther = expected.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER
+				? Direction.UP
+				: Direction.DOWN;
+		return findPlacedStepAt(template, site, placed, index, pos.offset(towardsOther));
+	}
+
 	static int findBedPartner(FarmTemplate template, FarmSite site, BitSet placed, int index, BlockPos pos, BlockState expected) {
 		if (!(expected.getBlock() instanceof BedBlock)
 				|| !expected.contains(BedBlock.FACING)
@@ -314,7 +347,10 @@ public final class FarmDismantler {
 		Direction towardsOther = expected.get(BedBlock.PART) == BedPart.FOOT
 				? expected.get(BedBlock.FACING)
 				: expected.get(BedBlock.FACING).getOpposite();
-		BlockPos otherPos = pos.offset(towardsOther);
+		return findPlacedStepAt(template, site, placed, index, pos.offset(towardsOther));
+	}
+
+	private static int findPlacedStepAt(FarmTemplate template, FarmSite site, BitSet placed, int index, BlockPos otherPos) {
 		List<FarmStep> steps = template.steps();
 		for (int i = 0; i < steps.size(); i++) {
 			if (i == index || !placed.get(i)) {
@@ -352,7 +388,7 @@ public final class FarmDismantler {
 				// Water, and lava or powder snow placed since they too hand back their empty bucket, refund nothing; see FarmSpawns.recordsAsPaid.
 				if (FarmSpawns.refundsOnTakeDown(step.item(), paid.get(index))) {
 					batch.refunds.computeIfAbsent(refundTo(), ignored -> new LinkedHashMap<>())
-							.merge(swaps.getOrDefault(step.item(), step.item()), refundUnits(step, current), Integer::sum);
+							.merge(swaps.getOrDefault(step.item(), step.item()), refundUnits(step, current, faceCharged.get(index)), Integer::sum);
 				}
 				if (first) {
 					world.spawnParticles(ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.25, 0.25, 0.25, 0.01);
@@ -403,7 +439,15 @@ public final class FarmDismantler {
 	}
 
 	static int refundUnits(FarmStep step, BlockState current) {
-		return Math.min(step.units(), BlockItems.units(current));
+		return refundUnits(step, current, true);
+	}
+
+	static int refundUnits(FarmStep step, BlockState current, boolean faceCharged) {
+		int units = Math.min(step.units(), BlockItems.units(current));
+		if (!faceCharged && step.state() != null && BlockItems.isFaceBlock(step.state())) {
+			return Math.min(1, units);
+		}
+		return units;
 	}
 
 	/** Who gets the refund of a step: the owner of a finished farm, else the player discarding it. */
@@ -543,6 +587,9 @@ public final class FarmDismantler {
 		MaterialLedger.writeSwaps(nbt, swaps);
 		nbt.putLongArray("PlacedSteps", placed.toLongArray());
 		nbt.putLongArray("PaidSteps", paid.toLongArray());
+		if (!faceCharged.isEmpty()) {
+			nbt.putLongArray("FaceChargedSteps", faceCharged.toLongArray());
+		}
 		nbt.putInt("Next", next);
 		nbt.putInt("Removed", removed);
 		nbt.putLong("AreaSpot", areaSpot);
@@ -612,8 +659,8 @@ public final class FarmDismantler {
 		}
 		// Collaborator, invite and payer data saved by earlier versions is not read and is dropped on the next save.
 		FarmDismantler job = new FarmDismantler(Nbts.getUuid(nbt, "Player"), farmId, Nbts.getLong(nbt, "FarmSignature"), site, MaterialLedger.readSwaps(nbt),
-				BitSet.valueOf(Nbts.longs(nbt, "PlacedSteps")), BitSet.valueOf(Nbts.longs(nbt, "PaidSteps")), Nbts.getInt(nbt, "Next") + 1, areaSpot, host, layout,
-				identity);
+				BitSet.valueOf(Nbts.longs(nbt, "PlacedSteps")), BitSet.valueOf(Nbts.longs(nbt, "PaidSteps")),
+				BitSet.valueOf(Nbts.longs(nbt, "FaceChargedSteps")), Nbts.getInt(nbt, "Next") + 1, areaSpot, host, layout, identity);
 		job.removed = Nbts.getInt(nbt, "Removed");
 		job.standing.or(BitSet.valueOf(Nbts.longs(nbt, "Standing")));
 		return job;

@@ -34,6 +34,7 @@ class FarmPageReasonTest {
 	void repairNamesWhyItIsOffInItsOrder() {
 		assertEquals("gui.the_dream_table.repair_busy", key(FarmTexts.repairReason(true, 3)));
 		assertEquals("gui.the_dream_table.reason_repair_whole", key(FarmTexts.repairReason(false, 0)));
+		assertNull(FarmTexts.repairReason(false, 0, true), "missing paid entities still allow Repair");
 		assertNull(FarmTexts.repairReason(false, 3));
 		assertNull(FarmTexts.repairReason(false, FarmLoader.UNKNOWN), "an unloaded part of the farm still allows Repair");
 	}

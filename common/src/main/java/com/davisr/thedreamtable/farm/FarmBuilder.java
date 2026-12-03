@@ -5,10 +5,12 @@ import com.davisr.thedreamtable.block.DreamTableBlock;
 import com.davisr.thedreamtable.block.entity.BuildIssue;
 import com.davisr.thedreamtable.block.entity.RepairContext;
 import com.davisr.thedreamtable.block.entity.TableSession;
+import com.davisr.thedreamtable.farm.schematic.BlockItems;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
@@ -76,12 +78,18 @@ public final class FarmBuilder {
 			return null;
 		}
 		FarmStep step = template.steps().get(index);
+		if (skipLegacyFreeBlock(step, owner.isCreative())) {
+			return null;
+		}
 		FarmSite site = site(table);
 		BlockPos target = site.target(template, step);
 		if (!world.isChunkLoaded(target)) {
 			return null;
 		}
 		BlockState placed = placedState(table, site, step);
+		if (skipMissingLowerHalf(step, placed, world.getBlockState(target.down()), owner.isCreative())) {
+			return null;
+		}
 		BlockState existing = placed == null ? null : world.getBlockState(target);
 		if (placed == null) {
 			if (skipUnpaidEntity(step, owner.isCreative())) {
@@ -127,6 +135,32 @@ public final class FarmBuilder {
 	/** True for an entity step with no item that is not a minecart pairing, when built in survival: it is skipped without spawning. */
 	static boolean skipUnpaidEntity(FarmStep step, boolean creative) {
 		return step.isEntity() && step.item() == null && !step.minecart() && !creative;
+	}
+
+	/**
+	 * True in survival for a legacy free block step whose block now normalizes to another block or now has an item of its own:
+	 * it is skipped instead of placing a paid block for free. Creative still places as saved.
+	 */
+	static boolean skipLegacyFreeBlock(FarmStep step, boolean creative) {
+		if (creative || step.isEntity() || step.item() != null || step.state() == null) {
+			return false;
+		}
+		return !step.state().equals(BlockItems.normalize(step.state())) || BlockItems.itemFor(step.state()) != null;
+	}
+
+	/**
+	 * True in survival for a free upper half of a two-block block when the block below is not its matching lower half:
+	 * it is skipped instead of placing an unsupported upper half.
+	 */
+	static boolean skipMissingLowerHalf(FarmStep step, @Nullable BlockState placed, BlockState below, boolean creative) {
+		if (creative || step.isEntity() || step.item() != null || placed == null
+				|| !placed.contains(Properties.DOUBLE_BLOCK_HALF)
+				|| placed.get(Properties.DOUBLE_BLOCK_HALF) != DoubleBlockHalf.UPPER) {
+			return false;
+		}
+		return !below.isOf(placed.getBlock())
+				|| !below.contains(Properties.DOUBLE_BLOCK_HALF)
+				|| below.get(Properties.DOUBLE_BLOCK_HALF) != DoubleBlockHalf.LOWER;
 	}
 
 	/** Where a step's item comes from: nothing (no item, Creative, or water with an infinite source near) or the delivered counts. */
@@ -191,7 +225,7 @@ public final class FarmBuilder {
 			advance(world, table, template, site(table));
 			return Outcome.SKIPPED;
 		}
-		if (skipUnpaidEntity(step, owner.isCreative())) {
+		if (skipUnpaidEntity(step, owner.isCreative()) || skipLegacyFreeBlock(step, owner.isCreative())) {
 			advance(world, table, template, site(table));
 			return Outcome.SKIPPED;
 		}
@@ -205,6 +239,10 @@ public final class FarmBuilder {
 		// Clearing destroys without drops, so it waits until the step can go on: a build short of material clears nothing. A step
 		// whose block already stands goes on too, so every step that counts as placed sits in a cleared layer.
 		BlockState wanted = placedState(table, site, step);
+		if (skipMissingLowerHalf(step, wanted, world.getBlockState(target.down()), owner.isCreative())) {
+			advance(world, table, template, site);
+			return Outcome.SKIPPED;
+		}
 		// The block already standing is checked first: a skipped water step must not scan for a source.
 		boolean affordable = (wanted != null && BlockMatch.sameBlock(world.getBlockState(target), wanted))
 				|| supplied(table, world, owner, step);
@@ -213,6 +251,9 @@ public final class FarmBuilder {
 			return clearing;
 		}
 		BlockState placed = placedState(table, site, step);
+		if (skipMissingLowerHalf(step, placed, world.getBlockState(target.down()), owner.isCreative())) {
+			return null;
+		}
 		BlockState existing = placed == null ? null : world.getBlockState(target);
 
 		FarmSpawns.Result entityStatus = placed == null ? FarmSpawns.status(world, target, step) : null;
@@ -258,8 +299,9 @@ public final class FarmBuilder {
 			return Outcome.STOPPED;
 		}
 		boolean paid = costs && table.spendMaterial(step.item(), step.units());
+		boolean faceCharged = paid && step.state() != null && BlockItems.isFaceBlock(step.state());
 		// Entities are recorded too, so Take Down removes and refunds the minecarts the table placed.
-		table.build().recordPlaced(FarmSpawns.recordsAsPaid(step.item(), paid));
+		table.build().recordPlaced(FarmSpawns.recordsAsPaid(step.item(), paid), faceCharged);
 		// Only a paid step hands back its bucket; a water step covered by a source is not paid, so no empty bucket is returned for it.
 		if (placed != null && step.item() != null && FarmSpawns.leavesEmptyBucket(step.item()) && paid) {
 			FarmSpawns.returnBucket(world, table);

@@ -21,6 +21,8 @@ import static com.davisr.thedreamtable.block.entity.DreamTableBlockEntity.*;
 final class BuildProgress {
 	private final BitSet placed = new BitSet();
 	private final BitSet paid = new BitSet();
+	/** Steps paid under the per-face rule (1.6.3+): old saves without it cap face-block refunds at 1. */
+	private final BitSet faceCharged = new BitSet();
 	/**
 	 * Footprint layers already cleared before their first step, by height above the footprint's lowest block. Null when the
 	 * save has no "ClearedLayers" key (a build from before layer clearing): every layer then counts as cleared, so a build resumed
@@ -60,8 +62,13 @@ final class BuildProgress {
 	}
 
 	void recordPlaced(boolean usedItem) {
+		recordPlaced(usedItem, false);
+	}
+
+	void recordPlaced(boolean usedItem, boolean face) {
 		placed.set(index);
 		paid.set(index, usedItem);
+		faceCharged.set(index, usedItem && face);
 	}
 
 	boolean placed(int step) {
@@ -78,6 +85,10 @@ final class BuildProgress {
 
 	BitSet paidSteps() {
 		return (BitSet) paid.clone();
+	}
+
+	BitSet faceChargedSteps() {
+		return (BitSet) faceCharged.clone();
 	}
 
 	boolean layerCleared(int layer) {
@@ -231,6 +242,7 @@ final class BuildProgress {
 			index = 0;
 			placed.clear();
 			paid.clear();
+			faceCharged.clear();
 			clearedLayers = new BitSet();
 			repair = false;
 			repairContext = null;
@@ -276,6 +288,7 @@ final class BuildProgress {
 		credit = 0;
 		placed.clear();
 		paid.clear();
+		faceCharged.clear();
 		clearedLayers = null;
 		signature = 0;
 		issue = null;
@@ -309,6 +322,9 @@ final class BuildProgress {
 		nbt.putLong("FarmSignature", signature);
 		nbt.putLongArray("PlacedSteps", placed.toLongArray());
 		nbt.putLongArray("PaidSteps", paid.toLongArray());
+		if (!faceCharged.isEmpty()) {
+			nbt.putLongArray("FaceChargedSteps", faceCharged.toLongArray());
+		}
 		if (clearedLayers != null) {
 			nbt.putLongArray("ClearedLayers", clearedLayers.toLongArray());
 		}
@@ -356,6 +372,8 @@ final class BuildProgress {
 		placed.or(BitSet.valueOf(Nbts.longs(nbt, "PlacedSteps")));
 		paid.clear();
 		paid.or(BitSet.valueOf(Nbts.longs(nbt, "PaidSteps")));
+		faceCharged.clear();
+		faceCharged.or(BitSet.valueOf(Nbts.longs(nbt, "FaceChargedSteps")));
 		clearedLayers = Nbts.hasLongArray(nbt, "ClearedLayers") ? BitSet.valueOf(Nbts.longs(nbt, "ClearedLayers")) : null;
 		if (is(PHASE_DONE) && !Nbts.hasLongArray(nbt, "PlacedSteps")) {
 			// Finished by a version that didn't record steps: its farm is taken down as a whole, like before.
