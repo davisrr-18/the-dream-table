@@ -22,13 +22,8 @@ import net.minecraft.network.packet.CustomPayload;
 //?}
 import net.minecraft.server.network.ServerPlayerEntity;
 
-//? if <1.21 {
-/*/^* Fabric API networking for the server side: one channel per payload, named by its id. ^/
-final class FabricServerNetwork implements ServerNetwork {
-*///?} else {
 /** Fabric API networking for the server side. */
 final class FabricServerNetwork implements ServerNetwork {
-//?}
 	@Override
 	public <T extends CustomPayload> void registerServerToClient(CustomPayload.Id<T> id, PacketCodec<RegistryByteBuf, T> codec) {
 		//? if <1.21 {

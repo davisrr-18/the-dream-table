@@ -9,19 +9,11 @@ import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 //?}
 
-//? if <1.21 {
-/*/^*
- * The client half of {@link FabricHandshake}: answers the server's login query with this install's protocol. Answering
- * at all is what tells the server this client has the mod. Only loaded by the client entrypoint.
- ^/
-final class FabricHandshakeClient {
-*///?} else {
 /**
  * The client half of {@link FabricHandshake}: answers the server's request with this install's protocol. Registering the
  * receiver is also what tells the server this client has the mod. Only loaded by the client entrypoint.
  */
 final class FabricHandshakeClient {
-//?}
 	private FabricHandshakeClient() {
 	}
 
