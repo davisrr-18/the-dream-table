@@ -7,12 +7,14 @@ import com.davisr.thedreamtable.block.entity.MaterialLedger;
 import com.davisr.thedreamtable.farm.alert.FarmAlerts;
 import com.davisr.thedreamtable.farm.alert.FarmAlertType;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
@@ -703,19 +705,38 @@ public final class FarmAreas extends PersistentState {
 		return current.isReplaceable() ? Spot.MISSING : Spot.CHANGED;
 	}
 
+	@FunctionalInterface
+	interface StepEntityStatus {
+		FarmSpawns.Result status(int index, BlockPos pos, FarmStep step);
+	}
+
 	/** Compares every block and paid entity step of the farm with the world. */
 	public static Presence presence(ServerWorld world, FarmTemplate template, FarmSite site, Map<Item, Item> swaps) {
+		FarmSpawns.EntitySurvey[] survey = new FarmSpawns.EntitySurvey[1];
 		return presence(template, site, swaps,
 				world::isChunkLoaded,
 				pos -> world.isChunkLoaded(pos) && world.isChunkLoaded(ChunkPos.toLong(pos.getX() >> 4, pos.getZ() >> 4)),
 				world::getBlockState,
-				(pos, step) -> FarmSpawns.status(world, pos, step));
+				(index, pos, step) -> {
+					if (survey[0] == null) {
+						survey[0] = FarmSpawns.survey(world, template, site);
+					}
+					return survey[0].ofStep(index);
+				});
 	}
 
 	static Presence presence(FarmTemplate template, FarmSite site, Map<Item, Item> swaps,
 			Predicate<BlockPos> chunkLoaded, Predicate<BlockPos> entityChunkLoaded,
 			Function<BlockPos, BlockState> blockAt,
 			BiFunction<BlockPos, FarmStep, FarmSpawns.Result> entityStatus) {
+		return presence(template, site, swaps, chunkLoaded, entityChunkLoaded, blockAt,
+				(index, pos, step) -> entityStatus.apply(pos, step));
+	}
+
+	private static Presence presence(FarmTemplate template, FarmSite site, Map<Item, Item> swaps,
+			Predicate<BlockPos> chunkLoaded, Predicate<BlockPos> entityChunkLoaded,
+			Function<BlockPos, BlockState> blockAt,
+			StepEntityStatus entityStatus) {
 		int blocks = 0;
 		int found = 0;
 		int missing = 0;
@@ -744,7 +765,11 @@ public final class FarmAreas extends PersistentState {
 					// A second step for the same entity type at the same block finds the first one present once spawned.
 					continue;
 				}
-				FarmSpawns.Result status = entityStatus.apply(pos, step);
+				FarmSpawns.Result status = entityStatus.status(index, pos, step);
+				if (status == FarmSpawns.Result.UNLOADED) {
+					unloaded = true;
+					continue;
+				}
 				if (status != FarmSpawns.Result.PRESENT && status != FarmSpawns.Result.BLOCKED) {
 					needs.merge(swaps.getOrDefault(step.item(), step.item()), step.units(), Integer::sum);
 				}
@@ -763,6 +788,9 @@ public final class FarmAreas extends PersistentState {
 			switch (spot(blockAt.apply(pos), expected)) {
 				case FARM -> found++;
 				case MISSING -> {
+					if (skipMissingUpperHalf(step, expected, pos, chunkLoaded, blockAt)) {
+						break;
+					}
 					missing++;
 					if (step.item() != null) {
 						needs.merge(swaps.getOrDefault(step.item(), step.item()), step.units(), Integer::sum);
@@ -773,6 +801,21 @@ public final class FarmAreas extends PersistentState {
 			}
 		}
 		return new Presence(blocks == 0 ? 0 : found * 100 / blocks, missing, blocks - found - missing, unloaded, needs);
+	}
+
+	private static boolean skipMissingUpperHalf(FarmStep step, BlockState expected, BlockPos pos,
+			Predicate<BlockPos> chunkLoaded, Function<BlockPos, BlockState> blockAt) {
+		if (step.item() != null
+				|| !expected.contains(Properties.DOUBLE_BLOCK_HALF)
+				|| expected.get(Properties.DOUBLE_BLOCK_HALF) != DoubleBlockHalf.UPPER) {
+			return false;
+		}
+		BlockPos lowerPos = pos.down();
+		if (!chunkLoaded.test(lowerPos)) {
+			return false;
+		}
+		BlockState below = blockAt.apply(lowerPos);
+		return !below.isReplaceable() && FarmBuilder.skipMissingLowerHalf(step, expected, below, false);
 	}
 
 	private record EntitySpot(BlockPos pos, EntityType<?> type) {

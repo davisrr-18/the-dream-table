@@ -208,16 +208,13 @@ final class ForgeClientRendering implements ClientRendering {
 	}
 
 	/**
-	 * Same parts Fabric hands out: the world's view rotation as a matrix stack and the entity vertex consumers. Forge
-	 * gives the rotation as a bare matrix, so it is wrapped in a fresh stack. Its getter is deprecated but still the
-	 * one Forge 52 offers for it.
+	 * Same parts Fabric hands out: the world's matrix stack and the entity vertex consumers. The event carries the
+	 * camera rotation, which the world renderer has already applied to the model-view stack by this stage, so the
+	 * stack starts clean.
 	 */
-	@SuppressWarnings("removal")
 	private static RenderFrame frame(RenderLevelStageEvent event) {
 		MinecraftClient client = MinecraftClient.getInstance();
-		MatrixStack matrices = new MatrixStack();
-		matrices.multiplyPositionMatrix(event.getPoseStack());
-		return new RenderFrame(client.world, matrices, client.getBufferBuilders().getEntityVertexConsumers(), event.getCamera());
+		return new RenderFrame(client.world, new MatrixStack(), client.getBufferBuilders().getEntityVertexConsumers(), event.getCamera());
 	//?} else {
 	/*public <T extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(Supplier<? extends BlockEntityType<? extends T>> type,
 			BlockEntityRendererFactory<T, S> factory) {

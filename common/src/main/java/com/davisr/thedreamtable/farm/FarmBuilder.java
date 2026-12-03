@@ -95,11 +95,11 @@ public final class FarmBuilder {
 			if (skipUnpaidEntity(step, owner.isCreative())) {
 				return null;
 			}
-			FarmSpawns.Result entityStatus = FarmSpawns.status(world, target, step);
+			FarmSpawns.Result entityStatus = entityStatus(table, world, template, site, index, target, step).status();
 			if (entityStatus == FarmSpawns.Result.BLOCKED) {
 				return BuildIssue.at(BuildIssue.Kind.ENTITY_BLOCKED, target);
 			}
-			if (entityStatus == FarmSpawns.Result.PRESENT) {
+			if (entityStatus == FarmSpawns.Result.PRESENT || entityStatus == FarmSpawns.Result.UNLOADED) {
 				return null;
 			}
 		}
@@ -256,10 +256,19 @@ public final class FarmBuilder {
 		}
 		BlockState existing = placed == null ? null : world.getBlockState(target);
 
-		FarmSpawns.Result entityStatus = placed == null ? FarmSpawns.status(world, target, step) : null;
+		EntityStepStatus entityCheck = placed == null
+				? entityStatus(table, world, template, site, table.getBuildIndex(), target, step)
+				: null;
+		FarmSpawns.Result entityStatus = entityCheck == null ? null : entityCheck.status();
 		if (entityStatus == FarmSpawns.Result.PRESENT || (placed != null && BlockMatch.sameBlock(existing, placed))) {
 			advance(world, table, template, site);
 			return Outcome.SKIPPED;
+		}
+		if (entityStatus == FarmSpawns.Result.UNLOADED) {
+			FarmSpawns.keepSearchChunks(world, template, site);
+			BlockPos waitAt = entityCheck.unloadedSpot() != null ? entityCheck.unloadedSpot() : target;
+			table.build().waitingFor(world, waitAt);
+			return Outcome.STOPPED;
 		}
 		if (entityStatus == FarmSpawns.Result.BLOCKED) {
 			table.build().stopFor(BuildIssue.at(BuildIssue.Kind.ENTITY_BLOCKED, target));
@@ -326,6 +335,19 @@ public final class FarmBuilder {
 		RepairContext repair = table.build().repairContext();
 		return FarmAreas.of(world).reservedByOther(world, FarmAreas.Key.build(table.getPos(), table.getOwner()), target,
 				repair == null ? null : repair.farmKey().instanceId());
+	}
+
+	private record EntityStepStatus(FarmSpawns.Result status, @Nullable BlockPos unloadedSpot) {
+	}
+
+	private static EntityStepStatus entityStatus(TableSession table, ServerWorld world, FarmTemplate template,
+			FarmSite site, int index, BlockPos target, FarmStep step) {
+		FarmSpawns.Result own = FarmSpawns.status(world, target, step);
+		if (own != FarmSpawns.Result.FAILED || !table.build().repairing() || step.item() == null) {
+			return new EntityStepStatus(own, null);
+		}
+		FarmSpawns.EntitySurvey survey = FarmSpawns.survey(world, template, site);
+		return new EntityStepStatus(survey.ofStep(index), survey.unloadedSpot());
 	}
 
 	private static FarmSpawns.Result spawn(ServerWorld world, BlockPos target, FarmStep step) {

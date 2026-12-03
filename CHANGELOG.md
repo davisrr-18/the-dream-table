@@ -6,6 +6,7 @@ In development for Minecraft 1.20.1, 1.21.1 and 1.21.11.
 
 - **Closing the menu.** Closing the Dream Table with Escape, or with Back on the first page, now also closes it on the server. Before, the server kept the menu open after your screen was gone.
 - **Leaving a world with a hologram (Fabric).** The hologram is now released on the game's own thread when you leave a world or server, instead of during the disconnect notice from the network.
+- **Hologram on Forge 1.21.1.** The hologram and area outlines no longer turn twice with the camera.
 - **My Builds search.** The text you typed in the search is kept when you open one of your builds and come back with Back, so the list still shows the builds you were looking at.
 - **Saved farms with missing mods.** Designs from removed mods or future versions are now kept as saved instead of turning unknown blocks into air on the next save.
 - **Repair button in My Builds.** Clicking Repair no longer opens the Work page ahead of the server if the table is busy or the request is throttled.
@@ -28,3 +29,5 @@ In development for Minecraft 1.20.1, 1.21.1 and 1.21.11.
 - **Two-tall plants.** The upper halves of all two-block plants (tall flowers, tall grass, large fern, tall seagrass, pitcher plant, small dripleaf) are now free and removed together with their lower half during Take Down and Discard, so they refund once and do not drop a second item. Imported builds with two-block plants will report that the design changed.
 - **Face blocks.** Vines, glow lichen, sculk veins, and resin clumps (1.21.11) now cost and refund per attached face. Farms and builds from before this update paid one item per face block, so they refund one.
 - **Legacy free blocks and Repair entity items.** In Survival, layouts saved before this update skip legacy free steps whose block now normalizes to another block or has its own item instead of placing them for free (Creative still places as saved). Repairing a farm with paid entities (such as armor stands, boats, and item frames) now lists their missing items beforehand.
+- **Moved carts and boats during Repair.** Repairing a farm now counts carts, boats, and other paid entities that moved inside or just past the farm's footprint instead of asking for and spawning duplicates.
+- **Two-tall plants during Repair.** When a two-block plant's lower spot holds another block that Repair keeps, the free upper half is no longer counted as missing.

@@ -18,14 +18,36 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ItemScatterer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
 
 /** Mobs and minecarts the builder places, and the empty bucket it hands back after pouring water. */
 final class FarmSpawns {
+	/** Two blocks catches boats or minecarts that drifted or rolled past the farm's edge without reaching far into neighbors. */
+	static final double ENTITY_SEARCH_MARGIN = 2.0;
+
 	enum Result {
-		PLACED, PRESENT, BLOCKED, FAILED
+		PLACED, PRESENT, BLOCKED, FAILED, UNLOADED
+	}
+
+	record EntitySurvey(Map<Integer, Result> byStep, BlockPos unloadedSpot) {
+		static final EntitySurvey EMPTY = new EntitySurvey(Map.of(), null);
+
+		Result ofStep(int index) {
+			return byStep.getOrDefault(index, Result.FAILED);
+		}
+	}
+
+	record LoadedEntity<T>(T ref, EntityType<?> type, Vec3d pos, T vehicle, int vehiclePassengers) {
 	}
 
 	interface PairingOperations<T> {
@@ -102,6 +124,232 @@ final class FarmSpawns {
 			};
 		}
 		return passengers(world, pos, step).isEmpty() ? Result.FAILED : Result.PRESENT;
+	}
+
+	/**
+	 * Surveys every paid entity step of a farm in one world query for Repair and presence checks:
+	 * matches each step at its own spot first, then matches remaining steps one-to-one with
+	 * remaining loaded entities inside the grown footprint.
+	 */
+	static EntitySurvey survey(ServerWorld world, FarmTemplate template, FarmSite site) {
+		List<PaidEntityStep> steps = paidEntitySteps(template, site);
+		if (steps.isEmpty()) {
+			return EntitySurvey.EMPTY;
+		}
+		Box searchBox = site.footprint(template).expand(ENTITY_SEARCH_MARGIN);
+		BlockPos unloadedBoxSpot = firstUnloadedChunkSpot(searchBox,
+				chunk -> world.isChunkLoaded(chunk.x, chunk.z) && world.isChunkLoaded(chunk.toLong()));
+		List<Entity> raw = world.getOtherEntities(null, searchBox, Entity::isAlive);
+		List<LoadedEntity<Entity>> loaded = new ArrayList<>(raw.size());
+		for (Entity entity : raw) {
+			Entity vehicle = entity.getVehicle();
+			int vehiclePassengers = vehicle == null ? 0 : vehicle.getPassengerList().size();
+			loaded.add(new LoadedEntity<>(entity, entity.getType(), Entities.pos(entity), vehicle, vehiclePassengers));
+		}
+		return surveyEntities(steps, searchBox,
+				pos -> world.isChunkLoaded(pos) && world.isChunkLoaded(ChunkPos.toLong(pos.getX() >> 4, pos.getZ() >> 4)),
+				unloadedBoxSpot, loaded);
+	}
+
+	static <T> EntitySurvey surveyEntities(List<PaidEntityStep> steps, Box searchBox,
+			Predicate<BlockPos> entityChunkLoaded, BlockPos unloadedBoxSpot, List<LoadedEntity<T>> loaded) {
+		if (steps.isEmpty()) {
+			return EntitySurvey.EMPTY;
+		}
+		Map<Integer, Result> results = new HashMap<>();
+		Set<T> claimed = new HashSet<>();
+		List<PaidEntityStep> remaining = new ArrayList<>();
+		BlockPos firstUnloaded = null;
+
+		for (PaidEntityStep entry : steps) {
+			if (!entityChunkLoaded.test(entry.pos())) {
+				results.put(entry.index(), Result.UNLOADED);
+				if (firstUnloaded == null) {
+					firstUnloaded = entry.pos();
+				}
+				continue;
+			}
+			Result own = matchAtSpot(entry.pos(), entry.step(), loaded, claimed);
+			if (own == Result.PRESENT || own == Result.BLOCKED) {
+				results.put(entry.index(), own);
+			} else {
+				remaining.add(entry);
+			}
+		}
+
+		for (PaidEntityStep entry : remaining) {
+			if (stationary(entry.step().entity())) {
+				results.put(entry.index(), Result.FAILED);
+				continue;
+			}
+			if (matchMoved(entry.step(), searchBox, loaded, claimed)) {
+				results.put(entry.index(), Result.PRESENT);
+			} else if (unloadedBoxSpot != null) {
+				results.put(entry.index(), Result.UNLOADED);
+				if (firstUnloaded == null) {
+					firstUnloaded = unloadedBoxSpot;
+				}
+			} else {
+				results.put(entry.index(), Result.FAILED);
+			}
+		}
+
+		for (PaidEntityStep entry : steps) {
+			Result primary = results.get(entry.index());
+			for (int duplicate : entry.duplicates()) {
+				results.put(duplicate, primary);
+			}
+		}
+		return new EntitySurvey(results, firstUnloaded);
+	}
+
+	private static <T> Result matchAtSpot(BlockPos pos, FarmStep step, List<LoadedEntity<T>> loaded, Set<T> claimed) {
+		List<LoadedEntity<T>> passengers = new ArrayList<>();
+		for (LoadedEntity<T> entity : loaded) {
+			if (entity.type() == step.entity() && BlockPos.ofFloored(entity.pos()).equals(pos)) {
+				passengers.add(entity);
+			}
+		}
+		if (!step.minecart()) {
+			for (LoadedEntity<T> passenger : passengers) {
+				if (claimed.add(passenger.ref())) {
+					return Result.PRESENT;
+				}
+			}
+			return Result.FAILED;
+		}
+		List<LoadedEntity<T>> carts = new ArrayList<>();
+		for (LoadedEntity<T> entity : loaded) {
+			if (entity.type() == EntityType.MINECART && BlockPos.ofFloored(entity.pos()).equals(pos)) {
+				carts.add(entity);
+			}
+		}
+		int freePassengers = (int) passengers.stream().filter(p -> p.vehicle() == null).count();
+		int emptyCarts = (int) carts.stream().filter(c -> loaded.stream().noneMatch(e -> e.vehicle() == c.ref())).count();
+		LoadedEntity<T> intactPassenger = null;
+		LoadedEntity<T> intactCart = null;
+		int intactPairs = 0;
+		for (LoadedEntity<T> passenger : passengers) {
+			for (LoadedEntity<T> cart : carts) {
+				if (passenger.vehicle() == cart.ref() && passenger.vehiclePassengers() == 1) {
+					intactPairs++;
+					if (intactPassenger == null && !claimed.contains(passenger.ref()) && !claimed.contains(cart.ref())) {
+						intactPassenger = passenger;
+						intactCart = cart;
+					}
+				}
+			}
+		}
+		MinecartPairing.Action action = MinecartPairing.decide(new MinecartPairing.Snapshot(
+				passengers.size(), freePassengers, carts.size(), emptyCarts, intactPairs));
+		if (action == MinecartPairing.Action.BLOCKED) {
+			return Result.BLOCKED;
+		}
+		if (action == MinecartPairing.Action.COMPLETE && intactPassenger != null) {
+			claimed.add(intactPassenger.ref());
+			claimed.add(intactCart.ref());
+			return Result.PRESENT;
+		}
+		return Result.FAILED;
+	}
+
+	private static <T> boolean matchMoved(FarmStep step, Box searchBox, List<LoadedEntity<T>> loaded, Set<T> claimed) {
+		if (!step.minecart()) {
+			for (LoadedEntity<T> entity : loaded) {
+				if (entity.type() == step.entity() && searchBox.contains(entity.pos()) && claimed.add(entity.ref())) {
+					return true;
+				}
+			}
+			return false;
+		}
+		for (LoadedEntity<T> passenger : loaded) {
+			if (passenger.type() != step.entity()
+					|| passenger.vehicle() == null
+					|| passenger.vehiclePassengers() != 1
+					|| !searchBox.contains(passenger.pos())
+					|| claimed.contains(passenger.ref())
+					|| claimed.contains(passenger.vehicle())) {
+				continue;
+			}
+			for (LoadedEntity<T> cart : loaded) {
+				if (cart.ref() == passenger.vehicle() && cart.type() == EntityType.MINECART) {
+					claimed.add(passenger.ref());
+					claimed.add(cart.ref());
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static boolean stationary(EntityType<?> type) {
+		return type == EntityType.ITEM_FRAME
+				|| type == EntityType.GLOW_ITEM_FRAME
+				|| type == EntityType.PAINTING
+				|| type == EntityType.ARMOR_STAND;
+	}
+
+	static void keepSearchChunks(ServerWorld world, FarmTemplate template, FarmSite site) {
+		Box box = site.footprint(template).expand(ENTITY_SEARCH_MARGIN);
+		int minChunkX = MathHelper.floor(box.minX) >> 4;
+		int maxChunkX = MathHelper.floor(box.maxX - 1.0E-6) >> 4;
+		int minChunkZ = MathHelper.floor(box.minZ) >> 4;
+		int maxChunkZ = MathHelper.floor(box.maxZ - 1.0E-6) >> 4;
+		int y = MathHelper.floor(box.minY);
+		for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+			for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+				ChunkKeeper.keepSpot(world, new BlockPos((cx << 4) + 8, y, (cz << 4) + 8));
+			}
+		}
+	}
+
+	private static BlockPos firstUnloadedChunkSpot(Box box, Predicate<ChunkPos> loaded) {
+		int minChunkX = MathHelper.floor(box.minX) >> 4;
+		int maxChunkX = MathHelper.floor(box.maxX - 1.0E-6) >> 4;
+		int minChunkZ = MathHelper.floor(box.minZ) >> 4;
+		int maxChunkZ = MathHelper.floor(box.maxZ - 1.0E-6) >> 4;
+		int y = MathHelper.floor(box.minY);
+		for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+			for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+				if (!loaded.test(new ChunkPos(cx, cz))) {
+					return new BlockPos((cx << 4) + 8, y, (cz << 4) + 8);
+				}
+			}
+		}
+		return null;
+	}
+
+	static List<PaidEntityStep> paidEntitySteps(FarmTemplate template, FarmSite site) {
+		List<PaidEntityStep> result = new ArrayList<>();
+		Map<EntitySpot, PaidEntityStep> seen = new HashMap<>();
+		var growth = FarmGrowth.growth(template);
+		List<FarmStep> steps = template.steps();
+		for (int i = 0; i < steps.size(); i++) {
+			if (growth.get(i)) {
+				continue;
+			}
+			FarmStep step = steps.get(i);
+			if (!step.isEntity() || step.item() == null) {
+				continue;
+			}
+			BlockPos pos = site.target(template, step);
+			EntitySpot spot = new EntitySpot(pos, step.entity());
+			PaidEntityStep existing = seen.get(spot);
+			if (existing != null) {
+				existing.duplicates().add(i);
+			} else {
+				PaidEntityStep entry = new PaidEntityStep(i, pos, step, new ArrayList<>());
+				seen.put(spot, entry);
+				result.add(entry);
+			}
+		}
+		return result;
+	}
+
+	record PaidEntityStep(int index, BlockPos pos, FarmStep step, List<Integer> duplicates) {
+	}
+
+	private record EntitySpot(BlockPos pos, EntityType<?> type) {
 	}
 
 	static <T> Result spawnMinecart(MinecartPairing.Action action, T existingPassenger, T existingCart, PairingOperations<T> operations) {
