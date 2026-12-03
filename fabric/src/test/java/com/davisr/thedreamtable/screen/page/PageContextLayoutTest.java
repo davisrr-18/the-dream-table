@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Method;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_HEIGHT;
+import static com.davisr.thedreamtable.screen.ui.Theme.CARD_WIDTH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -54,9 +55,9 @@ class PageContextLayoutTest {
 
 	private static void register(PageContext context, String key, int x, int y) throws ReflectiveOperationException {
 		Method register = PageContext.class.getDeclaredMethod("register", String.class, Text.class, Text.class,
-				int.class, int.class, int.class, boolean.class, boolean.class);
+				Text.class, int.class, int.class, int.class, int.class, boolean.class, boolean.class);
 		register.setAccessible(true);
-		register.invoke(context, key, Text.literal("Flow"), Text.empty(), x, y, BUTTON_HEIGHT, false, true);
+		register.invoke(context, key, Text.literal("Flow"), Text.empty(), Text.empty(), x, y, CARD_WIDTH, BUTTON_HEIGHT, false, true);
 	}
 
 	private static final class CapturePage implements TablePage {

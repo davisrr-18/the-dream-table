@@ -4,7 +4,6 @@ import com.davisr.thedreamtable.block.entity.BuildIssue;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
 import com.davisr.thedreamtable.DreamTableConfig;
 import com.davisr.thedreamtable.farm.BuildPace;
-import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmPreferences;
 import com.davisr.thedreamtable.block.entity.TableSession;
 import com.davisr.thedreamtable.farm.FarmTemplate;
@@ -53,6 +52,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int BUTTON_REQUIREMENTS = 100;
 	public static final int BUTTON_BUILD = 101;
 	public static final int BUTTON_DISCARD = 102;
+	// Retired button ids, never reuse: 111, 120, 121, 145, 146.
 	public static final int BUTTON_BACK = 103;
 	public static final int BUTTON_MENU = 104;
 	public static final int BUTTON_PAUSE = 105;
@@ -63,18 +63,13 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int BUTTON_FARM_INFO = 113;
 	public static final int BUTTON_FARM_INFO_BACK = 114;
 	public static final int BUTTON_SCHEMES = 110;
-	public static final int BUTTON_SCHEMES_BACK = 111;
 	public static final int BUTTON_SCHEMES_HELP = 112;
 	public static final int BUTTON_SCHEMES_HELP_BACK = 115;
 	public static final int BUTTON_QUEUE_START = 116;
 	public static final int BUTTON_QUEUE_CLEAR = 117;
 	public static final int BUTTON_MY_FARM_INFO = 118;
-	public static final int BUTTON_OPTIONS = 120;
-	public static final int BUTTON_OPTIONS_BACK = 121;
 	public static final int BUTTON_SPEED_OPEN = 140;
 	public static final int BUTTON_SPEED_BACK = 141;
-	public static final int BUTTON_LOADED_FARMS = 145;
-	public static final int BUTTON_LOADED_BACK = 146;
 	public static final int BUTTON_FARM_OPEN = 147;
 	public static final int BUTTON_FARM_BACK = 148;
 	/** Plus the category index. */
@@ -125,8 +120,6 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	private int pace = BuildPace.DEFAULT;
 	private int blocksPerSecond;
 	private int maxRate = BuildPace.MAX_RATE;
-	private int loadedFarms;
-	private int loadedLimit;
 	private int previewSwap = -1;
 	private int nearbyDelivery;
 	private int farmProtection;
@@ -308,15 +301,6 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	/** The server's actual rate, which counts its configured limit and Creative; estimated from the pace until it arrives. */
 	public int getBlocksPerSecond() {
 		return blocksPerSecond > 0 ? blocksPerSecond : blocksPerSecondAt(getPace());
-	}
-
-	/** How many finished farms this player keeps loaded, and the server's limit for it. */
-	public int getLoadedFarms() {
-		return loadedFarms;
-	}
-
-	public int getLoadedLimit() {
-		return loadedLimit;
 	}
 
 	/** Whether the server lets players deliver from containers near the table; synced so the button can say why it is off. */
@@ -520,22 +504,12 @@ public class DreamTableScreenHandler extends ScreenHandler {
 		return found[0];
 	}
 
-	private int loadedFarmsOnServer() {
-		int[] count = {0};
-		context.run((world, pos) -> {
-			if (world.getServer() != null) {
-				count[0] = FarmLoader.of(world.getServer()).loadedCount(playerId);
-			}
-		});
-		return count[0];
-	}
-
 	private static int totalFor(String farm) {
 		FarmTemplate template = FarmTemplates.get(farm);
 		return template == null ? 0 : template.steps().size();
 	}
 
-	/** Page, build index, phase, step total, speed level, actual rate, server limit, loaded farms, whether nearby delivery is on, this player's Protect My Farms state and the social state (the server's Show Other Farms switch), read from the table on the server and stored on the client. */
+	/** Page, build index, phase, step total, speed level, actual rate, server limit, two retired slots (always 0, kept so the indices stay), whether nearby delivery is on, this player's Protect My Farms state and the social state (the server's Show Other Farms switch), read from the table on the server and stored on the client. */
 	private final class Properties implements PropertyDelegate {
 		@Override
 		public int get(int index) {
@@ -549,8 +523,6 @@ public class DreamTableScreenHandler extends ScreenHandler {
 					case 4 -> table.build().pace();
 					case 5 -> table.build().blocksPerSecond();
 					case 6 -> DreamTableConfig.maxBlocksPerSecond();
-					case 7 -> loadedFarmsOnServer();
-					case 8 -> DreamTableConfig.maxLoadedFarms();
 					case 9 -> DreamTableConfig.deliverFromNearby() ? 1 : 0;
 					case 10 -> farmProtectionOnServer();
 					case 11 -> socialOnServer();
@@ -565,8 +537,6 @@ public class DreamTableScreenHandler extends ScreenHandler {
 				case 4 -> pace;
 				case 5 -> blocksPerSecond;
 				case 6 -> maxRate;
-				case 7 -> loadedFarms;
-				case 8 -> loadedLimit;
 				case 9 -> nearbyDelivery;
 				case 10 -> farmProtection;
 				case 11 -> social;
@@ -584,8 +554,6 @@ public class DreamTableScreenHandler extends ScreenHandler {
 				case 4 -> pace = value;
 				case 5 -> blocksPerSecond = value;
 				case 6 -> maxRate = value;
-				case 7 -> loadedFarms = value;
-				case 8 -> loadedLimit = value;
 				case 9 -> nearbyDelivery = value;
 				case 10 -> farmProtection = value;
 				case 11 -> social = value;

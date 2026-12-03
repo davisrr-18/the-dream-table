@@ -133,10 +133,6 @@ public final class LoadedFarmsPage implements TablePage {
 		return ui.view().hit(mouseX, mouseY, filterX(ui.view(), row), chipY(row), CARD_WIDTH, CHIP_HEIGHT);
 	}
 
-	static void card(PageContext ui, DrawContext context, FarmLoader.Entry farm, Text detail, int y, int mouseX, int mouseY) {
-		card(ui, context, farm, detail, ui.view().cardX(), y, mouseX, mouseY);
-	}
-
 	static void card(PageContext ui, DrawContext context, FarmLoader.Entry farm, Text detail, int x, int y, int mouseX, int mouseY) {
 		card(ui, context, farm, detail, x, y, CARD_WIDTH, mouseX, mouseY);
 	}
