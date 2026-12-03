@@ -659,7 +659,7 @@ def make_gallery_my_builds(table_model):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", type=Path, default=HERE)
+    parser.add_argument("--out", type=Path, default=HERE / "media")
     parser.add_argument("--icon", type=Path, default=None, help="Also write the 256x256 mod icon.png here")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)

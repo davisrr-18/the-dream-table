@@ -1,7 +1,8 @@
 import os, random
 from PIL import Image, ImageDraw, ImageFont
 
-OUT = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gifs")
+os.makedirs(OUT, exist_ok=True)
 FONT = "/home/davisr/.local/share/fonts/JetBrainsMono/fonts/ttf/JetBrainsMonoNL-ExtraBold.ttf"
 W, H, S, N = 200, 28, 4, 24  # low-res canvas, upscaled for a pixel look
 
