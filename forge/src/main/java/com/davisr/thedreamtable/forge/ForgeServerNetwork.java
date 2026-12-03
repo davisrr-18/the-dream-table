@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.forge;
 
 import com.davisr.thedreamtable.TheDreamTableMod;
+import com.davisr.thedreamtable.client.ClientReceivers;
 import com.davisr.thedreamtable.network.NetworkProtocol;
 //? if <1.21 {
 /*import com.davisr.thedreamtable.network.codec.CustomPayload;

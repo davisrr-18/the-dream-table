@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.neoforge;
 
+import com.davisr.thedreamtable.client.ClientReceivers;
 import com.davisr.thedreamtable.platform.ClientNetwork;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
