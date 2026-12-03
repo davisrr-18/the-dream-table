@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.client.map;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.block.DreamTableBlock;
 import com.davisr.thedreamtable.client.CaptureOutline;
 import com.davisr.thedreamtable.farm.capture.AreaCapture;
@@ -134,11 +135,10 @@ final class MapCapture {
 		}
 		//? if <1.21.11 {
 		problem = box.sizeProblem(world.getBottomY(), world.getTopY());
-		if (problem == null && !CaptureTables.usable(player.getPos(), table, box)) {
 		//?} else {
 		/*problem = box.sizeProblem(world.getBottomY(), world.getBottomY() + world.getHeight());
-		if (problem == null && !CaptureTables.usable(player.getEntityPos(), table, box)) {
 		*///?}
+		if (problem == null && !CaptureTables.usable(Entities.pos(player), table, box)) {
 			problem = CaptureProblem.of(CaptureProblem.Kind.TOO_FAR);
 		}
 		if (problem == null && SELECTION.fixed()) {

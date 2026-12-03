@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.network;
 
 import com.davisr.thedreamtable.DreamTableConfig;
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmLoader;
@@ -75,11 +76,7 @@ public record LoadedFarmsPayload(List<FarmLoader.Entry> farms, int limit) implem
 		FarmNetwork.register();
 		Platform.network().registerClientToServer(Request.ID, Request.CODEC, (payload, player) -> {
 			boolean toggling = !payload.toggle().isEmpty();
-			//? if <1.21.11 {
-			long now = player.getServer().getTicks();
-			//?} else {
-			/*long now = player.getEntityWorld().getServer().getTicks();
-			*///?}
+			long now = Entities.server(player).getTicks();
 			LoadedFarmsGate.Route route = LoadedFarmsGate.route(toggling, (toggling ? TOGGLE_THROTTLE : THROTTLE).allow(player.getUuid(), now));
 			if (route == LoadedFarmsGate.Route.DROP || FarmNetwork.table(player, payload.table()) == null) {
 				return;
@@ -100,11 +97,7 @@ public record LoadedFarmsPayload(List<FarmLoader.Entry> farms, int limit) implem
 			FarmNetwork.Checked checked = FarmNetwork.authorize(player, payload.table(), payload.toggle(), FarmAction.KEEP_LOADED,
 					FarmActionResultPayload.Action.KEEP_LOADED);
 			if (checked != null) {
-				//? if <1.21.11 {
-				FarmLoader.ToggleResult result = FarmLoader.of(player.getServer()).toggle(player.getServer(), player.getUuid(), checked.farm().key());
-				//?} else {
-				/*FarmLoader.ToggleResult result = FarmLoader.of(player.getEntityWorld().getServer()).toggle(player.getEntityWorld().getServer(), player.getUuid(), checked.farm().key());
-				*///?}
+				FarmLoader.ToggleResult result = FarmLoader.of(Entities.server(player)).toggle(Entities.server(player), player.getUuid(), checked.farm().key());
 				FarmActionResultPayload.Result response = switch (result) {
 					case SELECTED, UNSELECTED -> FarmActionResultPayload.Result.SUCCESS;
 					case OWNER_QUOTA_FULL, TOO_LARGE -> FarmActionResultPayload.Result.LIMIT_REACHED;
@@ -128,17 +121,9 @@ public record LoadedFarmsPayload(List<FarmLoader.Entry> farms, int limit) implem
 		if (!Platform.network().canSend(player, ID)) {
 			return;
 		}
-		//? if <1.21.11 {
-		List<FarmLoader.Entry> farms = FarmLoader.of(player.getServer()).farmsOf(player.getServer(), player.getUuid());
-		//?} else {
-		/*List<FarmLoader.Entry> farms = FarmLoader.of(player.getEntityWorld().getServer()).farmsOf(player.getEntityWorld().getServer(), player.getUuid());
-		*///?}
+		List<FarmLoader.Entry> farms = FarmLoader.of(Entities.server(player)).farmsOf(Entities.server(player), player.getUuid());
 		LoadedFarmsPayload list = new LoadedFarmsPayload(List.copyOf(farms.subList(0, Math.min(MAX_FARMS, farms.size()))), DreamTableConfig.maxLoadedFarms());
-		//? if <1.21.11 {
-		RECENT.put(player.getUuid(), Boolean.TRUE, list, player.getServer().getTicks());
-		//?} else {
-		/*RECENT.put(player.getUuid(), Boolean.TRUE, list, player.getEntityWorld().getServer().getTicks());
-		*///?}
+		RECENT.put(player.getUuid(), Boolean.TRUE, list, Entities.server(player).getTicks());
 		Platform.network().send(player, list);
 	}
 

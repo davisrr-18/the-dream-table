@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.client;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.network.TrackedFarmPayload;
 import com.davisr.thedreamtable.platform.Platform;
@@ -53,11 +54,7 @@ public final class TrackedFarmHud {
 		if (farm.isNone()) {
 			return;
 		}
-		//? if <1.21.11 {
-		String here = client.player.getWorld().getRegistryKey().getValue().toString();
-		//?} else {
-		/*String here = client.player.getEntityWorld().getRegistryKey().getValue().toString();
-		*///?}
+		String here = Entities.world(client.player).getRegistryKey().getValue().toString();
 		Text detail;
 		if (!here.equals(farm.dimension())) {
 			detail = LoadedFarmsPage.dimension(farm.dimension());

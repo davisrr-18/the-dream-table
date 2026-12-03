@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.screen;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
 import com.davisr.thedreamtable.block.entity.TableSession;
@@ -114,11 +115,7 @@ final class TableButtons {
 		if (!DreamTableConfig.farmProtectionEnabled()) {
 			return false;
 		}
-		//? if <1.21.11 {
-		FarmPreferences preferences = FarmPreferences.of(player.getServer());
-		//?} else {
-		/*FarmPreferences preferences = FarmPreferences.of(player.getEntityWorld().getServer());
-		*///?}
+		FarmPreferences preferences = FarmPreferences.of(Entities.server(player));
 		return savedOrTold(player, preferences.setProtectsFarms(player.getUuid(), !preferences.protectsFarms(player.getUuid())));
 	}
 

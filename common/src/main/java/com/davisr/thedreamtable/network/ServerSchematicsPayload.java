@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
@@ -77,11 +78,7 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 		Platform.network().registerServerToClient(Farm.ID, Farm.CODEC);
 		REQUESTS.forgetOnDisconnect();
 		Platform.network().registerClientToServer(Request.ID, Request.CODEC, (payload, player) -> {
-			//? if <1.21.11 {
-			if (!REQUESTS.allow(player.getUuid(), player.getServer().getTicks())) {
-			//?} else {
-			/*if (!REQUESTS.allow(player.getUuid(), player.getEntityWorld().getServer().getTicks())) {
-			*///?}
+			if (!REQUESTS.allow(player.getUuid(), Entities.server(player).getTicks())) {
 				return;
 			}
 			if (!FarmTemplates.isImported(payload.id()) && !FarmTemplates.isSaved(payload.id())) {

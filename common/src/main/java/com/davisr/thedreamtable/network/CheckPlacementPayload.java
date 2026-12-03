@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
@@ -82,11 +83,7 @@ public record CheckPlacementPayload(BlockPos table, BlockPos anchor, Direction f
 			if (player.isSpectator()) {
 				return;
 			}
-			//? if <1.21.11 {
-			if (player.squaredDistanceTo(payload.table().toCenterPos()) > MAX_DISTANCE * MAX_DISTANCE || !(player.getWorld() instanceof ServerWorld world)) {
-			//?} else {
-			/*if (player.squaredDistanceTo(payload.table().toCenterPos()) > MAX_DISTANCE * MAX_DISTANCE || !(player.getEntityWorld() instanceof ServerWorld world)) {
-			*///?}
+			if (player.squaredDistanceTo(payload.table().toCenterPos()) > MAX_DISTANCE * MAX_DISTANCE || !(Entities.world(player) instanceof ServerWorld world)) {
 				return;
 			}
 			if (!(world.getBlockEntity(payload.table()) instanceof DreamTableBlockEntity blockEntity)) {
@@ -98,11 +95,7 @@ public record CheckPlacementPayload(BlockPos table, BlockPos anchor, Direction f
 				return;
 			}
 			Direction facing = PlaceFarmPayload.horizontal(payload.facing(), player);
-			//? if <1.21.11 {
-			long now = player.getServer().getTicks();
-			//?} else {
-			/*long now = player.getEntityWorld().getServer().getTicks();
-			*///?}
+			long now = Entities.server(player).getTicks();
 			Question question = new Question(payload.table(), payload.anchor(), facing, payload.mirrored(), payload.announce(), table.getSelectedFarm());
 			PlacementResultPayload result = RECENT.get(player.getUuid(), question, now);
 			if (result == null) {

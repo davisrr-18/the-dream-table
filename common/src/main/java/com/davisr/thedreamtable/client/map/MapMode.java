@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.client.map;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.block.DreamTableBlock;
 import com.davisr.thedreamtable.client.DreamTableHologram;
 import com.davisr.thedreamtable.client.TableNotices;
@@ -106,11 +107,7 @@ public final class MapMode {
 		}
 		// The nearest table the map can actually start at: a nearer one the camera could not start beside is passed over, and when none
 		// can be entered the nearest one's reason is told.
-		//? if <1.21.11 {
-		List<BlockPos> tables = CaptureTables.byDistance(client.player == null ? Vec3d.ZERO : client.player.getPos(), MapCapture.tablesNear(client));
-		//?} else {
-		/*List<BlockPos> tables = CaptureTables.byDistance(client.player == null ? Vec3d.ZERO : client.player.getEntityPos(), MapCapture.tablesNear(client));
-		*///?}
+		List<BlockPos> tables = CaptureTables.byDistance(client.player == null ? Vec3d.ZERO : Entities.pos(client.player), MapCapture.tablesNear(client));
 		if (tables.isEmpty()) {
 			TableNotices.problem(Text.translatable("gui.the_dream_table.capture_problem.no_table"));
 			return;

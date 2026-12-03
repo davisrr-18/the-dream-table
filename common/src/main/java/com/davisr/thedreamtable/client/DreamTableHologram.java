@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.client;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.block.DreamTableBlock;
 import com.davisr.thedreamtable.block.entity.AimedSpot;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
@@ -566,25 +567,13 @@ public final class DreamTableHologram {
 	}
 
 	private static boolean tryPlace(PlayerEntity player, BlockHitResult hit) {
-		//? if <1.21.11 {
-		if (placingOff || !tableStillThere(player.getWorld()) || farmId.isEmpty() || locked()) {
-		//?} else {
-		/*if (placingOff || !tableStillThere(player.getEntityWorld()) || farmId.isEmpty() || locked()) {
-		*///?}
+		if (placingOff || !tableStillThere(Entities.world(player)) || farmId.isEmpty() || locked()) {
 			return false;
 		}
-		//? if <1.21.11 {
-		if (player.getWorld().getBlockState(hit.getBlockPos()).getBlock() instanceof DreamTableBlock) {
-		//?} else {
-		/*if (player.getEntityWorld().getBlockState(hit.getBlockPos()).getBlock() instanceof DreamTableBlock) {
-		*///?}
+		if (Entities.world(player).getBlockState(hit.getBlockPos()).getBlock() instanceof DreamTableBlock) {
 			return false;
 		}
-		//? if <1.21.11 {
-		BlockPos anchor = anchorFrom(hit, player.getWorld());
-		//?} else {
-		/*BlockPos anchor = anchorFrom(hit, player.getEntityWorld());
-		*///?}
+		BlockPos anchor = anchorFrom(hit, Entities.world(player));
 		if (anchor == null) {
 			return false;
 		}

@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
@@ -53,11 +54,7 @@ public record PlaceFarmPayload(BlockPos table, BlockPos anchor, Direction facing
 	public static void register() {
 		THROTTLE.forgetOnDisconnect();
 		Platform.network().registerClientToServer(ID, CODEC, (payload, player) -> {
-			//? if <1.21.11 {
-			if (!THROTTLE.allow(player.getUuid(), player.getServer().getTicks()) || player.isSpectator() || player.squaredDistanceTo(payload.table().toCenterPos()) > 64.0) {
-			//?} else {
-			/*if (!THROTTLE.allow(player.getUuid(), player.getEntityWorld().getServer().getTicks()) || player.isSpectator() || player.squaredDistanceTo(payload.table().toCenterPos()) > 64.0) {
-			*///?}
+			if (!THROTTLE.allow(player.getUuid(), Entities.server(player).getTicks()) || player.isSpectator() || player.squaredDistanceTo(payload.table().toCenterPos()) > 64.0) {
 				return;
 			}
 			DreamTableBlockEntity blockEntity = FarmNetwork.table(player, payload.table());
@@ -79,11 +76,7 @@ public record PlaceFarmPayload(BlockPos table, BlockPos anchor, Direction facing
 				return;
 			}
 			table.setPlacement(anchor, facing, payload.mirrored());
-			//? if <1.21.11 {
-			table.rememberAim(player.getWorld().getRegistryKey().getValue(), anchor, facing, payload.mirrored());
-			//?} else {
-			/*table.rememberAim(player.getEntityWorld().getRegistryKey().getValue(), anchor, facing, payload.mirrored());
-			*///?}
+			table.rememberAim(Entities.world(player).getRegistryKey().getValue(), anchor, facing, payload.mirrored());
 			if (!table.build().begin(player, true)) {
 				// A refused start keeps the spot as the aim, not as a placement that would reserve the area.
 				table.clearPlacement();

@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAreas;
@@ -110,11 +111,7 @@ public record FarmDetailsPayload(String key, boolean loaded, int stored, int cap
 		Platform.network().registerServerToClient(ID, CODEC);
 		THROTTLE.forgetOnDisconnect();
 		Platform.network().registerClientToServer(Request.ID, Request.CODEC, (payload, player) -> {
-			//? if <1.21.11 {
-			if (!THROTTLE.allow(player.getUuid(), player.getServer().getTicks())) {
-			//?} else {
-			/*if (!THROTTLE.allow(player.getUuid(), player.getEntityWorld().getServer().getTicks())) {
-			*///?}
+			if (!THROTTLE.allow(player.getUuid(), Entities.server(player).getTicks())) {
 				return;
 			}
 			FarmNetwork.Checked checked = FarmNetwork.authorize(player, payload.table(), payload.key(), FarmAction.VIEW,

@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.block.entity;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.network.TableNoticePayload;
@@ -803,11 +804,7 @@ public final class TableSession {
 	 */
 	public void discard(PlayerEntity discarder) {
 		boolean repair = progress.repair();
-		//? if <1.21.11 {
-		discard(discarder.getWorld(), discarder, true);
-		//?} else {
-		/*discard(discarder.getEntityWorld(), discarder, true);
-		*///?}
+		discard(Entities.world(discarder), discarder, true);
 		// Discard drops only the active build: the queue goes on, but not after a repair, which is not a farm of the queue's line.
 		if (discarder instanceof ServerPlayerEntity starter && !queue.isEmpty() && !repair) {
 			startNext(starter);
@@ -850,11 +847,7 @@ public final class TableSession {
 			return false;
 		}
 		returning.sendMessage(Text.translatable(notice), false);
-		//? if <1.21.11 {
-		discard(returning.getWorld(), returning, false);
-		//?} else {
-		/*discard(returning.getEntityWorld(), returning, false);
-		*///?}
+		discard(Entities.world(returning), returning, false);
 		return true;
 	}
 

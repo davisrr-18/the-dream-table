@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.screen;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.block.entity.BuildIssue;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
 import com.davisr.thedreamtable.DreamTableConfig;
@@ -150,13 +151,8 @@ public class DreamTableScreenHandler extends ScreenHandler {
 
 	private DreamTableScreenHandler(int syncId, PlayerInventory inventory, BlockPos pos, Inventory materials, String selectedFarm, int page, int phase, int buildIndex) {
 		super(ModScreenHandlers.DREAM_TABLE.get(), syncId);
-		//? if <1.21.11 {
-		this.context = ScreenHandlerContext.create(inventory.player.getWorld(), pos);
-		this.client = inventory.player.getWorld().isClient();
-		//?} else {
-		/*this.context = ScreenHandlerContext.create(inventory.player.getEntityWorld(), pos);
-		this.client = inventory.player.getEntityWorld().isClient();
-		*///?}
+		this.context = ScreenHandlerContext.create(Entities.world(inventory.player), pos);
+		this.client = Entities.world(inventory.player).isClient();
 		this.playerId = inventory.player.getUuid();
 		this.playerInventory = inventory;
 		this.selectedFarm = selectedFarm == null ? "" : selectedFarm;
@@ -436,11 +432,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 		if (!canUse(player) || !(player instanceof ServerPlayerEntity serverPlayer) || table == null) {
 			return false;
 		}
-		//? if <1.21.11 {
-		FarmTemplates.refreshImports(serverPlayer.getServerWorld().getServer());
-		//?} else {
-		/*FarmTemplates.refreshImports(serverPlayer.getEntityWorld().getServer());
-		*///?}
+		FarmTemplates.refreshImports(Entities.serverWorld(serverPlayer).getServer());
 		table.reconcileMaterials(serverPlayer);
 		if (!TableButtons.press(table, serverPlayer, id)) {
 			return false;

@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.network;
 
 import com.davisr.thedreamtable.DreamTableConfig;
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAreas;
@@ -74,11 +75,7 @@ public record FarmAreasPayload(List<Area> areas) implements CustomPayload {
 		Platform.network().registerClientToServer(WatchAreasPayload.ID, WatchAreasPayload.CODEC, (payload, player) -> {
 			if (payload.watch()) {
 				WATCHERS.add(player.getUuid());
-				//? if <1.21.11 {
-				if (DreamTableConfig.showOtherFarmsEnabled() && STARTS.allow(player.getUuid(), player.getServer().getTicks())) {
-				//?} else {
-				/*if (DreamTableConfig.showOtherFarmsEnabled() && STARTS.allow(player.getUuid(), player.getEntityWorld().getServer().getTicks())) {
-				*///?}
+				if (DreamTableConfig.showOtherFarmsEnabled() && STARTS.allow(player.getUuid(), Entities.server(player).getTicks())) {
 					send(player);
 				}
 			} else {
@@ -123,11 +120,7 @@ public record FarmAreasPayload(List<Area> areas) implements CustomPayload {
 			return;
 		}
 		List<Area> areas = new ArrayList<>();
-		//? if <1.21.11 {
-		for (FarmAreas.View view : FarmAreas.of(player.getServerWorld()).near(player.getBlockPos(), RADIUS, player.getUuid())) {
-		//?} else {
-		/*for (FarmAreas.View view : FarmAreas.of(player.getEntityWorld()).near(player.getBlockPos(), RADIUS, player.getUuid())) {
-		*///?}
+		for (FarmAreas.View view : FarmAreas.of(Entities.serverWorld(player)).near(player.getBlockPos(), RADIUS, player.getUuid())) {
 			if (areas.size() >= MAX_AREAS) {
 				break;
 			}

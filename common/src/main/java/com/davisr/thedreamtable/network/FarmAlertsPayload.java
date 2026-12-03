@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAction;
@@ -64,11 +65,7 @@ public record FarmAlertsPayload(String key, String token, List<Entry> entries) i
 		THROTTLE.forgetOnDisconnect();
 		Platform.serverEvents().onPlayerDisconnect((player, server) -> server.execute(() -> TOKENS.forget(player.getUuid())));
 		Platform.network().registerClientToServer(Request.ID, Request.CODEC, (payload, player) -> {
-			//? if <1.21.11 {
-			if (THROTTLE.allow(player.getUuid(), player.getServer().getTicks())) {
-			//?} else {
-			/*if (THROTTLE.allow(player.getUuid(), player.getEntityWorld().getServer().getTicks())) {
-			*///?}
+			if (THROTTLE.allow(player.getUuid(), Entities.server(player).getTicks())) {
 				send(player, payload);
 			}
 		});

@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
@@ -39,21 +40,13 @@ public record RequestSessionPayload(BlockPos table) implements CustomPayload {
 	public static void register() {
 		THROTTLE.forgetOnDisconnect();
 		Platform.network().registerClientToServer(ID, CODEC, (payload, player) -> {
-			//? if <1.21.11 {
-			if (!THROTTLE.allow(player.getUuid(), player.getServer().getTicks())) {
-			//?} else {
-			/*if (!THROTTLE.allow(player.getUuid(), player.getEntityWorld().getServer().getTicks())) {
-			*///?}
+			if (!THROTTLE.allow(player.getUuid(), Entities.server(player).getTicks())) {
 				return;
 			}
 			if (player.squaredDistanceTo(payload.table().toCenterPos()) > MAX_DISTANCE * MAX_DISTANCE) {
 				return;
 			}
-			//? if <1.21.11 {
-			if (player.getWorld().isChunkLoaded(payload.table()) && player.getWorld().getBlockEntity(payload.table()) instanceof DreamTableBlockEntity table) {
-			//?} else {
-			/*if (player.getEntityWorld().isChunkLoaded(payload.table()) && player.getEntityWorld().getBlockEntity(payload.table()) instanceof DreamTableBlockEntity table) {
-			*///?}
+			if (Entities.world(player).isChunkLoaded(payload.table()) && Entities.world(player).getBlockEntity(payload.table()) instanceof DreamTableBlockEntity table) {
 				table.resend(player);
 			}
 		});

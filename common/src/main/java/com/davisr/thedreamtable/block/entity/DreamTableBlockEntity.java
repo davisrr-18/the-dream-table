@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.block.entity;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.TheDreamTableMod;
@@ -124,11 +125,7 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 		for (TableSession session : sessions.values()) {
 			ServerPlayerEntity owner = session.onlineOwner(world);
 			// The change is consumed only when it can be delivered, so an owner who is away or dead still gets it later.
-			//? if <1.21.11 {
-			if (owner != null && owner.getServerWorld() == world && owner.squaredDistanceTo(pos.toCenterPos()) < SEND_DISTANCE * SEND_DISTANCE
-			//?} else {
-			/*if (owner != null && owner.getEntityWorld() == world && owner.squaredDistanceTo(pos.toCenterPos()) < SEND_DISTANCE * SEND_DISTANCE
-			*///?}
+			if (owner != null && Entities.serverWorld(owner) == world && owner.squaredDistanceTo(pos.toCenterPos()) < SEND_DISTANCE * SEND_DISTANCE
 					&& session.takeClientDirty()) {
 				Platform.network().send(owner, new SessionSyncPayload(pos, session.writeForClient()));
 			}
@@ -472,11 +469,7 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 		TableSession session = player instanceof ServerPlayerEntity serverPlayer ? openSession(serverPlayer) : session(player);
 		session.markClientDirty();
 		if (player instanceof ServerPlayerEntity serverPlayer) {
-			//? if <1.21.11 {
-			FarmTemplates.refreshImports(serverPlayer.getServer());
-			//?} else {
-			/*FarmTemplates.refreshImports(serverPlayer.getEntityWorld().getServer());
-			*///?}
+			FarmTemplates.refreshImports(Entities.server(serverPlayer));
 			ServerSchematicsPayload.send(serverPlayer);
 		}
 		return new DreamTableScreenHandler(syncId, playerInventory, session);

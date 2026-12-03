@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAction;
@@ -59,11 +60,7 @@ public record FarmAlertAckPayload(BlockPos table, String key, String token, List
 		}
 		long cursor = payload.eventIds().stream().mapToLong(Long::longValue).max().orElse(0L);
 		if (cursor > 0) {
-			//? if <1.21.11 {
-			FarmPreferences.of(player.getServer()).acknowledge(player.getUuid(), checked.farm().key(), cursor);
-			//?} else {
-			/*FarmPreferences.of(player.getEntityWorld().getServer()).acknowledge(player.getUuid(), checked.farm().key(), cursor);
-			*///?}
+			FarmPreferences.of(Entities.server(player)).acknowledge(player.getUuid(), checked.farm().key(), cursor);
 		}
 	}
 

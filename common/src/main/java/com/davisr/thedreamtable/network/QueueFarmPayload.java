@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
@@ -50,11 +51,7 @@ public record QueueFarmPayload(BlockPos table, BlockPos anchor, Direction facing
 	public static void register() {
 		// One budget for placing and queueing: both check every step of the template, and a player can't double it by alternating.
 		Platform.network().registerClientToServer(ID, CODEC, (payload, player) -> {
-			//? if <1.21.11 {
-			if (!PlaceFarmPayload.THROTTLE.allow(player.getUuid(), player.getServer().getTicks()) || player.isSpectator() || player.squaredDistanceTo(payload.table().toCenterPos()) > 64.0) {
-			//?} else {
-			/*if (!PlaceFarmPayload.THROTTLE.allow(player.getUuid(), player.getEntityWorld().getServer().getTicks()) || player.isSpectator() || player.squaredDistanceTo(payload.table().toCenterPos()) > 64.0) {
-			*///?}
+			if (!PlaceFarmPayload.THROTTLE.allow(player.getUuid(), Entities.server(player).getTicks()) || player.isSpectator() || player.squaredDistanceTo(payload.table().toCenterPos()) > 64.0) {
 				return;
 			}
 			DreamTableBlockEntity blockEntity = FarmNetwork.table(player, payload.table());
