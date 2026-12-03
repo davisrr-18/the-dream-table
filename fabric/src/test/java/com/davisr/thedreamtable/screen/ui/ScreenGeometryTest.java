@@ -96,13 +96,4 @@ class ScreenGeometryTest {
 		assertTrue(rectangle.contains(new UiRect(10, 20, 30, 40)));
 		assertFalse(rectangle.contains(new UiRect(10, 20, 31, 40)));
 	}
-
-	@Test
-	void capsBadgeCountsWithoutChangingSmallerCounts() {
-		assertEquals("0", BadgeText.of(0));
-		assertEquals("1", BadgeText.of(1));
-		assertEquals("99", BadgeText.of(99));
-		assertEquals("99+", BadgeText.of(100));
-		assertEquals("99+", BadgeText.of(Integer.MAX_VALUE));
-	}
 }

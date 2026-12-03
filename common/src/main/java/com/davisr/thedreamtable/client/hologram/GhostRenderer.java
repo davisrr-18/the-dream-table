@@ -16,7 +16,6 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.model.BakedQuad;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
@@ -173,10 +172,6 @@ public final class GhostRenderer {
 				buffer.vertex(matrix, (float) corner.x, (float) corner.y, (float) corner.z).color(rgb[0], rgb[1], rgb[2], 1.0F);
 			}
 		}
-	}
-
-	private static void fill(MatrixStack matrices, BufferBuilder buffer, Box box, float[] rgb, float alpha) {
-		WorldRenderer.renderFilledBox(matrices, buffer, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, rgb[0], rgb[1], rgb[2], alpha);
 	}
 
 	/**

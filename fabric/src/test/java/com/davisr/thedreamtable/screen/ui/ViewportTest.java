@@ -98,9 +98,7 @@ class ViewportTest {
 		Viewport view = new Viewport();
 		view.layout(ScreenGeometry.calculate(420, 240, 0, false), 0, 300);
 
-		assertEquals(view.collectionX() + view.collectionWidth() / 2, view.collectionCenterX());
-		assertEquals(view.flowX() + view.flowWidth() / 2, view.flowCenterX());
-		assertEquals(view.collectionCenterX(), view.flowCenterX());
+		assertEquals(view.collectionX() + view.collectionWidth() / 2, view.flowX() + view.flowWidth() / 2);
 	}
 
 	@Test
@@ -197,7 +195,7 @@ class ViewportTest {
 	void aViewportWithoutAContentAreaReportsItSoNothingIsDrawn() {
 		Viewport empty = new Viewport();
 		// A toolbar taller than the whole panel leaves the content area with no height.
-		empty.layout(320, 240, 0, 1000, 100);
+		empty.layout(ScreenGeometry.calculate(320, 240, 1000, false), 0, 100);
 		assertFalse(empty.hasContentArea());
 
 		Viewport normal = new Viewport();

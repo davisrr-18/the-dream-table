@@ -82,10 +82,6 @@ public final class SearchBox {
 		return shown;
 	}
 
-	public void draw(DrawContext context, Painter painter, int x, int y) {
-		draw(context, painter, x, y, CARD_WIDTH);
-	}
-
 	public void draw(DrawContext context, Painter painter, int x, int y, int width) {
 		if (!visible()) {
 			return;

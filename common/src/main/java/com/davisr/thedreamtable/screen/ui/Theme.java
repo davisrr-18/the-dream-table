@@ -16,7 +16,6 @@ public final class Theme {
 	public static final int CARD_TEXT_WIDTH = CARD_WIDTH - 46;
 	public static final int TRACK_WIDTH = 8;
 	public static final int SEARCH_SPACE = 26;
-	public static final int TAB_HEIGHT = 30;
 
 	public static final int HEADER_COLOR = 0xFF2B6DA7;
 	public static final int PANEL = 0xFFF4ECDF;
@@ -35,7 +34,6 @@ public final class Theme {
 	public static final int HINT = 0xFF5F6E7E;
 	public static final int MUTED = 0xFF8A94A0;
 	public static final int SUCCESS = 0xFF2E8B57;
-	public static final int WARNING = 0xFFD08A18;
 	public static final int ERROR = 0xFFB53B35;
 	/** Table notice colors, on a dark bar: bright green for success and information, bright red for problems (also outlined). */
 	public static final int NOTICE_INFO = 0x55FF55;
