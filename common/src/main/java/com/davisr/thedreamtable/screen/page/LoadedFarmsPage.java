@@ -11,8 +11,6 @@ import com.davisr.thedreamtable.farm.ImportedStructures;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.SearchBox;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -138,9 +136,7 @@ public final class LoadedFarmsPage implements TablePage {
 	}
 
 	static void card(PageContext ui, DrawContext context, FarmLoader.Entry farm, Text detail, int x, int y, int width, int mouseX, int mouseY) {
-		FarmOption option = FarmOptions.byId(farm.farmId()).orElse(null);
-		ItemStack icon = option == null ? new ItemStack(Items.STRUCTURE_BLOCK) : option.icon().getDefaultStack();
-		ui.cardAt(farm.key(), context, icon, AlertText.listName(farm, name(farm)), detail, x, y, width, mouseX, mouseY, farm.loaded(), true);
+		ui.cardAt(farm.key(), context, FarmCards.icon(farm.farmId()), AlertText.listName(farm, name(farm)), detail, x, y, width, mouseX, mouseY, farm.loaded(), true);
 	}
 
 	/** The farm's name, its schematic's file name, or "Removed Farm" for one the mod no longer has. */

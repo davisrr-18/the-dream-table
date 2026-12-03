@@ -2,12 +2,8 @@ package com.davisr.thedreamtable.screen.page;
 
 import com.davisr.thedreamtable.client.LoadedFarmsView;
 import com.davisr.thedreamtable.farm.FarmInfo;
-import com.davisr.thedreamtable.farm.FarmOptions;
-import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 
 import java.util.List;
@@ -31,10 +27,7 @@ public final class FarmInfoPage implements TablePage {
 		if (fromMyFarms()) {
 			LoadedFarmsView.ensure();
 		}
-		FarmOption option = FarmOptions.byId(farm()).orElse(null);
-		ItemStack icon = option == null ? new ItemStack(Items.STRUCTURE_BLOCK) : option.icon().getDefaultStack();
-		Text name = option == null ? Text.literal(farm()) : option.title();
-		ui.cardAt("farm", context, icon, name, flowX(), ui.view().cardY(0), ui.view().flowWidth(), mouseX, mouseY, true, true);
+		FarmCards.header(ui, context, farm(), flowX(), mouseX, mouseY);
 		body.draw(context, mouseX, mouseY);
 	}
 

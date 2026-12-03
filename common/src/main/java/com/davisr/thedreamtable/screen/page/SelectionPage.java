@@ -1,14 +1,10 @@
 package com.davisr.thedreamtable.screen.page;
 
 import com.davisr.thedreamtable.block.entity.SessionQueue;
-import com.davisr.thedreamtable.farm.FarmOptions;
 import com.davisr.thedreamtable.farm.FarmOptions.Category;
-import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 
 import java.util.List;
@@ -52,13 +48,10 @@ public final class SelectionPage implements TablePage {
 	}
 
 	private void drawCurrent(DrawContext context, String farm, int mouseX, int mouseY) {
-		FarmOption option = FarmOptions.byId(farm).orElse(null);
-		ItemStack icon = option != null ? option.icon().getDefaultStack() : new ItemStack(Items.STRUCTURE_BLOCK);
-		Text title = option != null ? option.title() : SessionQueue.name(farm);
 		DreamTableScreenHandler handler = ui.handler();
 		Text detail = currentDetail(handler.getPhase(), handler.getBuildIndex(), handler.getTotal());
 		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.group_current"), ui.view().collectionX(), ui.view().cardY(0) + 3, ACCENT, false);
-		ui.cardAt("current", context, icon, title, detail, ui.view().collectionX(), currentY(), ui.view().flowWidth(), mouseX, mouseY, true, true);
+		ui.cardAt("current", context, FarmCards.icon(farm), SessionQueue.name(farm), detail, ui.view().collectionX(), currentY(), ui.view().flowWidth(), mouseX, mouseY, true, true);
 	}
 
 	static boolean hasCurrent(String farm) {
@@ -108,8 +101,7 @@ public final class SelectionPage implements TablePage {
 		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.group_queue"), ui.view().collectionX(), ui.view().cardY(0) + top + 3, ACCENT, false);
 		for (int index = 0; index < queued.size(); index++) {
 			String farm = queued.get(index);
-			ItemStack icon = FarmOptions.byId(farm).map(option -> option.icon().getDefaultStack()).orElseGet(() -> new ItemStack(Items.STRUCTURE_BLOCK));
-			ui.cardAt("queued_" + index, context, icon, Text.translatable("gui.the_dream_table.queue_entry", SessionQueue.name(farm), index + 1),
+			ui.cardAt("queued_" + index, context, FarmCards.icon(farm), Text.translatable("gui.the_dream_table.queue_entry", SessionQueue.name(farm), index + 1),
 					Text.translatable(index == 0 ? "gui.the_dream_table.queue_entry_next" : "gui.the_dream_table.queue_entry_waiting"),
 					ui.view().collectionX(), queueCardY(ui.view(), index) + top, ui.view().flowWidth(), mouseX, mouseY, false, true);
 		}

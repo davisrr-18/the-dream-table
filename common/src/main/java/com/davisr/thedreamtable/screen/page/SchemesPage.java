@@ -2,7 +2,6 @@ package com.davisr.thedreamtable.screen.page;
 
 import com.davisr.thedreamtable.client.map.MapMode;
 import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
-import com.davisr.thedreamtable.farm.BuildPace;
 import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.farm.ImportedStructures;
 import com.davisr.thedreamtable.platform.Platform;
@@ -81,7 +80,7 @@ public final class SchemesPage implements TablePage {
 			boolean selected = option.id().equals(ui.farm());
 			int x = cardX(ui.view(), index);
 			int y = cardY(ui.view(), index);
-			drawCard(option, x, y, context, mouseX, mouseY, selected, !locked || selected);
+			FarmCards.pick(ui, context, option, x, y, CARD_WIDTH, mouseX, mouseY, selected, !locked || selected);
 		}
 		if (!rejected.isEmpty()) {
 			ui.collectionNote(context, Text.translatable("gui.the_dream_table.schemes_rejected"), rejectedNoteY(), HINT);
@@ -190,22 +189,6 @@ public final class SchemesPage implements TablePage {
 
 	private int rejectedY(int index) {
 		return rejectedY(ui.view(), index, schemes().size());
-	}
-
-	private void drawCard(FarmOption option, int x, int y, DrawContext context, int mouseX, int mouseY, boolean selected, boolean enabled) {
-		int steps = FarmTemplates.stepCount(option.id());
-		if (steps < 0) {
-			ui.cardAt(option.id(), context, option.icon().getDefaultStack(), option.title(), x, y, mouseX, mouseY, selected, enabled);
-			return;
-		}
-		int seconds = BuildPace.secondsLeftAt(ui.handler().blocksPerSecondAt(ui.handler().getPace()), steps, 0);
-		Text detail = Text.translatable("gui.the_dream_table.with_eta", Text.translatable("gui.the_dream_table.farm_size", steps), TimeText.of(seconds));
-		int warnings = FarmTemplates.notes(option.id()).size();
-		if (warnings > 0) {
-			Text count = Text.translatable(warnings == 1 ? "gui.the_dream_table.warning_one" : "gui.the_dream_table.warnings", warnings);
-			detail = Text.translatable("gui.the_dream_table.joined", detail, count);
-		}
-		ui.cardAt(option.id(), context, option.icon().getDefaultStack(), option.title(), detail, x, y, mouseX, mouseY, selected, enabled);
 	}
 
 	static int cardX(com.davisr.thedreamtable.screen.ui.Viewport view, int index) {

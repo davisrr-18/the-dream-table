@@ -3,8 +3,6 @@ package com.davisr.thedreamtable.screen.page;
 import com.davisr.thedreamtable.farm.FarmOptions;
 import com.davisr.thedreamtable.farm.FarmOptions.Category;
 import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
-import com.davisr.thedreamtable.farm.BuildPace;
-import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.gui.DrawContext;
@@ -38,7 +36,7 @@ public final class CategoryPage implements TablePage {
 		for (int index = 0; index < farms.size(); index++) {
 			FarmOption option = farms.get(index);
 			boolean selected = option.id().equals(ui.farm());
-			drawCard(context, option, cardX(ui.view(), index), cardY(ui.view(), index), cardWidth(ui.view(), index, farms.size()), mouseX, mouseY, selected, !locked || selected);
+			FarmCards.pick(ui, context, option, cardX(ui.view(), index), cardY(ui.view(), index), cardWidth(ui.view(), index, farms.size()), mouseX, mouseY, selected, !locked || selected);
 		}
 		ui.backButton(context, backY(), mouseX, mouseY);
 	}
@@ -98,21 +96,5 @@ public final class CategoryPage implements TablePage {
 
 	static int contentHeight(Viewport view, int count) {
 		return view.gridContentHeight(count) + SelectionPage.HEADING + BUTTON_HEIGHT + 8;
-	}
-
-	private void drawCard(DrawContext context, FarmOption option, int x, int y, int width, int mouseX, int mouseY, boolean selected, boolean enabled) {
-		int steps = FarmTemplates.stepCount(option.id());
-		if (steps < 0) {
-			ui.cardAt(option.id(), context, option.icon().getDefaultStack(), option.title(), x, y, width, mouseX, mouseY, selected, enabled);
-			return;
-		}
-		int seconds = BuildPace.secondsLeftAt(ui.handler().blocksPerSecondAt(ui.handler().getPace()), steps, 0);
-		Text detail = Text.translatable("gui.the_dream_table.with_eta", Text.translatable("gui.the_dream_table.farm_size", steps), TimeText.of(seconds));
-		int warnings = FarmTemplates.notes(option.id()).size();
-		if (warnings > 0) {
-			Text count = Text.translatable(warnings == 1 ? "gui.the_dream_table.warning_one" : "gui.the_dream_table.warnings", warnings);
-			detail = Text.translatable("gui.the_dream_table.joined", detail, count);
-		}
-		ui.cardAt(option.id(), context, option.icon().getDefaultStack(), option.title(), detail, x, y, width, mouseX, mouseY, selected, enabled);
 	}
 }
