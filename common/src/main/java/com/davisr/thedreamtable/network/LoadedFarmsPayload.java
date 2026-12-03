@@ -1,6 +1,5 @@
 package com.davisr.thedreamtable.network;
 
-import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.DreamTableConfig;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmLoader;

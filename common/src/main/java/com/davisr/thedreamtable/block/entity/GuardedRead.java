@@ -2,7 +2,6 @@ package com.davisr.thedreamtable.block.entity;
 
 import com.davisr.thedreamtable.TheDreamTableMod;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 
 import java.util.ArrayList;

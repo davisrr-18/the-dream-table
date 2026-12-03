@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.MinecraftClient;
@@ -36,11 +35,6 @@ final class FabricClientEvents implements ClientEvents {
 	@Override
 	public void onUseBlock(UseBlockListener listener) {
 		UseBlockCallback.EVENT.register(listener::use);
-	}
-
-	@Override
-	public void onUseItem(UseItemListener listener) {
-		UseItemCallback.EVENT.register(listener::use);
 	}
 
 	@Override

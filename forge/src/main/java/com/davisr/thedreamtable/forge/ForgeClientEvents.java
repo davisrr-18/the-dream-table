@@ -3,12 +3,10 @@ package com.davisr.thedreamtable.forge;
 import com.davisr.thedreamtable.platform.ClientEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.item.ItemStack;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.resource.SynchronousResourceReloader;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.TypedActionResult;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -57,17 +55,6 @@ final class ForgeClientEvents implements ClientEvents {
 			if (result != ActionResult.PASS) {
 				event.setCanceled(true);
 				event.setCancellationResult(result);
-			}
-		});
-	}
-
-	@Override
-	public void onUseItem(UseItemListener listener) {
-		listen(BUS, PlayerInteractEvent.RightClickItem.class, event -> {
-			TypedActionResult<ItemStack> result = listener.use(event.getEntity(), event.getLevel(), event.getHand());
-			if (result.getResult() != ActionResult.PASS) {
-				event.setCanceled(true);
-				event.setCancellationResult(result.getResult());
 			}
 		});
 	}
