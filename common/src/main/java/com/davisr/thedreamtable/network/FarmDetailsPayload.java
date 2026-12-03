@@ -124,9 +124,8 @@ public record FarmDetailsPayload(String key, boolean loaded, int stored, int cap
 
 	/** Missing is {@link FarmLoader#UNKNOWN} while part of the farm is unloaded. */
 	private static void send(ServerPlayerEntity player, FarmNetwork.Checked checked) {
-		FarmDirectory.Located located = checked.farm();
-		String key = located.key().externalForm();
-		FarmLoader.Located farm = new FarmLoader.Located(key, located.world(), located.farm());
+		FarmDirectory.Located farm = checked.farm();
+		String key = farm.key().externalForm();
 			FarmTemplate template = farm.farm().layout();
 			FarmStorage.Contents contents = template == null ? null : FarmStorage.contents(farm.world(), template, farm.farm().site());
 			List<String> items = new ArrayList<>();

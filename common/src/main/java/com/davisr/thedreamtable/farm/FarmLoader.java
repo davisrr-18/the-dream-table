@@ -124,6 +124,9 @@ public final class FarmLoader extends PersistentState {
 
 	/** A finished farm and the world it stands in. */
 	public record Located(String key, ServerWorld world, FarmAreas.Finished farm) {
+		public static Located of(FarmDirectory.Located located) {
+			return new Located(located.key().externalForm(), located.world(), located.farm());
+		}
 	}
 
 	/** Farms already reported full, so the owner hears about it once, until it has room again. */
@@ -256,7 +259,7 @@ public final class FarmLoader extends PersistentState {
 			FarmStorage.Reading storage = FarmStorage.read(located.world(), layout, finished.site());
 			Set<String> ownerSelections = picked.getOrDefault(finished.ownerUuid(), Set.of());
 			boolean loaded = ownerSelections.contains(key);
-			Located farm = new Located(key, located.world(), finished);
+			Located farm = Located.of(located);
 			finishedAt.put(key, finished.finishedAt());
 			entries.add(new Entry(key, finished.farmId(), layout == null ? "" : layout.id(), finished.customName() == null ? "" : finished.customName(),
 					located.key().dimension().toString(), finished.where(), preferences.isFavorite(player, located.key()),
@@ -385,14 +388,8 @@ public final class FarmLoader extends PersistentState {
 	}
 
 	private static List<Located> located(MinecraftServer server, UUID player) {
-		List<Located> farms = new ArrayList<>();
-		for (ServerWorld world : server.getWorlds()) {
-			for (FarmAreas.Finished farm : FarmAreas.of(world).finishedBy(player)) {
-				farms.add(new Located(FarmKey.of(world, farm.instanceId()).externalForm(), world, farm));
-			}
-		}
-		farms.sort(Comparator.comparingLong((Located farm) -> farm.farm().finishedAt()).reversed());
-		return farms;
+		return FarmDirectory.ownedBy(server, player).stream().map(Located::of)
+				.sorted(Comparator.comparingLong((Located farm) -> farm.farm().finishedAt()).reversed()).toList();
 	}
 
 	/** Replaces positional pre-2.2 selections after every dimension has loaded. */
