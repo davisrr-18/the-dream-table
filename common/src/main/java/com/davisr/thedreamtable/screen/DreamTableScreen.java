@@ -453,8 +453,9 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	@Override
 	public void close() {
 		page().flush();
-		if (this.client != null) {
-			this.client.setScreen(null);
+		// Not setScreen(null): the server has to hear that the menu closed.
+		if (this.client != null && this.client.player != null) {
+			this.client.player.closeHandledScreen();
 		}
 	}
 
