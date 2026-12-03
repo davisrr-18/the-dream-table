@@ -21,10 +21,9 @@ public final class ClientLifecycle {
 				leaveWorld();
 			}
 		});
-		Platform.clientEvents().onDisconnect(client -> {
-			leaveWorld();
-			leaveServer();
-		});
+		// No leaveWorld here: Fabric raises this on the network thread and the hologram's buffers may only be freed on the
+		// render thread. The tick above sees the world go away.
+		Platform.clientEvents().onDisconnect(client -> leaveServer());
 	}
 
 	static void leaveWorld() {
