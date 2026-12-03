@@ -148,8 +148,8 @@ public final class SignText {
 	}
 	//? if <1.21.11 {
 	//?} else {
-/*
-	/^* The same element with its click events removed at any depth, the name of each version's key included. ^/
+
+	/*/^* The same element with its click events removed at any depth, the name of each version's key included. ^/
 	private static NbtElement withoutClickEvents(NbtElement element) {
 		if (element instanceof NbtCompound compound) {
 			compound.remove("clickEvent");

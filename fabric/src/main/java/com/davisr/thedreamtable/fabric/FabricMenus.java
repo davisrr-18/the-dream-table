@@ -90,8 +90,8 @@ final class FabricMenus implements Menus {
 		});
 	}
 	//? if <1.21 {
-/*
-	@SuppressWarnings("unchecked")
+
+	/*@SuppressWarnings("unchecked")
 	private <D> void write(RegistryByteBuf buf, ScreenHandler menu, D data) {
 		PacketCodec<? super RegistryByteBuf, D> codec = menu == null ? null : (PacketCodec<? super RegistryByteBuf, D>) codecs.get(menu.getType());
 		if (codec == null) {

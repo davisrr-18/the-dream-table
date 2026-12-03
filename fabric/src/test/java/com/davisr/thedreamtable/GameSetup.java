@@ -43,8 +43,8 @@ public final class GameSetup {
 	}
 	//? if <1.21.11 {
 	//?} else {
-/*
-	@SuppressWarnings("unchecked")
+
+	/*@SuppressWarnings("unchecked")
 	private static <T> void bindEmptyTags(Registry<T> registry) {
 		try {
 			Field tagsField = SimpleRegistry.class.getDeclaredField("tags");
