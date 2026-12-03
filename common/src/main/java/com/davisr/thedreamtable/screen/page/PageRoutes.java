@@ -52,6 +52,14 @@ public final class PageRoutes {
 		return page == PAGE_SELECT || page == PAGE_LOADED || page == PAGE_SCHEMES || page == PAGE_OPTIONS;
 	}
 
+	/**
+	 * Whether the search text is kept when {@code to} opens after {@code from}: only on the way back from a farm's page
+	 * to My Farms, so the list shows the same filtered farms. Every other searching page starts empty.
+	 */
+	public static boolean keepsSearch(int from, int to) {
+		return from == PAGE_FARM && to == PAGE_LOADED;
+	}
+
 	private static boolean category(int page) {
 		return page >= PAGE_CATEGORY && page < PAGE_CATEGORY + CATEGORY_PAGE_COUNT;
 	}
