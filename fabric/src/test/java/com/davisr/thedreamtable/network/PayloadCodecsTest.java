@@ -38,7 +38,7 @@ class PayloadCodecsTest {
 		GameSetup.bootstrap();
 	}
 
-	private static <T extends CustomPayload> byte[] roundTrip(PacketCodec<RegistryByteBuf, T> codec, T payload) {
+	static <T extends CustomPayload> byte[] roundTrip(PacketCodec<RegistryByteBuf, T> codec, T payload) {
 		RegistryByteBuf out = new RegistryByteBuf(Unpooled.buffer(), DynamicRegistryManager.EMPTY);
 		codec.encode(out, payload);
 		byte[] bytes = ByteBufUtil.getBytes(out);
