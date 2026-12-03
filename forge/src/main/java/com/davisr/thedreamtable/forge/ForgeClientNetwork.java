@@ -3,7 +3,11 @@ package com.davisr.thedreamtable.forge;
 import com.davisr.thedreamtable.platform.ClientNetwork;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.packet.CustomPayload;
+//?}
 
 import java.util.function.Consumer;
 
@@ -30,7 +34,14 @@ final class ForgeClientNetwork implements ClientNetwork {
 	public void send(CustomPayload payload) {
 		ClientPlayNetworkHandler handler = MinecraftClient.getInstance().getNetworkHandler();
 		if (handler != null) {
+			//? if <1.21 {
+			/*ForgeServerNetwork.Envelope envelope = ForgeServerNetwork.Envelope.of(payload);
+			if (envelope != null) {
+				network.channel().sendToServer(envelope);
+			}
+			*///?} else {
 			network.channel().send(payload, handler.getConnection());
+			//?}
 		}
 	}
 }

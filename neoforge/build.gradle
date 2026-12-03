@@ -1,6 +1,10 @@
 plugins {
+	id 'dev.architectury.loom'
+	id 'architectury-plugin'
 	id 'com.gradleup.shadow'
 }
+
+apply from: rootProject.file('gradle/node.gradle')
 
 architectury {
 	platformSetupLoomIde()
@@ -24,10 +28,10 @@ configurations {
 }
 
 dependencies {
-	neoForge "net.neoforged:neoforge:$rootProject.neoforge_version"
+	neoForge "net.neoforged:neoforge:$neoforge_version"
 
-	common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
-	shadowBundle project(path: ':common', configuration: 'transformProductionNeoForge')
+	common(project(path: ":common:$stonecutter.current.project", configuration: 'namedElements')) { transitive = false }
+	shadowBundle project(path: ":common:$stonecutter.current.project", configuration: 'transformProductionNeoForge')
 }
 
 loom {
@@ -40,10 +44,10 @@ loom {
 }
 
 processResources {
-	inputs.property 'version', project.version
+	inputs.properties manifestProperties
 
 	filesMatching('META-INF/neoforge.mods.toml') {
-		expand 'version': project.version
+		expand manifestProperties
 	}
 }
 
@@ -51,7 +55,7 @@ shadowJar {
 	configurations = [project.configurations.shadowBundle]
 	archiveClassifier = 'dev-shadow'
 	from(rootProject.file('LICENSE')) {
-		rename { "${it}_${rootProject.archives_base_name}" }
+		rename { "${it}_${archives_base_name}" }
 	}
 }
 
@@ -59,10 +63,10 @@ remapJar {
 	input.set shadowJar.archiveFile
 }
 
-evaluationDependsOn(':common')
+evaluationDependsOn(":common:$stonecutter.current.project")
 
 // Ship the shared sources next to the loader sources so IDE and debugging work from the published jar.
 sourcesJar {
-	from project(':common').sourceSets.main.allSource
+	from project(":common:$stonecutter.current.project").sourceSets.main.allSource
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }

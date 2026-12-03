@@ -6,9 +6,15 @@ import com.davisr.thedreamtable.farm.FarmDirectory;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmPreferences;
 import com.davisr.thedreamtable.platform.Platform;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
@@ -19,7 +25,11 @@ import net.minecraft.util.math.BlockPos;
  * {@code farmId} means nothing is tracked. After that the My Farms list keeps the client's copy current.
  */
 public record TrackedFarmPayload(String farmId, String customName, String dimension, BlockPos where) implements CustomPayload {
+	//? if <1.21 {
+	/*public static final Id<TrackedFarmPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "tracked_farm"));
+	*///?} else {
 	public static final Id<TrackedFarmPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "tracked_farm"));
+	//?}
 	public static final TrackedFarmPayload NONE = new TrackedFarmPayload("", "", "", BlockPos.ORIGIN);
 	public static final PacketCodec<RegistryByteBuf, TrackedFarmPayload> CODEC = PacketCodec.of(
 			(payload, buf) -> {

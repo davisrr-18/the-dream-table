@@ -8,9 +8,15 @@ import com.davisr.thedreamtable.farm.FarmAreas;
 import com.davisr.thedreamtable.farm.FarmAction;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.platform.Platform;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
@@ -18,7 +24,11 @@ import net.minecraft.util.math.BlockPos;
 /** A My Farms action addressed by the farm's stable key, never by its current place in a changing list. */
 public record FarmCarePayload(BlockPos table, String key, Action action) implements CustomPayload {
 	private static final int MAX_KEY_LENGTH = 256;
+	//? if <1.21 {
+	/*public static final Id<FarmCarePayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "farm_care"));
+	*///?} else {
 	public static final Id<FarmCarePayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "farm_care"));
+	//?}
 	public static final PacketCodec<RegistryByteBuf, FarmCarePayload> CODEC = PacketCodec.of(
 			(payload, buf) -> {
 				buf.writeBlockPos(payload.table());

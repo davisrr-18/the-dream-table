@@ -5,9 +5,18 @@ import com.davisr.thedreamtable.block.DreamTableBlock;
 import com.davisr.thedreamtable.farm.FarmStep;
 import com.davisr.thedreamtable.farm.ImportNote;
 import net.minecraft.registry.Registries;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+*///?}
 import net.minecraft.util.Identifier;
 import com.davisr.thedreamtable.farm.schematic.SchematicReader;
 import net.minecraft.block.AbstractBlock;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.block.Block;
+*///?}
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
@@ -15,7 +24,10 @@ import net.minecraft.item.Items;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtIo;
+//? if <1.21 {
+//?} else {
 import net.minecraft.nbt.NbtSizeTracker;
+//?}
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
@@ -111,6 +123,15 @@ class AreaCaptureTest {
 		assertFalse(Files.exists(folder.resolve("own").resolve("taken.nbt")));
 	}
 
+	//? if <1.21.11 {
+	//?} else {
+	/*/^* A table block that is not registered: 1.21.2+ blocks need a registry key in their settings before they can be created. ^/
+	private static BlockState tableState() {
+		RegistryKey<Block> key = RegistryKey.of(RegistryKeys.BLOCK, Identifier.of("the_dream_table", "unregistered_table"));
+		return new DreamTableBlock(AbstractBlock.Settings.create().registryKey(key)).getDefaultState();
+	}
+
+	*///?}
 	private void fill(CaptureBox box, BlockState state) {
 		for (BlockPos pos : BlockPos.iterate(box.min(), box.max())) {
 			world.put(pos.toImmutable(), state);
@@ -120,7 +141,11 @@ class AreaCaptureTest {
 	@Test
 	void theFileReadsBackThroughTheImporterWithStatesPositionsAndSize() throws IOException {
 		BlockState stairs = Blocks.OAK_STAIRS.getDefaultState().with(Properties.HORIZONTAL_FACING, net.minecraft.util.math.Direction.EAST);
+		//? if <1.21.11 {
 		BlockState table = new DreamTableBlock(AbstractBlock.Settings.create()).getDefaultState();
+		//?} else {
+		/*BlockState table = tableState();
+		*///?}
 		world.put(new BlockPos(100, 64, 200), Blocks.STONE.getDefaultState());
 		world.put(new BlockPos(101, 64, 200), stairs);
 		world.put(new BlockPos(102, 64, 200), table);
@@ -134,10 +159,22 @@ class AreaCaptureTest {
 		assertNull(saved.problem());
 		assertEquals("my_test_farm.nbt", saved.fileName());
 		Path file = folder.resolve("my_test_farm.nbt");
+		//? if <1.21 {
+		/*NbtCompound root = NbtIo.readCompressed(file.toFile());
+		assertEquals(DATA_VERSION, root.getInt("DataVersion"));
+		assertEquals(List.of(6, 3, 3), List.of(root.getList("size", 3).getInt(0), root.getList("size", 3).getInt(1), root.getList("size", 3).getInt(2)));
+		assertEquals(0, root.getList("entities", 10).size());
+		*///?} elif 1.21.1 {
 		NbtCompound root = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
 		assertEquals(DATA_VERSION, root.getInt("DataVersion"));
 		assertEquals(List.of(6, 3, 3), List.of(root.getList("size", 3).getInt(0), root.getList("size", 3).getInt(1), root.getList("size", 3).getInt(2)));
 		assertEquals(0, root.getList("entities", 10).size());
+		//?} else {
+		/*NbtCompound root = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
+		assertEquals(DATA_VERSION, root.getInt("DataVersion", 0));
+		assertEquals(List.of(6, 3, 3), List.of(root.getListOrEmpty("size").getInt(0, 0), root.getListOrEmpty("size").getInt(1, 0), root.getListOrEmpty("size").getInt(2, 0)));
+		assertEquals(0, root.getListOrEmpty("entities").size());
+		*///?}
 
 		SchematicReader.Result result = SchematicReader.read("nbt:my_test_farm", file);
 		assertNotNull(result.template());
@@ -165,7 +202,11 @@ class AreaCaptureTest {
 		List<FarmStep> steps = SchematicReader.read("nbt:cart", folder.resolve("cart.nbt")).template().steps();
 		List<FarmStep> entities = steps.stream().filter(FarmStep::isEntity).toList();
 		assertEquals(1, entities.size(), "one cart per cell, and the cart outside the box is left out");
+		//? if <1.21 {
+		/*FarmStep cart = entities.get(0);
+		*///?} else {
 		FarmStep cart = entities.getFirst();
+		//?}
 		assertEquals(EntityType.HOPPER_MINECART, cart.entity());
 		assertEquals(Items.HOPPER_MINECART, cart.item());
 		assertEquals(new BlockPos(1, 0, 0), new BlockPos(cart.x(), cart.y(), cart.z()));
@@ -217,7 +258,11 @@ class AreaCaptureTest {
 	@Test
 	void emptyBoxesAndTableOnlyBoxesAreRefused() {
 		assertEquals(CaptureProblem.Kind.EMPTY, capture(CaptureBox.of(new BlockPos(0, 64, 0), new BlockPos(3, 66, 3)), "air").problem().kind());
+		//? if <1.21.11 {
 		world.put(new BlockPos(1, 64, 1), new DreamTableBlock(AbstractBlock.Settings.create()).getDefaultState());
+		//?} else {
+		/*world.put(new BlockPos(1, 64, 1), tableState());
+		*///?}
 		assertEquals(CaptureProblem.Kind.EMPTY, capture(CaptureBox.of(new BlockPos(0, 64, 0), new BlockPos(3, 66, 3)), "table").problem().kind());
 	}
 

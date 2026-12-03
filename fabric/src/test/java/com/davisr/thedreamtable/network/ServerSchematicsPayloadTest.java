@@ -4,7 +4,11 @@ import com.davisr.thedreamtable.GameSetup;
 import com.davisr.thedreamtable.farm.ImportNote;
 import com.davisr.thedreamtable.farm.ImportedStructures;
 import io.netty.buffer.Unpooled;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
+//?}
 import net.minecraft.registry.DynamicRegistryManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

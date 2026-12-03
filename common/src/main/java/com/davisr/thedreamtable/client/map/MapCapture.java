@@ -17,6 +17,10 @@ import com.davisr.thedreamtable.platform.Platform;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.command.DefaultPermissions;
+*///?}
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -61,7 +65,11 @@ final class MapCapture {
 	/** Whether this player may capture: the same rule the server applies, so the mode is never offered to anyone it would refuse. */
 	static boolean allowed(MinecraftClient client) {
 		return client.player != null
+				//? if <1.21.11 {
 				&& CaptureAccess.allowed(client.player.hasPermissionLevel(CaptureAccess.OPERATOR_LEVEL), client.isIntegratedServerRunning());
+				//?} else {
+				/*&& CaptureAccess.allowed(client.player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS), client.isIntegratedServerRunning());
+				*///?}
 	}
 
 	/** The Dream Tables the client holds near the player; the caller orders them and keeps those within the distance the server accepts. */
@@ -124,8 +132,13 @@ final class MapCapture {
 			CaptureOutline.hide();
 			return;
 		}
+		//? if <1.21.11 {
 		problem = box.sizeProblem(world.getBottomY(), world.getTopY());
 		if (problem == null && !CaptureTables.usable(player.getPos(), table, box)) {
+		//?} else {
+		/*problem = box.sizeProblem(world.getBottomY(), world.getBottomY() + world.getHeight());
+		if (problem == null && !CaptureTables.usable(player.getEntityPos(), table, box)) {
+		*///?}
 			problem = CaptureProblem.of(CaptureProblem.Kind.TOO_FAR);
 		}
 		if (problem == null && SELECTION.fixed()) {

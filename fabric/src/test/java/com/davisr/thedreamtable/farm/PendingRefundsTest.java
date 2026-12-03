@@ -54,11 +54,24 @@ class PendingRefundsTest {
 	void whatIsOwedSurvivesASaveAndMalformedEntriesAreSkipped() {
 		PendingRefunds refunds = new PendingRefunds();
 		refunds.add(PLAYER, "minecraft:oak_log", 12);
+		//? if <1.21 {
+		/*NbtCompound saved = refunds.writeNbt(new NbtCompound());
+		NbtCompound players = saved.getCompound("Players");
+		*///?} elif 1.21.1 {
 		NbtCompound saved = refunds.writeNbt(new NbtCompound(), null);
 		NbtCompound players = saved.getCompound("Players");
+		//?} else {
+		/*NbtCompound saved = refunds.writeNbt(new NbtCompound(), null);
+		NbtCompound players = saved.getCompoundOrEmpty("Players");
+		*///?}
 		players.put("not-a-uuid", new NbtCompound());
+		//? if <1.21.11 {
 		players.getCompound(PLAYER.toString()).putString("junk", "text");
 		players.getCompound(PLAYER.toString()).putInt("minecraft:negative", -3);
+		//?} else {
+		/*players.getCompoundOrEmpty(PLAYER.toString()).putString("junk", "text");
+		players.getCompoundOrEmpty(PLAYER.toString()).putInt("minecraft:negative", -3);
+		*///?}
 
 		PendingRefunds restored = PendingRefunds.read(saved, null);
 

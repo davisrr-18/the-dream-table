@@ -1,24 +1,49 @@
 package com.davisr.thedreamtable.farm;
 
 import com.davisr.thedreamtable.DreamTableConfig;
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.platform.Platform;
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.registry.ModTicketTypes;
+*///?}
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+//? if <1.21.11 {
 import net.minecraft.server.world.ChunkTicketType;
+//?} else {
+//?}
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
+//? if <1.21.11 {
 import net.minecraft.world.GameRules;
+//?} else {
+//?}
 import net.minecraft.world.PersistentState;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.world.PersistentStateType;
+*///?}
 import net.minecraft.world.chunk.WorldChunk;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.world.rule.GameRules;
+*///?}
 
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -46,9 +71,17 @@ import java.util.UUID;
  */
 public final class FarmLoader extends PersistentState {
 	static final String STATE_KEY = "the_dream_table_loaded_farms";
+	//? if <1.21 {
+	//?} elif 1.21.1 {
 	private static final Type<FarmLoader> TYPE = new Type<>(FarmLoader::new, FarmLoader::read, null);
+	//?} else {
+	/*static final PersistentStateType<FarmLoader> TYPE = SavedState.type(STATE_KEY, FarmLoader::new, nbt -> read(nbt, null), state -> state.writeNbt(new NbtCompound(), null));
+	*///?}
 	private static final int INTERVAL_TICKS = 100;
+	//? if <1.21.11 {
 	private static final ChunkTicketType<ChunkPos> TICKET = ChunkTicketType.create("the_dream_table_farm", Comparator.comparingLong(ChunkPos::toLong), INTERVAL_TICKS * 3);
+	//?} else {
+	//?}
 	/** Radius 2 makes the farm's chunk entity-ticking, which item drops and golems need. */
 	private static final int RADIUS = 2;
 	/** Blocks from a player within which the game gives random ticks by itself. */
@@ -175,7 +208,11 @@ public final class FarmLoader extends PersistentState {
 		for (Map.Entry<ServerWorld, LongSet> entry : loadedChunks.entrySet()) {
 			ServerWorld world = entry.getKey();
 			world.resetIdleTimeout();
+			//? if <1.21.11 {
 			int speed = world.getGameRules().getInt(GameRules.RANDOM_TICK_SPEED);
+			//?} else {
+			/*int speed = world.getGameRules().getValue(GameRules.RANDOM_TICK_SPEED);
+			*///?}
 			if (speed <= 0) {
 				continue;
 			}
@@ -205,7 +242,13 @@ public final class FarmLoader extends PersistentState {
 	}
 
 	public static FarmLoader of(MinecraftServer server) {
+		//? if <1.21 {
+		/*return server.getOverworld().getPersistentStateManager().getOrCreate(nbt -> read(nbt, null), FarmLoader::new, STATE_KEY);
+		*///?} elif 1.21.1 {
 		return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, STATE_KEY);
+		//?} else {
+		/*return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE);
+		*///?}
 	}
 
 	/** Every finished farm of the player, newest first, and whether each is picked. */
@@ -412,14 +455,26 @@ public final class FarmLoader extends PersistentState {
 		for (int x = minX; x <= maxX; x++) {
 			for (int z = minZ; z <= maxZ; z++) {
 				ChunkPos chunk = new ChunkPos(x, z);
+				//? if <1.21.11 {
 				world.getChunkManager().addTicket(TICKET, chunk, RADIUS, chunk);
+				//?} else {
+				/*world.getChunkManager().addTicket(ModTicketTypes.FARM.get(), chunk, RADIUS);
+				*///?}
 				chunks.add(chunk.toLong());
 			}
 		}
 	}
 
+	//? if <1.21 {
+	/*@Override
+	public NbtCompound writeNbt(NbtCompound nbt) {
+	*///?} elif 1.21.1 {
 	@Override
 	public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+	//?} else {
+	/*/^* Writes the state in the format 1.21.1 saved; {@link #read} is its inverse. The lookup is unused. ^/
+	public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+	*///?}
 		NbtCompound players = new NbtCompound();
 		for (Map.Entry<UUID, Set<String>> entry : picked.entrySet()) {
 			NbtList keys = new NbtList();
@@ -435,7 +490,11 @@ public final class FarmLoader extends PersistentState {
 	/** Reads at most the server's hard limit of picked farms per player, so a corrupt list stays bounded. */
 	static FarmLoader read(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
 		FarmLoader loader = new FarmLoader();
+		//? if <1.21.11 {
 		NbtCompound players = nbt.getCompound("Players");
+		//?} else {
+		/*NbtCompound players = nbt.getCompoundOrEmpty("Players");
+		*///?}
 		for (String player : players.getKeys()) {
 			UUID id;
 			try {
@@ -444,9 +503,17 @@ public final class FarmLoader extends PersistentState {
 				continue;
 			}
 			Set<String> keys = new LinkedHashSet<>();
+			//? if <1.21.11 {
 			NbtList list = players.getList(player, NbtElement.STRING_TYPE);
+			//?} else {
+			/*NbtList list = Nbts.list(players, player, NbtString.class);
+			*///?}
 			for (int index = 0; index < Math.min(list.size(), DreamTableConfig.MAX_LOADED_LIMIT); index++) {
+				//? if <1.21.11 {
 				keys.add(list.getString(index));
+				//?} else {
+				/*list.getString(index).ifPresent(keys::add);
+				*///?}
 			}
 			loader.picked.put(id, keys);
 		}

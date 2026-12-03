@@ -45,6 +45,10 @@ public class MaterialSlot extends Slot {
 
 	@Override
 	public boolean isEnabled() {
+		//? if <1.21 {
+		/*return handler.getPage() == DreamTableScreenHandler.PAGE_REQUIREMENTS && handler.material(materialIndex) != null && handler.shown(this);
+		*///?} else {
 		return handler.getPage() == DreamTableScreenHandler.PAGE_REQUIREMENTS && handler.material(materialIndex) != null;
+		//?}
 	}
 }

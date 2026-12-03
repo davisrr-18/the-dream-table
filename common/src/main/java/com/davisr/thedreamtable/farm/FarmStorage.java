@@ -25,7 +25,11 @@ public final class FarmStorage {
 
 	public static int status(ServerWorld world, FarmTemplate template, FarmSite site) {
 		BlockPos middle = site.anchor() != null ? site.anchor() : site.table();
+		//? if <1.21.11 {
 		if (!world.isChunkLoaded(middle) || !world.shouldTickEntity(middle)) {
+		//?} else {
+		/*if (!world.isChunkLoaded(middle) || !world.shouldTickEntityAt(middle)) {
+		*///?}
 			return UNLOADED;
 		}
 		return template != null && full(world, template, site) ? FULL : RUNNING;
@@ -74,7 +78,11 @@ public final class FarmStorage {
 			containers++;
 			for (int slot = 0; slot < inventory.size(); slot++) {
 				ItemStack stack = inventory.getStack(slot);
+				//? if <1.21 {
+				/*capacity += stack.isEmpty() ? inventory.getMaxCountPerStack() : Math.min(stack.getMaxCount(), inventory.getMaxCountPerStack());
+				*///?} else {
 				capacity += stack.isEmpty() ? inventory.getMaxCountPerStack() : Math.min(stack.getMaxCount(), inventory.getMaxCount(stack));
+				//?}
 				if (!stack.isEmpty()) {
 					stored += stack.getCount();
 					items.merge(stack.getItem(), stack.getCount(), Integer::sum);
@@ -95,7 +103,11 @@ public final class FarmStorage {
 	private static boolean full(Inventory inventory) {
 		for (int slot = 0; slot < inventory.size(); slot++) {
 			ItemStack stack = inventory.getStack(slot);
+			//? if <1.21 {
+			/*if (stack.isEmpty() || stack.getCount() < Math.min(stack.getMaxCount(), inventory.getMaxCountPerStack())) {
+			*///?} else {
 			if (stack.isEmpty() || stack.getCount() < Math.min(stack.getMaxCount(), inventory.getMaxCount(stack))) {
+			//?}
 				return false;
 			}
 		}

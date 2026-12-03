@@ -5,6 +5,10 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.client.input.KeyInput;
+*///?}
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
@@ -34,9 +38,15 @@ final class CaptureNameScreen extends Screen {
 	@Override
 	protected void init() {
 		// An Enter still down when the screen opens is the one that opened it, if any.
+		//? if <1.21.11 {
 		armed = armed || !InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_ENTER)
 				&& !InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_ENTER);
 		InputUtil.setCursorParameters(client.getWindow().getHandle(), InputUtil.GLFW_CURSOR_NORMAL, client.mouse.getX(), client.mouse.getY());
+		//?} else {
+		/*armed = armed || !InputUtil.isKeyPressed(client.getWindow(), GLFW.GLFW_KEY_ENTER)
+				&& !InputUtil.isKeyPressed(client.getWindow(), GLFW.GLFW_KEY_KP_ENTER);
+		InputUtil.setCursorParameters(client.getWindow(), InputUtil.GLFW_CURSOR_NORMAL, client.mouse.getX(), client.mouse.getY());
+		*///?}
 		int left = (width - FIELD_WIDTH) / 2;
 		int top = height / 2 - 6;
 		field = new TextFieldWidget(textRenderer, left, top, FIELD_WIDTH, 18, Text.translatable("gui.the_dream_table.capture_name"));
@@ -74,26 +84,49 @@ final class CaptureNameScreen extends Screen {
 
 	/** Enter saves, but not while it is the same hold that opened this screen: its repeats would save the name typed last time. */
 	@Override
+	//? if <1.21.11 {
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 		if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+	//?} else {
+	/*public boolean keyPressed(KeyInput input) {
+		if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+	*///?}
 			if (armed) {
 				submit();
 			}
 			return true;
 		}
+		//? if <1.21.11 {
 		return super.keyPressed(keyCode, scanCode, modifiers);
+		//?} else {
+		/*return super.keyPressed(input);
+		*///?}
 	}
 
 	@Override
+	//? if <1.21.11 {
 	public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
 		if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+	//?} else {
+	/*public boolean keyReleased(KeyInput input) {
+		if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+	*///?}
 			armed = true;
 		}
+		//? if <1.21.11 {
 		return super.keyReleased(keyCode, scanCode, modifiers);
+		//?} else {
+		/*return super.keyReleased(input);
+		*///?}
 	}
 
 	@Override
 	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+		//? if <1.21 {
+		/*// 1.20.1's Screen.render draws no background of its own.
+		renderBackground(context);
+		*///?} else {
+		//?}
 		super.render(context, mouseX, mouseY, delta);
 		int left = (width - FIELD_WIDTH) / 2;
 		int top = height / 2 - 6;

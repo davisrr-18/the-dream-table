@@ -1,6 +1,10 @@
 package com.davisr.thedreamtable.platform;
 
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.packet.CustomPayload;
+//?}
 
 import java.util.function.Consumer;
 

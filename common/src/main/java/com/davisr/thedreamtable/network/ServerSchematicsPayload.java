@@ -11,10 +11,17 @@ import com.davisr.thedreamtable.platform.Platform;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import io.netty.buffer.Unpooled;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.PacketCodecs;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -32,7 +39,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * follow on request, one at a time, as {@link Farm}.
  */
 public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStructures.Rejected> rejected) implements CustomPayload {
+	//? if <1.21 {
+	/*public static final Id<ServerSchematicsPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "server_schematics"));
+	*///?} else {
 	public static final Id<ServerSchematicsPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "server_schematics"));
+	//?}
 	private static final int MAX_SCHEMATICS = 1024;
 	private static final AtomicBoolean WARNED = new AtomicBoolean();
 
@@ -70,7 +81,11 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 		Platform.network().registerServerToClient(Farm.ID, Farm.CODEC);
 		REQUESTS.forgetOnDisconnect();
 		Platform.network().registerClientToServer(Request.ID, Request.CODEC, (payload, player) -> {
+			//? if <1.21.11 {
 			if (!REQUESTS.allow(player.getUuid(), player.getServer().getTicks())) {
+			//?} else {
+			/*if (!REQUESTS.allow(player.getUuid(), player.getEntityWorld().getServer().getTicks())) {
+			*///?}
 				return;
 			}
 			if (!FarmTemplates.isImported(payload.id()) && !FarmTemplates.isSaved(payload.id())) {
@@ -111,7 +126,11 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 		}
 		List<ImportedStructures.Rejected> rejected = FarmTemplates.rejected();
 		Platform.network().send(player, encodable(entries, List.copyOf(rejected.subList(0, Math.min(MAX_SCHEMATICS, rejected.size()))),
+				//? if <1.21 {
+				/*player.getWorld().getRegistryManager()));
+				*///?} else {
 				player.getRegistryManager()));
+				//?}
 	}
 
 	/**
@@ -152,7 +171,11 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 
 	/** A client asking for one of the server's schematics it needs to draw. */
 	public record Request(String id) implements CustomPayload {
+		//? if <1.21 {
+		/*public static final Id<Request> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "schematic_request"));
+		*///?} else {
 		public static final Id<Request> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "schematic_request"));
+		//?}
 		public static final PacketCodec<RegistryByteBuf, Request> CODEC = PacketCodec.tuple(
 				PacketCodecs.STRING, Request::id,
 				Request::new
@@ -166,7 +189,11 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 
 	/** One of the server's schematics, encoded by {@link TemplateCodec}, with the file version it was read at (0 for a saved design). */
 	public record Farm(String id, long version, NbtCompound data) implements CustomPayload {
+		//? if <1.21 {
+		/*public static final Id<Farm> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "schematic_farm"));
+		*///?} else {
 		public static final Id<Farm> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "schematic_farm"));
+		//?}
 		public static final PacketCodec<RegistryByteBuf, Farm> CODEC = PacketCodec.tuple(
 				PacketCodecs.STRING, Farm::id,
 				PacketCodecs.VAR_LONG, Farm::version,

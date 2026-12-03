@@ -1,9 +1,16 @@
 package com.davisr.thedreamtable.block.entity;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.farm.BuildPace;
 import com.davisr.thedreamtable.farm.FarmKey;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.nbt.NbtList;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
@@ -148,19 +155,32 @@ class BuildProgressTest {
 		UUID farm = UUID.randomUUID();
 		NbtCompound nbt = new NbtCompound();
 		nbt.putBoolean("Repair", true);
+		//? if <1.21.11 {
 		nbt.putUuid("RepairInstanceId", farm);
+		//?} else {
+		/*Nbts.putUuid(nbt, "RepairInstanceId", farm);
+		*///?}
 		nbt.putString("RepairCustomName", "River Farm");
 		NbtList grants = new NbtList();
 		NbtCompound grant = new NbtCompound();
+		//? if <1.21.11 {
 		grant.putUuid("Player", UUID.randomUUID());
+		//?} else {
+		/*Nbts.putUuid(grant, "Player", UUID.randomUUID());
+		*///?}
 		grant.putString("Role", "OPERATOR");
 		grant.putLong("AcceptedAt", 123L);
 		grants.add(grant);
 		nbt.put("RepairGrants", grants);
 		NbtList invites = new NbtList();
 		NbtCompound invite = new NbtCompound();
+		//? if <1.21.11 {
 		invite.putUuid("InviteId", UUID.randomUUID());
 		invite.putUuid("Player", UUID.randomUUID());
+		//?} else {
+		/*Nbts.putUuid(invite, "InviteId", UUID.randomUUID());
+		Nbts.putUuid(invite, "Player", UUID.randomUUID());
+		*///?}
 		invite.putString("Role", "VIEWER");
 		invites.add(invite);
 		nbt.put("RepairInvites", invites);
@@ -204,7 +224,11 @@ class BuildProgressTest {
 	@Test
 	void aNormalBuildIgnoresStrayRepairMetadata() {
 		NbtCompound nbt = new NbtCompound();
+		//? if <1.21.11 {
 		nbt.putUuid("RepairInstanceId", UUID.randomUUID());
+		//?} else {
+		/*Nbts.putUuid(nbt, "RepairInstanceId", UUID.randomUUID());
+		*///?}
 		nbt.putString("RepairCustomName", "Injected");
 
 		BuildProgress loaded = new BuildProgress();
@@ -220,7 +244,11 @@ class BuildProgressTest {
 		UUID owner = UUID.fromString("10000000-0000-0000-0000-000000000001");
 		UUID actor = UUID.fromString("20000000-0000-0000-0000-000000000002");
 		UUID operation = UUID.fromString("30000000-0000-0000-0000-000000000003");
+		//? if <1.21 {
+		/*FarmKey key = new FarmKey(new Identifier("minecraft", "overworld"), UUID.randomUUID());
+		*///?} else {
 		FarmKey key = new FarmKey(Identifier.of("minecraft", "overworld"), UUID.randomUUID());
+		//?}
 		RepairContext context = new RepairContext(key, owner, actor, operation);
 		BuildProgress progress = new BuildProgress();
 		progress.start(actor, true, 42L);
@@ -241,7 +269,11 @@ class BuildProgressTest {
 		UUID actor = UUID.randomUUID();
 		NbtCompound nbt = new NbtCompound();
 		nbt.putBoolean("Repair", true);
+		//? if <1.21.11 {
 		nbt.putUuid("Owner", actor);
+		//?} else {
+		/*Nbts.putUuid(nbt, "Owner", actor);
+		*///?}
 
 		BuildProgress restored = new BuildProgress();
 		restored.read(nbt);
@@ -366,7 +398,11 @@ class BuildProgressTest {
 		progress.stop(DreamTableBlockEntity.PHASE_PAUSED);
 		NbtCompound nbt = new NbtCompound();
 		progress.write(nbt);
+		//? if <1.21.11 {
 		assertTrue(nbt.contains("ClearedLayers", NbtElement.LONG_ARRAY_TYPE));
+		//?} else {
+		/*assertTrue(Nbts.hasLongArray(nbt, "ClearedLayers"));
+		*///?}
 
 		BuildProgress loaded = new BuildProgress();
 		loaded.read(nbt);
@@ -389,7 +425,11 @@ class BuildProgressTest {
 		progress.start(UUID.randomUUID(), true, 7L);
 		NbtCompound nbt = new NbtCompound();
 		progress.write(nbt);
+		//? if <1.21.11 {
 		assertTrue(nbt.contains("ClearedLayers", NbtElement.LONG_ARRAY_TYPE));
+		//?} else {
+		/*assertTrue(Nbts.hasLongArray(nbt, "ClearedLayers"));
+		*///?}
 
 		BuildProgress loaded = new BuildProgress();
 		loaded.read(nbt);
@@ -413,11 +453,21 @@ class BuildProgressTest {
 		nbt.putString("Phase", DreamTableBlockEntity.PHASE_BUILDING);
 		nbt.putInt("BuildIndex", 5);
 		nbt.putBoolean("Repair", true);
+		//? if <1.21.11 {
 		nbt.putUuid("Owner", actor);
+		//?} else {
+		/*Nbts.putUuid(nbt, "Owner", actor);
+		*///?}
 		nbt.putString("RepairFarmKey", "minecraft:overworld|" + UUID.randomUUID());
+		//? if <1.21.11 {
 		nbt.putUuid("RepairFarmOwner", UUID.randomUUID());
 		nbt.putUuid("RepairActor", actor);
 		nbt.putUuid("RepairOperationId", UUID.randomUUID());
+		//?} else {
+		/*Nbts.putUuid(nbt, "RepairFarmOwner", UUID.randomUUID());
+		Nbts.putUuid(nbt, "RepairActor", actor);
+		Nbts.putUuid(nbt, "RepairOperationId", UUID.randomUUID());
+		*///?}
 		return nbt;
 	}
 

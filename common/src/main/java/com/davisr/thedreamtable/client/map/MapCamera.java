@@ -131,6 +131,10 @@ public final class MapCamera {
 	}
 
 	private static double clampPitch(double degrees) {
+		//? if <1.21 {
+		/*return MathHelper.clamp(degrees, -MAX_PITCH, MAX_PITCH);
+		*///?} else {
 		return Math.clamp(degrees, -MAX_PITCH, MAX_PITCH);
+		//?}
 	}
 }

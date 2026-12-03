@@ -1,5 +1,10 @@
 package com.davisr.thedreamtable.farm.schematic;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.DataFixes;
+import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.DreamTableBlock;
 import com.davisr.thedreamtable.farm.FarmStep;
@@ -10,7 +15,12 @@ import net.minecraft.block.Blocks;
 import net.minecraft.block.InfestedBlock;
 import net.minecraft.entity.EntityType;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+/*import net.minecraft.nbt.NbtDouble;
+import net.minecraft.nbt.NbtInt;
+*///?}
 import net.minecraft.nbt.NbtList;
 import net.minecraft.registry.Registries;
 import net.minecraft.state.property.Properties;
@@ -32,7 +42,11 @@ final class StepCollector {
 	/** Blocks with no survival way to get them, besides infested ones. */
 	private static final Set<Block> CREATIVE_ONLY = Set.of(
 			Blocks.BEDROCK, Blocks.BARRIER, Blocks.LIGHT, Blocks.COMMAND_BLOCK, Blocks.CHAIN_COMMAND_BLOCK, Blocks.REPEATING_COMMAND_BLOCK,
+			//? if <1.21 {
+			/*Blocks.SPAWNER, Blocks.REINFORCED_DEEPSLATE, Blocks.END_PORTAL_FRAME, Blocks.BUDDING_AMETHYST,
+			*///?} else {
 			Blocks.SPAWNER, Blocks.TRIAL_SPAWNER, Blocks.VAULT, Blocks.REINFORCED_DEEPSLATE, Blocks.END_PORTAL_FRAME, Blocks.BUDDING_AMETHYST,
+			//?}
 			Blocks.PETRIFIED_OAK_SLAB, Blocks.CHORUS_PLANT, Blocks.FROGSPAWN, Blocks.SUSPICIOUS_SAND, Blocks.SUSPICIOUS_GRAVEL, Blocks.END_PORTAL,
 			Blocks.END_GATEWAY);
 	/** Blocks that only exist while something else is happening, so placing them alone makes no sense. */
@@ -64,13 +78,31 @@ final class StepCollector {
 		this.stripContents = stripContents;
 	}
 
+	//? if <1.21.11 {
+	//?} else {
+	/*/^* The data version the file was written in; block, item and entity ids are updated from it to the game's names. ^/
+	private int dataVersion = DataFixes.ASSUMED;
+
+	void dataVersion(int version) {
+		this.dataVersion = version > 0 ? version : DataFixes.ASSUMED;
+	}
+
+	int dataVersion() {
+		return dataVersion;
+	}
+
+	*///?}
 	/** A copy of the data, without the held items when this collector strips them. */
 	private NbtCompound copyOf(NbtCompound data) {
 		NbtCompound copy = data.copy();
 		if (stripContents) {
 			CONTENT_KEYS.forEach(copy::remove);
 			// Sign click events run commands for whoever clicks the sign.
+			//? if <1.21.11 {
 			SignText.strip(copy);
+			//?} else {
+			/*SignText.strip(copy, dataVersion);
+			*///?}
 		}
 		return copy;
 	}
@@ -181,7 +213,13 @@ final class StepCollector {
 			creativeNames.add(Registries.BLOCK.getId(state.getBlock()).toString());
 		}
 		int index = steps.size();
+		//? if <1.21.11 {
 		if (store(FarmStep.block(x, y, z, state, BlockItems.itemFor(state), blockNbt == null ? null : copyOf(blockNbt)))) {
+		//?} else {
+		/*// A block over the limit is only counted, so its data is not cleaned (sign lines go through the data fixer, about 75 µs each).
+		NbtCompound data = blockNbt == null || index >= SchematicReader.MAX_BLOCKS ? null : copyOf(blockNbt);
+		if (store(FarmStep.block(x, y, z, state, BlockItems.itemFor(state), data))) {
+		*///?}
 			blockAt.put(BlockPos.asLong(x, y, z), index);
 		}
 	}
@@ -200,8 +238,13 @@ final class StepCollector {
 	/** Block entity lists keep the position either in {@code Pos} or in separate x, y and z keys. */
 	void blockEntities(NbtList blockEntities) {
 		for (int index = 0; index < blockEntities.size(); index++) {
+			//? if <1.21.11 {
 			NbtCompound data = blockEntities.getCompound(index);
 			int[] pos = data.contains("Pos", NbtElement.INT_ARRAY_TYPE) ? data.getIntArray("Pos") : new int[]{data.getInt("x"), data.getInt("y"), data.getInt("z")};
+			//?} else {
+			/*NbtCompound data = blockEntities.getCompoundOrEmpty(index);
+			int[] pos = Nbts.hasIntArray(data, "Pos") ? Nbts.ints(data, "Pos") : new int[]{data.getInt("x", 0), data.getInt("y", 0), data.getInt("z", 0)};
+			*///?}
 			if (pos.length >= 3) {
 				blockData(pos[0], pos[1], pos[2], data);
 			}
@@ -215,16 +258,27 @@ final class StepCollector {
 	/** Entities whose positions are relative to a corner that sits at this offset in the farm. */
 	void entities(NbtList entities, int offsetX, int offsetY, int offsetZ) {
 		for (int index = 0; index < entities.size(); index++) {
+			//? if <1.21.11 {
 			FarmStep step = entity(entities.getCompound(index), offsetX, offsetY, offsetZ);
+			//?} else {
+			/*FarmStep step = entity(entities.getCompoundOrEmpty(index), offsetX, offsetY, offsetZ);
+			*///?}
 			if (step != null) {
 				store(step);
 			}
 		}
 	}
 
+	//? if <1.21.11 {
 	private static FarmStep entity(NbtCompound entry, int offsetX, int offsetY, int offsetZ) {
 		NbtCompound data = entry.contains("nbt", NbtElement.COMPOUND_TYPE) ? entry.getCompound("nbt") : entry;
 		Optional<EntityType<?>> type = EntityType.get(data.contains("id") ? data.getString("id") : entry.getString("Id"));
+	//?} else {
+	/*private FarmStep entity(NbtCompound entry, int offsetX, int offsetY, int offsetZ) {
+		NbtCompound data = Nbts.hasCompound(entry, "nbt") ? entry.getCompoundOrEmpty("nbt") : entry;
+		String rawId = data.contains("id") ? data.getString("id", "") : entry.getString("Id", "");
+		Optional<EntityType<?>> type = EntityType.get(DataFixes.entityName(rawId, dataVersion));
+	*///?}
 		int[] pos = entityPos(entry);
 		if (type.isEmpty() || pos == null) {
 			return null;
@@ -233,13 +287,25 @@ final class StepCollector {
 	}
 
 	private static int[] entityPos(NbtCompound entry) {
+		//? if <1.21.11 {
 		if (entry.contains("blockPos", NbtElement.LIST_TYPE)) {
 			NbtList pos = entry.getList("blockPos", NbtElement.INT_TYPE);
 			return pos.size() < 3 ? null : new int[]{pos.getInt(0), pos.getInt(1), pos.getInt(2)};
+		//?} else {
+		/*if (Nbts.hasList(entry, "blockPos")) {
+			NbtList pos = Nbts.list(entry, "blockPos", NbtInt.class);
+			return pos.size() < 3 ? null : new int[]{pos.getInt(0, 0), pos.getInt(1, 0), pos.getInt(2, 0)};
+		*///?}
 		}
+		//? if <1.21.11 {
 		if (entry.contains("Pos", NbtElement.LIST_TYPE)) {
 			NbtList pos = entry.getList("Pos", NbtElement.DOUBLE_TYPE);
 			return pos.size() < 3 ? null : new int[]{(int) Math.floor(pos.getDouble(0)), (int) Math.floor(pos.getDouble(1)), (int) Math.floor(pos.getDouble(2))};
+		//?} else {
+		/*if (Nbts.hasList(entry, "Pos")) {
+			NbtList pos = Nbts.list(entry, "Pos", NbtDouble.class);
+			return pos.size() < 3 ? null : new int[]{(int) Math.floor(pos.getDouble(0, 0.0)), (int) Math.floor(pos.getDouble(1, 0.0)), (int) Math.floor(pos.getDouble(2, 0.0))};
+		*///?}
 		}
 		return null;
 	}

@@ -85,7 +85,11 @@ class ImportedStructuresReloadTest {
 
 	private static void write(Path folder, String name) throws IOException {
 		Files.createDirectories(folder);
+		//? if <1.21 {
+		/*NbtIo.writeCompressed(stone(), folder.resolve(name).toFile());
+		*///?} else {
 		NbtIo.writeCompressed(stone(), folder.resolve(name));
+		//?}
 	}
 
 	private static List<String> ids(ImportedStructures.Imports imports) {
@@ -128,8 +132,13 @@ class ImportedStructuresReloadTest {
 	@Test
 	void theCopyInTheEarlierFolderIsTheOneRead() throws IOException {
 		Path structures = Files.createDirectories(game.resolve("config").resolve("the_dream_table").resolve("structures"));
+		//? if <1.21 {
+		/*NbtIo.writeCompressed(stones(1), schematics.resolve("same.nbt").toFile());
+		NbtIo.writeCompressed(stones(2), structures.resolve("SAME.nbt").toFile());
+		*///?} else {
 		NbtIo.writeCompressed(stones(1), schematics.resolve("same.nbt"));
 		NbtIo.writeCompressed(stones(2), structures.resolve("SAME.nbt"));
+		//?}
 
 		assertEquals(1, ImportedStructures.reload(null).templates().get("nbt:same").steps().size());
 	}
@@ -137,7 +146,11 @@ class ImportedStructuresReloadTest {
 	@Test
 	void unusableFilesAreListedAsRejectedAndTakeNoId() throws IOException {
 		write(schematics, "good.nbt");
+		//? if <1.21 {
+		/*NbtIo.writeCompressed(new NbtCompound(), schematics.resolve("empty.nbt").toFile());
+		*///?} else {
 		NbtIo.writeCompressed(new NbtCompound(), schematics.resolve("empty.nbt"));
+		//?}
 		Files.writeString(schematics.resolve("garbage.nbt"), "not nbt at all");
 
 		ImportedStructures.Imports imports = ImportedStructures.reload(null);

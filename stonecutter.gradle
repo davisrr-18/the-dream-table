@@ -1,0 +1,9 @@
+plugins {
+	id 'dev.kikugie.stonecutter'
+	id 'dev.architectury.loom' version '1.17.493' apply false
+	id 'architectury-plugin' version '3.5.170' apply false
+	id 'com.gradleup.shadow' version '9.2.2' apply false
+}
+
+// The version whose code is uncommented in src/; switching it rewrites the //? blocks.
+stonecutter.active '1.21.1'

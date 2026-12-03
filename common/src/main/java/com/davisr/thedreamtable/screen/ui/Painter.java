@@ -1,6 +1,10 @@
 package com.davisr.thedreamtable.screen.ui;
 
 import net.minecraft.client.font.TextRenderer;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.client.gl.RenderPipelines;
+*///?}
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.OrderedText;
@@ -46,7 +50,11 @@ public final class Painter {
 		context.fill(x + w - 1, y + header, x + w, y + height, 0xFFC8BBA3);
 		context.fill(x, y + height - 2, x + w, y + height - 1, 0xFFC9BDA8);
 		context.fill(x, y + height - 1, x + w, y + height, 0xFF948877);
+		//? if <1.21.11 {
 		context.drawBorder(x + 3, y + header + 3, w - 6, height - header - 7, 0xFFE3D8C6);
+		//?} else {
+		/*context.drawStrokedRectangle(x + 3, y + header + 3, w - 6, height - header - 7, 0xFFE3D8C6);
+		*///?}
 
 		int textLimit = w - 24;
 		fitted(context, title, x + 12, y + 10, textLimit, TITLE, false);
@@ -54,7 +62,11 @@ public final class Painter {
 	}
 
 	/** The Settings tab's icon, since the game has no gear item; drawn where a tab gets no item. */
+	//? if <1.21 {
+	/*private static final Identifier GEAR = new Identifier(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
+	*///?} else {
 	private static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
+	//?}
 
 	/** A wide tab's room around its label: the icon on the left and the border on the right. */
 	public static final int TAB_CHROME = 31;
@@ -67,7 +79,11 @@ public final class Painter {
 		context.fill(bounds.x() + 2, bounds.y() + 2, bounds.right() - 2, bounds.bottom() - 2, fill);
 		int iconX = compact ? bounds.x() + (bounds.width() - 16) / 2 : bounds.x() + 7;
 		if (icon.isEmpty()) {
+			//? if <1.21.11 {
 			context.drawTexture(GEAR, iconX, bounds.y() + 7, 0.0F, 0.0F, 16, 16, 16, 16);
+			//?} else {
+			/*context.drawTexture(RenderPipelines.GUI_TEXTURED, GEAR, iconX, bounds.y() + 7, 0.0F, 0.0F, 16, 16, 16, 16);
+			*///?}
 		} else {
 			context.drawItem(icon, iconX, bounds.y() + 7);
 		}

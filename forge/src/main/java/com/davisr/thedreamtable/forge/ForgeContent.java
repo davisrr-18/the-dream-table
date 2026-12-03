@@ -10,11 +10,19 @@ import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.Identifier;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+//? if <1.21.11 {
 import net.minecraftforge.eventbus.api.IEventBus;
+//?} else {
+/*import net.minecraftforge.eventbus.api.bus.BusGroup;
+*///?}
 import net.minecraftforge.registries.DeferredRegister;
 
 import java.util.HashMap;
 import java.util.Map;
+//? if <1.21.11 {
+//?} else {
+/*import java.util.Set;
+*///?}
 import java.util.function.Supplier;
 
 /**
@@ -22,10 +30,18 @@ import java.util.function.Supplier;
  * constructed, so entries are created during Forge's registration phase.
  */
 final class ForgeContent implements Content {
+	//? if <1.21.11 {
 	private final IEventBus modBus;
+	//?} else {
+	/*private final BusGroup modBus;
+	*///?}
 	private final Map<String, DeferredRegister<?>> registers = new HashMap<>();
 
+	//? if <1.21.11 {
 	ForgeContent(IEventBus modBus) {
+	//?} else {
+	/*ForgeContent(BusGroup modBus) {
+	*///?}
 		this.modBus = modBus;
 	}
 
@@ -43,7 +59,11 @@ final class ForgeContent implements Content {
 
 	@Override
 	public void addToCreativeTab(RegistryKey<ItemGroup> tab, Supplier<? extends ItemConvertible> item) {
+		//? if <1.21.11 {
 		ForgePlatform.listen(modBus, BuildCreativeModeTabContentsEvent.class, event -> {
+		//?} else {
+		/*BuildCreativeModeTabContentsEvent.BUS.addListener(event -> {
+		*///?}
 			if (event.getTabKey().equals(tab)) {
 				event.accept(item);
 			}
@@ -52,6 +72,10 @@ final class ForgeContent implements Content {
 
 	@Override
 	public <T extends BlockEntity> BlockEntityType<T> blockEntityType(BlockEntityFactory<T> factory, Block... blocks) {
+		//? if <1.21.11 {
 		return BlockEntityType.Builder.create(factory::create, blocks).build(null);
+		//?} else {
+		/*return new BlockEntityType<>(factory::create, Set.of(blocks));
+		*///?}
 	}
 }

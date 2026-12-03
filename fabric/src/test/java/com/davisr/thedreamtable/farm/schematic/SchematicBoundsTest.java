@@ -210,7 +210,11 @@ class SchematicBoundsTest {
 		regions.put("Huge", region(new int[]{0, 0, 0}, new int[]{100000, 100000, 100000}));
 		root.put("Regions", regions);
 		Path file = folder.resolve("huge.litematic");
+		//? if <1.21 {
+		/*NbtIo.writeCompressed(root, file.toFile());
+		*///?} else {
 		NbtIo.writeCompressed(root, file);
+		//?}
 		assertTooWide(assertTimeoutPreemptively(QUICK, () -> SchematicReader.read("nbt:huge", file)));
 	}
 }

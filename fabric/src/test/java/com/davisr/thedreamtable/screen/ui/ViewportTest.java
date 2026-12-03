@@ -135,7 +135,11 @@ class ViewportTest {
 			Viewport viewport = new Viewport();
 			viewport.layout(geometry, 0, 500);
 
+			//? if <1.21 {
+			/*assertTrue((int) trackX.invoke(viewport) > geometry.columns().get(geometry.columns().size() - 1).right());
+			*///?} else {
 			assertTrue((int) trackX.invoke(viewport) > geometry.columns().getLast().right());
+			//?}
 		}
 	}
 
@@ -157,7 +161,11 @@ class ViewportTest {
 			assertTrue(geometry.columns().stream().allMatch(column ->
 					column.x() >= viewport.contentLeft() && column.right() <= viewport.contentRight()));
 			int scrollbarX = (int) trackX.invoke(viewport);
+			//? if <1.21 {
+			/*assertTrue(scrollbarX > geometry.columns().get(geometry.columns().size() - 1).right());
+			*///?} else {
 			assertTrue(scrollbarX > geometry.columns().getLast().right());
+			//?}
 			assertTrue(scrollbarX + 8 <= geometry.viewport().right());
 		}
 	}

@@ -61,7 +61,11 @@ class SchematicValidationTest {
 
 	private SchematicReader.Result read(NbtCompound root) throws IOException {
 		Path file = folder.resolve("farm.nbt");
+		//? if <1.21 {
+		/*NbtIo.writeCompressed(root, file.toFile());
+		*///?} else {
 		NbtIo.writeCompressed(root, file);
+		//?}
 		return SchematicReader.read("nbt:farm", file);
 	}
 
@@ -171,14 +175,22 @@ class SchematicValidationTest {
 		SchematicReader.Result result = read(root);
 		FarmStep step = result.template().steps().get(0);
 		assertNotNull(step.blockNbt());
+		//? if <1.21.11 {
 		assertEquals("\"Loot\"", step.blockNbt().getString("CustomName"));
+		//?} else {
+		/*assertEquals("\"Loot\"", step.blockNbt().getString("CustomName", ""));
+		*///?}
 	}
 
 	@Test
 	void bigFilesWithManyContainersReadQuickly() {
 		int count = SchematicReader.MAX_BLOCKS;
 		NbtCompound root = structure(List.of("minecraft:chest"));
+		//? if <1.21.11 {
 		NbtList blocks = root.getList("blocks", 10);
+		//?} else {
+		/*NbtList blocks = root.getListOrEmpty("blocks");
+		*///?}
 		for (int index = 0; index < count; index++) {
 			NbtCompound entry = new NbtCompound();
 			NbtList pos = new NbtList();
@@ -203,7 +215,11 @@ class SchematicValidationTest {
 		items.add(stack);
 		data.put("Items", items);
 		data.putString("CustomName", "Loot");
+		//? if <1.21.11 {
 		root.getList("blocks", 10).getCompound(0).put("nbt", data);
+		//?} else {
+		/*root.getListOrEmpty("blocks").getCompoundOrEmpty(0).put("nbt", data);
+		*///?}
 		return root;
 	}
 
@@ -212,7 +228,11 @@ class SchematicValidationTest {
 		NbtCompound kept = read(chestStructure()).template().steps().get(0).blockNbt();
 		assertNotNull(kept);
 		assertFalse(kept.contains("Items"));
+		//? if <1.21.11 {
 		assertEquals("Loot", kept.getString("CustomName"));
+		//?} else {
+		/*assertEquals("Loot", kept.getString("CustomName", ""));
+		*///?}
 	}
 
 	@Test

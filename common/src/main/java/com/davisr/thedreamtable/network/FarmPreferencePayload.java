@@ -4,16 +4,26 @@ import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAction;
 import com.davisr.thedreamtable.farm.FarmPreferences;
 import com.davisr.thedreamtable.platform.Platform;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 /** Favorite and tracker changes for one currently accessible farm. */
 public record FarmPreferencePayload(BlockPos table, String key, Operation operation) implements CustomPayload {
+	//? if <1.21 {
+	/*public static final Id<FarmPreferencePayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "farm_preference"));
+	*///?} else {
 	public static final Id<FarmPreferencePayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "farm_preference"));
+	//?}
 	public static final PacketCodec<RegistryByteBuf, FarmPreferencePayload> CODEC = PacketCodec.of(
 			(payload, buf) -> {
 				buf.writeBlockPos(payload.table());
@@ -37,7 +47,11 @@ public record FarmPreferencePayload(BlockPos table, String key, Operation operat
 		if (checked == null) {
 			return;
 		}
+		//? if <1.21.11 {
 		FarmPreferences preferences = FarmPreferences.of(player.getServer());
+		//?} else {
+		/*FarmPreferences preferences = FarmPreferences.of(player.getEntityWorld().getServer());
+		*///?}
 		boolean accepted = switch (payload.operation()) {
 			case FAVORITE -> preferences.setFavorite(player.getUuid(), checked.farm().key(), true);
 			case UNFAVORITE -> preferences.setFavorite(player.getUuid(), checked.farm().key(), false);

@@ -100,7 +100,11 @@ class ObstacleRulesTest {
 
 	@Test
 	void aLayerClearTakesFluidsAndPlantsButNotAirOrAStepCell() {
+		//? if <1.21 {
+		/*for (Block block : new Block[]{Blocks.WATER, Blocks.LAVA, Blocks.GRASS, Blocks.TALL_GRASS, Blocks.FERN, Blocks.DANDELION,
+		*///?} else {
 		for (Block block : new Block[]{Blocks.WATER, Blocks.LAVA, Blocks.SHORT_GRASS, Blocks.TALL_GRASS, Blocks.FERN, Blocks.DANDELION,
+		//?}
 				Blocks.SNOW, Blocks.FIRE, Blocks.STONE, Blocks.OAK_DOOR}) {
 			assertTrue(clearableInLayer(block, false), block.toString());
 		}

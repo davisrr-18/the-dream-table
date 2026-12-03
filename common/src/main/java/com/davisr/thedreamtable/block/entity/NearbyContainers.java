@@ -6,7 +6,10 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.block.entity.LootableContainerBlockEntity;
 import net.minecraft.block.entity.ShulkerBoxBlockEntity;
+//? if <1.21 {
+//?} else {
 import net.minecraft.component.DataComponentTypes;
+//?}
 import net.minecraft.inventory.ContainerLock;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -77,11 +80,20 @@ final class NearbyContainers {
 
 	/** Any lock counts, even one the player holds the key for: opening is not what this does. */
 	static boolean locked(BlockEntity entity) {
+		//? if <1.21 {
+		/*// The lock field is private on 1.20.1; it is saved only when set.
+		return !entity.createNbt().getString(ContainerLock.LOCK_KEY).isEmpty();
+		*///?} else {
 		return !entity.createComponentMap().getOrDefault(DataComponentTypes.LOCK, ContainerLock.EMPTY).equals(ContainerLock.EMPTY);
+		//?}
 	}
 
 	/** A container with a loot table still holds nothing real until someone opens it. */
 	static boolean unopenedLoot(BlockEntity entity) {
+		//? if <1.21 {
+		/*return entity instanceof LootableContainerBlockEntity && entity.createNbt().contains(LootableContainerBlockEntity.LOOT_TABLE_KEY);
+		*///?} else {
 		return entity instanceof LootableContainerBlockEntity loot && loot.getLootTable() != null;
+		//?}
 	}
 }

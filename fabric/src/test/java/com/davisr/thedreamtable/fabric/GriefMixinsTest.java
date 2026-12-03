@@ -21,7 +21,11 @@ class GriefMixinsTest {
 
 	@Test
 	void theExplosionMixinIsApplied() throws ClassNotFoundException {
+		//? if <1.21.11 {
 		assertTrue(hasInjected("net.minecraft.world.explosion.Explosion", "thedreamtable$filterBlocks"));
+		//?} else {
+		/*assertTrue(hasInjected("net.minecraft.world.explosion.ExplosionImpl","thedreamtable$filterBlocks"));
+		*///?}
 	}
 
 	@Test

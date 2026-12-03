@@ -1,5 +1,9 @@
 package com.davisr.thedreamtable;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
+*///?}
 import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.block.entity.MaterialDelivery;
 import com.davisr.thedreamtable.block.entity.TableBreakGuard;
@@ -33,6 +37,10 @@ import com.davisr.thedreamtable.registry.ModBlockEntities;
 import com.davisr.thedreamtable.registry.ModBlocks;
 import com.davisr.thedreamtable.registry.ModItems;
 import com.davisr.thedreamtable.registry.ModScreenHandlers;
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.registry.ModTicketTypes;
+*///?}
 import com.davisr.thedreamtable.platform.Platform;
 import net.minecraft.util.WorldSavePath;
 import org.slf4j.Logger;
@@ -51,6 +59,10 @@ public final class TheDreamTableMod {
 		ModBlockEntities.register();
 		ModItems.register();
 		ModScreenHandlers.register();
+		//? if <1.21.11 {
+		//?} else {
+		/*ModTicketTypes.register();
+		*///?}
 		FarmTemplates.load();
 		DreamTableConfig.load();
 		Platform.serverEvents().onServerStarted(server -> {
@@ -62,6 +74,11 @@ public final class TheDreamTableMod {
 			FarmTemplates.reloadImports(server.getSavePath(WorldSavePath.ROOT));
 		});
 		Platform.serverEvents().onServerStopped(server -> FarmTemplates.clearSaved());
+		//? if <1.21.11 {
+		//?} else {
+		/*Platform.serverEvents().onTickEnd(server -> DreamTableBlockEntity.settleReplaced());
+		Platform.serverEvents().onServerStopped(server -> DreamTableBlockEntity.forgetReplaced());
+		*///?}
 		MaterialDelivery.register();
 		PlaceFarmPayload.register();
 		QueueFarmPayload.register();

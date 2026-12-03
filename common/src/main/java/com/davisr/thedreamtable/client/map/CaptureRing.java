@@ -7,7 +7,11 @@ import com.davisr.thedreamtable.platform.RenderStage;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+//? if <1.21.11 {
 import org.joml.Vector3f;
+//?} else {
+/*import org.joml.Vector3fc;
+*///?}
 
 /**
  * Draws the table's range ring in the capture map, as the placement map does (the same {@link MapTerrain.Ring} and edge
@@ -24,7 +28,12 @@ public final class CaptureRing {
 	}
 
 	public static void register() {
+		//? if <1.21.11 {
 		Platform.clientRendering().onWorldRender(RenderStage.AFTER_TRANSLUCENT, CaptureRing::render);
+		//?} else {
+		/*// 1.21.11 has no after-translucent event: like the hologram, the ring draws at the end of the main pass.
+		Platform.clientRendering().onWorldRender(RenderStage.END_MAIN, CaptureRing::render);
+		*///?}
 	}
 
 	private static void render(RenderFrame context) {
@@ -44,8 +53,13 @@ public final class CaptureRing {
 		if (ring.edge().isEmpty()) {
 			return;
 		}
+		//? if <1.21.11 {
 		Vec3d camera = context.camera().getPos();
 		Vector3f view = context.camera().getHorizontalPlane();
+		//?} else {
+		/*Vec3d camera = context.camera().getCameraPos();
+		Vector3fc view = context.camera().getHorizontalPlane();
+		*///?}
 		MatrixStack matrices = context.matrixStack();
 		matrices.push();
 		matrices.translate(-camera.x, -camera.y, -camera.z);

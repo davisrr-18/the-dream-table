@@ -1,7 +1,11 @@
 package com.davisr.thedreamtable.network;
 
 import com.davisr.thedreamtable.GameSetup;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 

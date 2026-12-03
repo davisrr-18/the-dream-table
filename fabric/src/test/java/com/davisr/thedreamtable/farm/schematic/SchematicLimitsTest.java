@@ -8,7 +8,11 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtInt;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
+//?}
 import net.minecraft.registry.DynamicRegistryManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -190,7 +194,11 @@ class SchematicLimitsTest {
 		data.put("front_text", front);
 		data.put("back_text", front.copy());
 		data.putBoolean("is_waxed", false);
+		//? if <1.21.11 {
 		root.getList("blocks", 10).getCompound(0).put("nbt", data);
+		//?} else {
+		/*root.getListOrEmpty("blocks").getCompoundOrEmpty(0).put("nbt", data);
+		*///?}
 		return root;
 	}
 
@@ -201,29 +209,54 @@ class SchematicLimitsTest {
 		assertNotNull(kept);
 		for (String face : List.of("front_text", "back_text")) {
 			for (String key : List.of("messages", "filtered_messages")) {
+				//? if <1.21.11 {
 				NbtList lines = kept.getCompound(face).getList(key, 8);
+				//?} else {
+				/*NbtList lines = kept.getCompoundOrEmpty(face).getListOrEmpty(key);
+				*///?}
 				assertEquals(2, lines.size());
+				//? if <1.21.11 {
 				assertFalse(lines.getString(0).contains("clickEvent"), lines.getString(0));
 				assertFalse(lines.getString(0).contains("/op"));
 				assertTrue(lines.getString(0).contains("Click") && lines.getString(0).contains("more"));
 				assertEquals("\"plain\"", lines.getString(1));
+				//?} else {
+				/*assertFalse(lines.get(0).toString().contains("clickEvent"), lines.get(0).toString());
+				assertFalse(lines.get(0).toString().contains("/op"));
+				assertEquals("Clickmore", SignTextTest.shown(lines.get(0)));
+				assertEquals("plain", SignTextTest.shown(lines.get(1)));
+				*///?}
 			}
 		}
+		//? if <1.21.11 {
 		assertFalse(kept.getBoolean("is_waxed"));
+		//?} else {
+		/*assertFalse(kept.getBoolean("is_waxed", false));
+		*///?}
 	}
 
 	@Test
 	void aSignLineThatIsNotValidTextBecomesEmpty() {
 		NbtCompound kept = read(signStructure("{\"text\":", "\"ok\"")).template().steps().get(0).blockNbt();
+		//? if <1.21.11 {
 		NbtList lines = kept.getCompound("front_text").getList("messages", 8);
 		assertEquals("\"\"", lines.getString(0));
 		assertEquals("\"ok\"", lines.getString(1));
+		//?} else {
+		/*NbtList lines = kept.getCompoundOrEmpty("front_text").getListOrEmpty("messages");
+		assertEquals("", SignTextTest.shown(lines.get(0)));
+		assertEquals("ok", SignTextTest.shown(lines.get(1)));
+		*///?}
 	}
 
 	@Test
 	void bundledFarmsKeepTheirSignsAsDesigned() {
 		String command = "{\"text\":\"Click\",\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/say hi\"}}";
 		NbtCompound kept = SchematicReader.fromRoot("nbt:bundled", signStructure(command), false).template().steps().get(0).blockNbt();
+		//? if <1.21.11 {
 		assertTrue(kept.getCompound("front_text").getList("messages", 8).getString(0).contains("clickEvent"));
+		//?} else {
+		/*assertTrue(kept.getCompoundOrEmpty("front_text").getListOrEmpty("messages").getString(0, "").contains("clickEvent"));
+		*///?}
 	}
 }

@@ -66,7 +66,11 @@ public final class CaptureFiles {
 				}
 			}
 			temp = Files.createTempFile(parent, "capture-", ".tmp");
+			//? if <1.21 {
+			/*NbtIo.writeCompressed(data, temp.toFile());
+			*///?} else {
 			NbtIo.writeCompressed(data, temp);
+			//?}
 			place(temp, target);
 			return new Saved(null, target.getFileName().toString());
 		} catch (FileAlreadyExistsException appeared) {

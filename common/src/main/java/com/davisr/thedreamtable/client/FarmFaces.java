@@ -12,14 +12,25 @@ import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.color.block.BlockColors;
+//? if <1.21.11 {
 import net.minecraft.client.render.model.BakedModel;
+//?} else {
+//?}
 import net.minecraft.client.render.model.BakedQuad;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.client.render.model.BlockModelPart;
+import net.minecraft.client.render.model.BlockStateModel;
+*///?}
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
+//? if <1.21.11 {
 import net.minecraft.world.EmptyBlockView;
+//?} else {
+//?}
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -49,7 +60,11 @@ public final class FarmFaces {
 
 	/** Kept faces point into the texture atlas, so they are dropped whenever resources reload. */
 	public static void register() {
+		//? if <1.21 {
+		/*Platform.clientEvents().onResourcesReloaded(new Identifier(TheDreamTableMod.MOD_ID, "farm_faces"), manager -> {
+		*///?} else {
 		Platform.clientEvents().onResourcesReloaded(Identifier.of(TheDreamTableMod.MOD_ID, "farm_faces"), manager -> {
+		//?}
 			CACHE.clear();
 			PENDING.clear();
 			GhostRenderer.release();
@@ -62,12 +77,22 @@ public final class FarmFaces {
 		PENDING.values().removeIf(pending -> number - pending.touched > ABANDONED_FRAMES);
 	}
 
+	//? if <1.21.11 {
 	/**
 	 * One block to draw: its build step, where it sits, its final state, and its quads with their tints and the step of
 	 * the solid block covering each, or -1. Chests and other animated blocks have no quads and are drawn as entities;
 	 * {@code fallback} covers blocks without a model.
 	 */
 	public record Part(int step, BlockPos pos, BlockState state, List<BakedQuad> quads, int[] tints, int[] coveredBy, boolean animated, Sprite fallback) {
+	//?} else {
+	/*/^*
+	 * One block to draw: its build step, where it sits, its final state, and its quads with their tints and the step of
+	 * the solid block covering each, or -1. Chests, beds and other blocks drawn through a special model have no quads
+	 * ({@code animated}): the miniature submits them as blocks and the hologram draws {@code fallback}, a cube of the
+	 * particle sprite.
+	 ^/
+	public record Part(int step, BlockPos pos, BlockState state, List<BakedQuad> quads, int[] tints, int[] coveredBy, boolean animated, Sprite fallback) {
+	*///?}
 		public boolean covered(int quad) {
 			return coveredBy[quad] >= 0;
 		}
@@ -226,7 +251,11 @@ public final class FarmFaces {
 			}
 			positions[index] = pos;
 			states.put(pos.asLong(), state);
+			//? if <1.21.11 {
 			if (state.isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) {
+			//?} else {
+			/*if (state.isOpaqueFullCube()) {
+			*///?}
 				solid.put(pos.asLong(), index);
 			}
 		}
@@ -242,41 +271,84 @@ public final class FarmFaces {
 				return;
 			}
 			BlockColors colors = client.getBlockColors();
+			//? if <1.21.11 {
 			BakedModel model = client.getBlockRenderManager().getModel(state);
 			if (type == BlockRenderType.ENTITYBLOCK_ANIMATED) {
 				parts.add(new Part(index, pos, state, List.of(), new int[0], new int[0], true, model.getParticleSprite()));
 				return;
 			}
+			//?} else {
+			/*BlockStateModel model = client.getBlockRenderManager().getModel(state);
+			List<BlockModelPart> modelParts = new ArrayList<>();
+			random.setSeed(pos.asLong());
+			model.addParts(random, modelParts);
+			*///?}
 			List<BakedQuad> quads = new ArrayList<>();
 			List<Integer> covers = new ArrayList<>();
 			for (Direction side : Direction.values()) {
+				//? if <1.21.11 {
 				random.setSeed(pos.asLong());
 				List<BakedQuad> faces = model.getQuads(state, side, random);
+				//?} else {
+				//?}
 				int cover = solid.getOrDefault(pos.offset(side).asLong(), -1);
+				//? if <1.21.11 {
 				quads.addAll(faces);
 				faces.forEach(face -> covers.add(cover));
+				//?} else {
+				/*for (BlockModelPart modelPart : modelParts) {
+					List<BakedQuad> faces = modelPart.getQuads(side);
+					quads.addAll(faces);
+					faces.forEach(face -> covers.add(cover));
+				}
 			}
+			for (BlockModelPart modelPart : modelParts) {
+				List<BakedQuad> loose = modelPart.getQuads(null);
+				quads.addAll(loose);
+				loose.forEach(face -> covers.add(-1));
+			}
+			if (quads.isEmpty()) {
+				// Chests, beds, banners and the like draw through a special model, not quads (1.21.5+ has no animated render type).
+				parts.add(new Part(index, pos, state, List.of(), new int[0], new int[0], true, model.particleSprite()));
+				return;
+				*///?}
+			}
+			//? if <1.21.11 {
 			random.setSeed(pos.asLong());
 			List<BakedQuad> loose = model.getQuads(state, null, random);
 			quads.addAll(loose);
 			loose.forEach(face -> covers.add(-1));
+			//?} else {
+			//?}
 			int[] tints = new int[quads.size()];
 			int[] coveredBy = new int[quads.size()];
 			for (int quad = 0; quad < quads.size(); quad++) {
 				tints[quad] = tint(colors, state, quads.get(quad));
 				coveredBy[quad] = covers.get(quad);
 			}
+			//? if <1.21.11 {
 			parts.add(new Part(index, pos, state, List.copyOf(quads), tints, coveredBy, false, model.getParticleSprite()));
+			//?} else {
+			/*parts.add(new Part(index, pos, state, List.copyOf(quads), tints, coveredBy, false, model.particleSprite()));
+			*///?}
 		}
 	}
 
 	/** Grass, leaves and the like are tinted with their default colors, since a preview has no biome. */
 	private static int tint(BlockColors colors, BlockState state, BakedQuad quad) {
+		//? if <1.21.11 {
 		if (!quad.hasColor()) {
+		//?} else {
+		/*if (!quad.hasTint()) {
+		*///?}
 			return -1;
 		}
 		try {
+			//? if <1.21.11 {
 			return colors.getColor(state, null, null, quad.getColorIndex());
+			//?} else {
+			/*return colors.getColor(state, null, null, quad.tintIndex());
+			*///?}
 		} catch (RuntimeException noDefault) {
 			return -1;
 		}

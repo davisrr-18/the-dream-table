@@ -5,6 +5,16 @@ import com.davisr.thedreamtable.farm.schematic.SchematicReader;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.Items;
+//? if <1.21 {
+/*import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.registry.Registries;
+import net.minecraft.state.property.Property;
+import net.minecraft.util.Identifier;
+*///?} else {
+//?}
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
@@ -29,17 +39,34 @@ class BuiltInFarmsTest {
 		GameSetup.bootstrap();
 	}
 
+	//? if <1.21 {
+	/*private static InputStream openBundled(String file) {
+		for (String extension : FarmTemplates.BUNDLED_EXTENSIONS) {
+			InputStream stream = BuiltInFarmsTest.class.getResourceAsStream("/data/the_dream_table/structures/" + file + extension);
+			if (stream != null) {
+				return stream;
+	*///?} else {
 	private static FarmTemplate read(String file) throws IOException {
 		for (String extension : com.davisr.thedreamtable.farm.FarmTemplates.BUNDLED_EXTENSIONS) {
 			try (InputStream stream = BuiltInFarmsTest.class.getResourceAsStream("/data/the_dream_table/structures/" + file + extension)) {
 				if (stream != null) {
 					return SchematicReader.read(file, stream);
 				}
+	//?}
 			}
 		}
 		throw new AssertionError(file + " is missing");
 	}
 
+	//? if <1.21 {
+	/*private static FarmTemplate read(String file) throws IOException {
+		try (InputStream stream = openBundled(file)) {
+			return SchematicReader.read(file, stream);
+		}
+	}
+
+	*///?} else {
+	//?}
 	@Test
 	void everyBundledFarmLoads() throws IOException {
 		for (String file : FILES) {
@@ -67,10 +94,18 @@ class BuiltInFarmsTest {
 	void everyFarmIsInExactlyOneCategory() {
 		for (FarmOptions.FarmOption option : FarmOptions.ALL) {
 			long categories = java.util.Arrays.stream(FarmOptions.Category.values()).filter(category -> category.farms().contains(option)).count();
+			//? if <1.21 {
+			/*assertEquals(option == FarmOptions.HONEY ? 0 : 1, categories, option.id());
+			*///?} else {
 			assertEquals(1, categories, option.id());
+			//?}
 		}
 		int listed = java.util.Arrays.stream(FarmOptions.Category.values()).mapToInt(category -> category.farms().size()).sum();
+		//? if <1.21 {
+		/*assertEquals(FarmOptions.ALL.size() - 1, listed);
+		*///?} else {
 		assertEquals(FarmOptions.ALL.size(), listed);
+		//?}
 	}
 
 	@Test
@@ -121,7 +156,11 @@ class BuiltInFarmsTest {
 		FarmOptions.FarmOption honey = FarmOptions.byId("honey").orElseThrow();
 
 		assertTrue(FarmOptions.Category.PLANTS.farms().contains(cactus));
+		//? if <1.21 {
+		/*assertFalse(FarmOptions.Category.RESOURCES.farms().contains(honey));
+		*///?} else {
 		assertTrue(FarmOptions.Category.RESOURCES.farms().contains(honey));
+		//?}
 		assertNotNull(FarmTemplates.get("cactus"));
 		assertNotNull(FarmTemplates.get("honey"));
 	}
@@ -140,9 +179,15 @@ class BuiltInFarmsTest {
 		FarmTemplate farm = read("chicken_farm");
 		List<FarmStep> entities = farm.steps().stream().filter(FarmStep::isEntity).toList();
 		assertEquals(1, entities.size());
+		//? if <1.21 {
+		/*assertEquals(EntityType.HOPPER_MINECART, entities.get(0).entity());
+		assertEquals(Items.HOPPER_MINECART, entities.get(0).item());
+		FarmStep cart = entities.get(0);
+		*///?} else {
 		assertEquals(EntityType.HOPPER_MINECART, entities.getFirst().entity());
 		assertEquals(Items.HOPPER_MINECART, entities.getFirst().item());
 		FarmStep cart = entities.getFirst();
+		//?}
 		assertTrue(farm.steps().stream().anyMatch(step -> !step.isEntity() && step.state().isOf(Blocks.RAIL)
 				&& step.x() == cart.x() && step.y() == cart.y() && step.z() == cart.z()), "the cart sits on its rail");
 		assertEquals(7, farm.steps().stream().filter(step -> !step.isEntity() && step.state().isOf(Blocks.LADDER)).count());
@@ -207,6 +252,65 @@ class BuiltInFarmsTest {
 		assertTrue(FarmOptions.Category.PLANTS.farms().contains(FarmOptions.byId("tree").orElseThrow()));
 	}
 
+	//? if <1.21 {
+	/*/^*
+	 * The schematics were saved on 1.21.1 and the reader silently keeps the default for a property or value it doesn't
+	 * know, so every palette entry and entity is checked against this game.
+	 ^/
+	@Test
+	void everyStateAndEntityExistsInThisGame() throws IOException {
+		for (String file : FILES) {
+			NbtCompound root;
+			try (InputStream stream = openBundled(file)) {
+				root = NbtIo.readCompressed(stream);
+			}
+			NbtList entities;
+			if (root.contains("blocks", NbtElement.LIST_TYPE)) {
+				NbtList palette = root.getList("palette", NbtElement.COMPOUND_TYPE);
+				assertFalse(palette.isEmpty(), file);
+				for (int index = 0; index < palette.size(); index++) {
+					NbtCompound entry = palette.getCompound(index);
+					Identifier id = new Identifier(entry.getString("Name"));
+					assertTrue(Registries.BLOCK.containsId(id), file + ": " + id);
+					NbtCompound properties = entry.getCompound("Properties");
+					for (String propName : properties.getKeys()) {
+						String value = properties.getString(propName);
+						Property<?> property = Registries.BLOCK.get(id).getStateManager().getProperty(propName);
+						assertTrue(property != null && property.parse(value).isPresent(), file + ": " + id + " has no " + propName + "=" + value);
+					}
+				}
+				entities = root.getList("entities", NbtElement.COMPOUND_TYPE);
+			} else {
+				if (root.contains("Schematic")) {
+					root = root.getCompound("Schematic");
+				}
+				NbtCompound blocks = root.contains("Blocks", NbtElement.COMPOUND_TYPE) ? root.getCompound("Blocks") : root;
+				NbtCompound palette = blocks.getCompound("Palette");
+				assertFalse(palette.getKeys().isEmpty(), file);
+				for (String key : palette.getKeys()) {
+					String[] parts = key.split("[\\[\\],]");
+					Identifier id = new Identifier(parts[0]);
+					// shortcut: 1.20.1 has no copper bulb, so the honey farm loads without it; drop this when it gets a 1.20.1 design.
+					if (file.equals("honey_farm") && id.getPath().equals("oxidized_copper_bulb")) {
+						continue;
+					}
+					assertTrue(Registries.BLOCK.containsId(id), file + ": " + key);
+					for (int index = 1; index < parts.length; index++) {
+						String[] pair = parts[index].split("=");
+						Property<?> property = Registries.BLOCK.get(id).getStateManager().getProperty(pair[0]);
+						assertTrue(property != null && property.parse(pair[1]).isPresent(), file + ": " + key + " has no " + parts[index]);
+					}
+				}
+				entities = root.getList("Entities", NbtElement.COMPOUND_TYPE);
+			}
+			List<FarmStep> placed = read(file).steps().stream().filter(FarmStep::isEntity).toList();
+			assertEquals(entities.size(), placed.size(), file);
+			assertTrue(placed.stream().allMatch(step -> step.item() != null), file);
+		}
+	}
+
+	*///?} else {
+	//?}
 	@Test
 	void signatureIsStableAcrossReads() throws IOException {
 		for (String file : FILES) {
@@ -223,8 +327,13 @@ class BuiltInFarmsTest {
 		for (Direction facing : Direction.Type.HORIZONTAL) {
 			FarmSite site = new FarmSite(table, anchor, facing);
 			Box box = site.footprint(farm);
+			//? if <1.21 {
+			/*assertEquals(north.getYLength(), box.getYLength(), 1.0E-6, facing.asString());
+			assertEquals(north.getXLength() * north.getZLength(), box.getXLength() * box.getZLength(), 1.0E-6, facing.asString());
+			*///?} else {
 			assertEquals(north.getLengthY(), box.getLengthY(), 1.0E-6, facing.asString());
 			assertEquals(north.getLengthX() * north.getLengthZ(), box.getLengthX() * box.getLengthZ(), 1.0E-6, facing.asString());
+			//?}
 			assertEquals(anchor.getY(), (int) box.minY, facing.asString());
 			assertTrue(box.contains(anchor.getX() + 0.5, anchor.getY() + 0.5, anchor.getZ() + 0.5), facing.asString());
 		}

@@ -1,7 +1,14 @@
 package com.davisr.thedreamtable.farm;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.Nbts;
+*///?}
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.nbt.NbtList;
 
 import java.util.ArrayList;
@@ -135,12 +142,23 @@ public final class FarmProduction {
 	/** Entries that are unreadable are skipped; bad data never throws. */
 	public static FarmProduction read(NbtCompound nbt) {
 		FarmProduction production = new FarmProduction();
+		//? if <1.21.11 {
 		production.observedTicks = Math.max(0L, Math.min(DECAY_TICKS, nbt.getLong(TICKS)));
 		NbtList items = nbt.getList(ITEMS, NbtElement.COMPOUND_TYPE);
+		//?} else {
+		/*production.observedTicks = Math.max(0L, Math.min(DECAY_TICKS, nbt.getLong(TICKS, 0L)));
+		NbtList items = Nbts.list(nbt, ITEMS, NbtCompound.class);
+		*///?}
 		for (int index = 0; index < items.size() && production.totals.size() < MAX_ITEMS; index++) {
+			//? if <1.21.11 {
 			NbtCompound saved = items.getCompound(index);
 			String id = saved.getString(ID);
 			long count = saved.getLong(COUNT);
+			//?} else {
+			/*NbtCompound saved = items.getCompoundOrEmpty(index);
+			String id = saved.getString(ID, "");
+			long count = saved.getLong(COUNT, 0L);
+			*///?}
 			if (!id.isEmpty() && id.length() <= 256 && count > 0) {
 				production.totals.merge(id, count, Long::sum);
 			}

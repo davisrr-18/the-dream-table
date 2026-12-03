@@ -49,7 +49,11 @@ public final class FeedbackSender {
 			return false;
 		}
 		ModInfo info = Platform.modInfo();
+		//? if <1.21.11 {
 		String json = FeedbackJson.body(rawText, category, info.version(), info.loader(), SharedConstants.getGameVersion().getName());
+		//?} else {
+		/*String json = FeedbackJson.body(rawText, category, info.version(), info.loader(), SharedConstants.getGameVersion().name());
+		*///?}
 		HttpRequest request = HttpRequest.newBuilder(URI.create(FeedbackEndpoint.URL))
 				.timeout(TIMEOUT)
 				.header("Content-Type", "application/json; charset=utf-8")

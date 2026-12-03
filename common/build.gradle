@@ -1,16 +1,45 @@
+plugins {
+	id 'dev.architectury.loom'
+	id 'architectury-plugin'
+}
+
+apply from: rootProject.file('gradle/node.gradle')
+
 architectury {
-	common rootProject.enabled_platforms.split(',')
+	common project.enabled_platforms.split(',')
+}
+
+processResources {
+	if (stonecutter.eval(stonecutter.current.version, '<1.21')) {
+		// Before 1.21 the data folders are plural; the shared tree keeps the 1.21 names.
+		includeEmptyDirs = false
+		eachFile { file ->
+			file.path = file.path.replaceFirst(/^data\/([^\/]+)\/(tags\/block|loot_table|recipe)\//) { all, namespace, folder ->
+				"data/$namespace/${folder}s/"
+			}
+		}
+	}
+	if (stonecutter.eval(stonecutter.current.version, '>=1.21.9')) {
+		// From 1.21.9 a key binding category is an id, translated as key.category.<namespace>.<path>.
+		filesMatching('assets/the_dream_table/lang/*.json') {
+			filter { it.replace('"category.the_dream_table"', '"key.category.the_dream_table.main"') }
+		}
+	}
 }
 
 dependencies {
 	// Provides the Mixin dependencies the Architectury toolchain expects; no fabric-loader class may be used here.
-	modImplementation "net.fabricmc:fabric-loader:$rootProject.loader_version"
+	modImplementation "net.fabricmc:fabric-loader:$loader_version"
 }
 
 // Keeps the shared code loader-neutral, so every loader module can bundle it unchanged.
 // The server-safe seams must also stay free of client classes, so a dedicated server can load them.
 tasks.register('verifyNoLoaderImports') {
-	def sources = fileTree('src/main/java') { include '**/*.java' }
+	// Inactive versions compile Stonecutter's generated copy of the sources.
+	dependsOn tasks.matching { it.name == 'stonecutterGenerate' }
+	// The sources this version compiles: the shared tree (or its Stonecutter copy) and versions/<minecraft>/src.
+	def sourceRoots = sourceSets.main.java.srcDirs
+	def sources = files(sourceRoots).asFileTree.matching { include '**/*.java' }
 	def serverSafeSeams = [
 			'Platform', 'PlatformPaths', 'BlockBreakGuard', 'BlockPlaceGuard', 'ServerNetwork', 'ClientNetwork',
 			'ServerEvents', 'Menus', 'ExtendedMenuProvider', 'Content', 'ModInfo'
@@ -21,8 +50,8 @@ tasks.register('verifyNoLoaderImports') {
 		def adapters = /\bcom\.davisr\.thedreamtable\.(fabric|neoforge|forge)\./
 		def clientClasses = /\bnet\.minecraft\.client\./
 		def offenders = []
-		def sourceRoot = file('src/main/java').toPath()
 		sources.each { file ->
+			def sourceRoot = sourceRoots.find { file.toPath().startsWith(it.toPath()) }.toPath()
 			def serverSafe = serverSafeSeams.contains(sourceRoot.relativize(file.toPath()).toString().replace('\\', '/'))
 			file.eachLine { line, number ->
 				def code = line.trim()
@@ -47,7 +76,9 @@ check.dependsOn 'verifyNoLoaderImports'
 // Case changes must not follow the JVM locale: lowercasing an enum under a Turkish locale yields a
 // dotless ı and turns translation keys built from enum names into raw keys.
 tasks.register('verifyRootLocale') {
-	def sources = fileTree('src/main/java') { include '**/*.java' }
+	// Inactive versions compile Stonecutter's generated copy of the sources.
+	dependsOn tasks.matching { it.name == 'stonecutterGenerate' }
+	def sources = files(sourceSets.main.java.srcDirs).asFileTree.matching { include '**/*.java' }
 	inputs.files(sources)
 	doLast {
 		def offenders = []
@@ -65,3 +96,4 @@ tasks.register('verifyRootLocale') {
 }
 
 check.dependsOn 'verifyRootLocale'
+

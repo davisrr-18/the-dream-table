@@ -96,8 +96,18 @@ public final class WorkPage implements TablePage {
 			if (category.isPresent()) {
 				int index = category.get().ordinal();
 				ui.go(DreamTableScreenHandler.PAGE_CATEGORY + index, DreamTableScreenHandler.BUTTON_CATEGORY + index);
+			//? if <1.21 {
+			/*} else if (FarmTemplates.isImported(ui.farm())) {
+			*///?} else {
 			} else {
+			//?}
 				ui.go(DreamTableScreenHandler.PAGE_SCHEMES, DreamTableScreenHandler.BUTTON_SCHEMES);
+			//? if <1.21 {
+			/*} else {
+				// A built-in farm this version no longer offers, still held by a table.
+				ui.go(DreamTableScreenHandler.PAGE_SELECT, DreamTableScreenHandler.BUTTON_CATEGORY_BACK);
+			*///?} else {
+			//?}
 			}
 			return true;
 		}

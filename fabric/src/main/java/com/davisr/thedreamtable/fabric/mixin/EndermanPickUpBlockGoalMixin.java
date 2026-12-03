@@ -20,7 +20,11 @@ abstract class EndermanPickUpBlockGoalMixin {
 	/** Only after the game itself would start the goal, so the listeners run for the rare pickup, not every tick. */
 	@Inject(method = "canStart()Z", at = @At("RETURN"), cancellable = true)
 	private void thedreamtable$guardFarms(CallbackInfoReturnable<Boolean> info) {
+		//? if <1.21.11 {
 		if (info.getReturnValueZ() && enderman.getWorld() instanceof ServerWorld world && !FabricGriefHooks.endermanAllowed(world, enderman)) {
+		//?} else {
+		/*if (info.getReturnValueZ() && enderman.getEntityWorld() instanceof ServerWorld world && !FabricGriefHooks.endermanAllowed(world, enderman)) {
+		*///?}
 			info.setReturnValue(false);
 		}
 	}

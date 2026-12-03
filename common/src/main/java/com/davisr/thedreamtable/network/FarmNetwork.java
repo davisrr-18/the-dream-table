@@ -26,7 +26,11 @@ final class FarmNetwork {
 				|| !handler.getTablePos().equals(pos) || !handler.canUse(player)) {
 			return null;
 		}
+		//? if <1.21.11 {
 		return player.getWorld().getBlockEntity(pos) instanceof DreamTableBlockEntity table ? table : null;
+		//?} else {
+		/*return player.getEntityWorld().getBlockEntity(pos) instanceof DreamTableBlockEntity table ? table : null;
+		*///?}
 	}
 
 	static @Nullable Checked authorize(ServerPlayerEntity player, BlockPos tablePos, String externalKey, FarmAction action,
@@ -48,7 +52,11 @@ final class FarmNetwork {
 			result(player, externalKey, resultAction, FarmActionResultPayload.Result.INVALID_INPUT);
 			return null;
 		}
+		//? if <1.21.11 {
 		FarmDirectory.Located located = FarmDirectory.resolve(player.getServer(), parsed.key()).orElse(null);
+		//?} else {
+		/*FarmDirectory.Located located = FarmDirectory.resolve(player.getEntityWorld().getServer(), parsed.key()).orElse(null);
+		*///?}
 		FarmActionResultPayload.Result authorization = FarmPayloadGuard.authorize(
 				located == null ? null : located.record(), player.getUuid(), action);
 		if (authorization != FarmActionResultPayload.Result.SUCCESS) {
@@ -70,7 +78,11 @@ final class FarmNetwork {
 	 * nor the other handlers' scans, which each have their own {@link RequestThrottle}.
 	 */
 	static void refresh(ServerPlayerEntity player) {
+		//? if <1.21.11 {
 		if (REFRESHES.request(player.getUuid(), player.getServer().getTicks())) {
+		//?} else {
+		/*if (REFRESHES.request(player.getUuid(), player.getEntityWorld().getServer().getTicks())) {
+		*///?}
 			LoadedFarmsPayload.send(player);
 		}
 	}

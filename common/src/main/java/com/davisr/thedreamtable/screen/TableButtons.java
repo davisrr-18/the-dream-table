@@ -114,7 +114,11 @@ final class TableButtons {
 		if (!DreamTableConfig.farmProtectionEnabled()) {
 			return false;
 		}
+		//? if <1.21.11 {
 		FarmPreferences preferences = FarmPreferences.of(player.getServer());
+		//?} else {
+		/*FarmPreferences preferences = FarmPreferences.of(player.getEntityWorld().getServer());
+		*///?}
 		return savedOrTold(player, preferences.setProtectsFarms(player.getUuid(), !preferences.protectsFarms(player.getUuid())));
 	}
 

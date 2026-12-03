@@ -2,7 +2,7 @@
 	"required": true,
 	"minVersion": "0.8",
 	"package": "com.davisr.thedreamtable.fabric.mixin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "JAVA_${java_version}",
 	"mixins": [
 		"EndermanPickUpBlockGoalMixin",
 		"ExplosionMixin"

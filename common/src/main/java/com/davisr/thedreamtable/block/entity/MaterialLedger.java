@@ -1,5 +1,10 @@
 package com.davisr.thedreamtable.block.entity;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.DataFixes;
+import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.MaterialSpec;
 import com.davisr.thedreamtable.farm.MaterialSwaps;
@@ -9,7 +14,10 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.registry.Registries;
@@ -185,6 +193,15 @@ public final class MaterialLedger {
 		return true;
 	}
 
+	//? if <1.21 {
+	/*/^*
+	 * True for a stack with no NBT, or an empty compound (what 1.21's "no component changes" also allowed). A refund hands back a default stack of the
+	 * delivered item, so anything renamed, enchanted, damaged or holding contents (a shulker box) is never delivered:
+	 * it would lose that data.
+	 ^/
+	public static boolean plain(ItemStack stack) {
+		return !stack.hasNbt() || stack.getNbt().isEmpty();
+	*///?} else {
 	/**
 	 * True for a stack with no data components beyond its item's defaults. A refund hands back a default stack of the
 	 * delivered item, so anything renamed, enchanted, damaged or holding contents (a shulker box) is never delivered:
@@ -192,6 +209,7 @@ public final class MaterialLedger {
 	 */
 	public static boolean plain(ItemStack stack) {
 		return stack.getComponentChanges().isEmpty();
+	//?}
 	}
 
 	/** How many more of this item the farm still takes, whatever its components. */
@@ -362,9 +380,15 @@ public final class MaterialLedger {
 	}
 
 	public void read(NbtCompound nbt) {
+		//? if <1.21.11 {
 		copy(nbt.getIntArray("Deposited"), deposited);
 		copy(nbt.getIntArray("Consumed"), consumed);
 		copy(nbt.getIntArray("FreeDeposited"), free);
+		//?} else {
+		/*copy(Nbts.ints(nbt, "Deposited"), deposited);
+		copy(Nbts.ints(nbt, "Consumed"), consumed);
+		copy(Nbts.ints(nbt, "FreeDeposited"), free);
+		*///?}
 		for (int index = 0; index < deposited.length; index++) {
 			deposited[index] = Math.max(0, Math.min(deposited[index], MAX_COUNT));
 			consumed[index] = Math.max(0, Math.min(consumed[index], MAX_COUNT));
@@ -390,9 +414,17 @@ public final class MaterialLedger {
 
 	private void readDelivered(NbtCompound nbt) {
 		Arrays.fill(delivered, null);
+		//? if <1.21.11 {
 		NbtList list = nbt.getList(DELIVERED_KEY, NbtElement.STRING_TYPE);
+		//?} else {
+		/*NbtList list = Nbts.list(nbt, DELIVERED_KEY, NbtString.class);
+		*///?}
 		for (int index = 0; index < list.size() && index < delivered.length; index++) {
+			//? if <1.21.11 {
 			Identifier id = Identifier.tryParse(list.getString(index));
+			//?} else {
+			/*Identifier id = Identifier.tryParse(DataFixes.itemName(list.getString(index, ""), DataFixes.ASSUMED));
+			*///?}
 			if (id != null && Registries.ITEM.containsId(id)) {
 				Item item = Registries.ITEM.get(id);
 				delivered[index] = item == Items.AIR ? null : item;
@@ -413,10 +445,19 @@ public final class MaterialLedger {
 
 	public static Map<Item, Item> readSwaps(NbtCompound nbt) {
 		Map<Item, Item> swaps = new LinkedHashMap<>();
+		//? if <1.21.11 {
 		NbtList list = nbt.getList("Swaps", NbtElement.COMPOUND_TYPE);
+		//?} else {
+		/*NbtList list = Nbts.list(nbt, "Swaps", NbtCompound.class);
+		*///?}
 		for (int index = 0; index < list.size(); index++) {
+			//? if <1.21.11 {
 			Identifier from = Identifier.tryParse(list.getCompound(index).getString("From"));
 			Identifier to = Identifier.tryParse(list.getCompound(index).getString("To"));
+			//?} else {
+			/*Identifier from = Identifier.tryParse(DataFixes.itemName(list.getCompoundOrEmpty(index).getString("From", ""), DataFixes.ASSUMED));
+			Identifier to = Identifier.tryParse(DataFixes.itemName(list.getCompoundOrEmpty(index).getString("To", ""), DataFixes.ASSUMED));
+			*///?}
 			if (from != null && to != null && Registries.ITEM.containsId(from) && Registries.ITEM.containsId(to)) {
 				swaps.put(Registries.ITEM.get(from), Registries.ITEM.get(to));
 			}

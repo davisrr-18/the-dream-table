@@ -1,13 +1,24 @@
 package com.davisr.thedreamtable.farm;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.platform.Platform;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.PersistentState;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.world.PersistentStateType;
+*///?}
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,7 +33,12 @@ import java.util.function.BiPredicate;
 /** Per-player farm UI preferences, stored once in the overworld. */
 public final class FarmPreferences extends PersistentState {
 	static final String STATE_KEY = "the_dream_table_farm_preferences";
+	//? if <1.21 {
+	//?} elif 1.21.1 {
 	private static final Type<FarmPreferences> TYPE = new Type<>(FarmPreferences::new, FarmPreferences::read, null);
+	//?} else {
+	/*static final PersistentStateType<FarmPreferences> TYPE = SavedState.type(STATE_KEY, FarmPreferences::new, nbt -> read(nbt, null), state -> state.writeNbt(new NbtCompound(), null));
+	*///?}
 	private static final int PRUNE_INTERVAL_TICKS = 1200;
 	static final int MAX_SAVED_PLAYERS = 4096;
 	static final int MAX_SAVED_FARMS_PER_PLAYER = 4096;
@@ -43,7 +59,13 @@ public final class FarmPreferences extends PersistentState {
 	private final Set<UUID> protecting = new LinkedHashSet<>();
 
 	public static FarmPreferences of(MinecraftServer server) {
+		//? if <1.21 {
+		/*return server.getOverworld().getPersistentStateManager().getOrCreate(nbt -> read(nbt, null), FarmPreferences::new, STATE_KEY);
+		*///?} elif 1.21.1 {
 		return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, STATE_KEY);
+		//?} else {
+		/*return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE);
+		*///?}
 	}
 
 	public static void register() {
@@ -254,12 +276,24 @@ public final class FarmPreferences extends PersistentState {
 		return existing.size() < MAX_SAVED_FARMS_PER_PLAYER;
 	}
 
+	//? if <1.21 {
+	/*@Override
+	public NbtCompound writeNbt(NbtCompound nbt) {
+	*///?} elif 1.21.1 {
 	@Override
 	public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+	//?} else {
+	/*/^* Writes the state in the format 1.21.1 saved; {@link #read} is its inverse. The lookup is unused. ^/
+	public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+	*///?}
 		NbtList list = new NbtList();
 		for (UUID playerUuid : allPlayers()) {
 			NbtCompound item = new NbtCompound();
+			//? if <1.21.11 {
 			item.putUuid("Player", playerUuid);
+			//?} else {
+			/*Nbts.putUuid(item, "Player", playerUuid);
+			*///?}
 			PlayerPreferences preferences = players.get(playerUuid);
 			NbtList favorites = new NbtList();
 			if (preferences != null) {
@@ -295,42 +329,90 @@ public final class FarmPreferences extends PersistentState {
 		NbtList list = new NbtList();
 		for (UUID playerUuid : members) {
 			NbtCompound item = new NbtCompound();
+			//? if <1.21.11 {
 			item.putUuid("Player", playerUuid);
+			//?} else {
+			/*Nbts.putUuid(item, "Player", playerUuid);
+			*///?}
 			list.add(item);
 		}
 		nbt.put(key, list);
 	}
 
 	private static void readPlayers(NbtCompound nbt, String key, Set<UUID> members) {
+		//? if <1.21.11 {
 		NbtList list = nbt.getList(key, NbtElement.COMPOUND_TYPE);
+		//?} else {
+		/*NbtList list = Nbts.list(nbt, key, NbtCompound.class);
+		*///?}
 		for (int index = 0; index < Math.min(list.size(), MAX_SAVED_PLAYERS); index++) {
+			//? if <1.21.11 {
 			NbtCompound item = list.getCompound(index);
 			if (item.containsUuid("Player")) {
 				members.add(item.getUuid("Player"));
+			//?} else {
+			/*NbtCompound item = list.getCompoundOrEmpty(index);
+			if (Nbts.containsUuid(item, "Player")) {
+				members.add(Nbts.getUuid(item, "Player"));
+			*///?}
 			}
 		}
 	}
 
 	static FarmPreferences read(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
 		FarmPreferences state = new FarmPreferences();
+		//? if <1.21.11 {
 		NbtList list = nbt.getList("Players", NbtElement.COMPOUND_TYPE);
+		//?} else {
+		/*NbtList list = Nbts.list(nbt, "Players", NbtCompound.class);
+		*///?}
 		for (int index = 0; index < Math.min(list.size(), MAX_SAVED_PLAYERS); index++) {
+			//? if <1.21.11 {
 			NbtCompound item = list.getCompound(index);
 			if (!item.containsUuid("Player")) {
+			//?} else {
+			/*NbtCompound item = list.getCompoundOrEmpty(index);
+			if (!Nbts.containsUuid(item, "Player")) {
+			*///?}
 				continue;
 			}
+			//? if <1.21.11 {
 			UUID playerUuid = item.getUuid("Player");
+			//?} else {
+			/*UUID playerUuid = Nbts.getUuid(item, "Player");
+			*///?}
 			PlayerPreferences preferences = new PlayerPreferences();
+			//? if <1.21.11 {
 			NbtList favorites = item.getList("Favorites", NbtElement.STRING_TYPE);
+			//?} else {
+			/*NbtList favorites = Nbts.list(item, "Favorites", NbtString.class);
+			*///?}
 			for (int favorite = 0; favorite < Math.min(favorites.size(), MAX_SAVED_FARMS_PER_PLAYER); favorite++) {
+				//? if <1.21.11 {
 				parseKey(favorites.getString(favorite)).ifPresent(preferences.favorites()::add);
+				//?} else {
+				/*parseKey(favorites.getString(favorite, "")).ifPresent(preferences.favorites()::add);
+				*///?}
 			}
+			//? if <1.21.11 {
 			NbtList cursors = item.getList("Acknowledgements", NbtElement.COMPOUND_TYPE);
+			//?} else {
+			/*NbtList cursors = Nbts.list(item, "Acknowledgements", NbtCompound.class);
+			*///?}
 			for (int cursor = 0; cursor < Math.min(cursors.size(), MAX_SAVED_FARMS_PER_PLAYER); cursor++) {
+				//? if <1.21.11 {
 				NbtCompound saved = cursors.getCompound(cursor);
 				long value = saved.getLong("Cursor");
+				//?} else {
+				/*NbtCompound saved = cursors.getCompoundOrEmpty(cursor);
+				long value = saved.getLong("Cursor", 0L);
+				*///?}
 				if (value > 0) {
+					//? if <1.21.11 {
 					parseKey(saved.getString("Farm")).ifPresent(key -> {
+					//?} else {
+					/*parseKey(saved.getString("Farm", "")).ifPresent(key -> {
+					*///?}
 						if (preferences.favorites().contains(key) || preferences.acknowledgements().containsKey(key)
 								|| relationshipCount(preferences) < MAX_SAVED_FARMS_PER_PLAYER) {
 							preferences.acknowledgements().merge(key, value, Math::max);
@@ -341,7 +423,11 @@ public final class FarmPreferences extends PersistentState {
 			if (!preferences.favorites().isEmpty() || !preferences.acknowledgements().isEmpty()) {
 				state.players.put(playerUuid, preferences);
 			}
+			//? if <1.21.11 {
 			parseKey(item.getString("Tracked")).ifPresent(key -> {
+			//?} else {
+			/*parseKey(item.getString("Tracked", "")).ifPresent(key -> {
+			*///?}
 				if (preferences.favorites().contains(key) || preferences.acknowledgements().containsKey(key)
 						|| relationshipCount(preferences) < MAX_SAVED_FARMS_PER_PLAYER) {
 					state.tracked.put(playerUuid, key);

@@ -24,7 +24,11 @@ class TableButtonRangesTest {
 		List<Integer> shown = DreamTableScreenHandler.firstSchemes(IntStream.range(0, 1000).boxed().toList());
 
 		assertEquals(MAX_SCHEMES, shown.size());
+		//? if <1.21 {
+		/*assertEquals(MAX_SCHEMES - 1, shown.get(shown.size() - 1));
+		*///?} else {
 		assertEquals(MAX_SCHEMES - 1, shown.getLast());
+		//?}
 	}
 
 	@Test

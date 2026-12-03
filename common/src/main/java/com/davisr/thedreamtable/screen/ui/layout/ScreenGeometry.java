@@ -55,7 +55,11 @@ public record ScreenGeometry(
 		UiRect slotRegion = new UiRect(panelX, viewport.y(), slotPage ? panelWidth : 0, viewport.height());
 		UiPoint slotOrigin = new UiPoint(panelX, viewport.y() - DreamTableLayout.HEADER);
 		return new ScreenGeometry(mode, panel, header, tabs, toolbar, viewport,
+				//? if <1.21 {
+				/*new UiPoint(columns.get(0).x(), viewport.y()), columns, slotRegion, slotOrigin);
+				*///?} else {
 				new UiPoint(columns.getFirst().x(), viewport.y()), columns, slotRegion, slotOrigin);
+				//?}
 	}
 
 	/**

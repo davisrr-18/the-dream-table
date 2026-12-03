@@ -28,6 +28,10 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.List;
 import java.util.UUID;
+//? if <1.21 {
+/*import java.util.function.Predicate;
+*///?} else {
+//?}
 
 public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int PAGE_SELECT = 0;
@@ -111,6 +115,11 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	/** Client: the farm the server's session held when {@link #followServerFarm} last looked; null before the first session. */
 	private String syncedFarm;
 	private int page;
+	//? if <1.21 {
+	/*/^* Set by the client's screen: 1.20.1's HandledScreen.drawSlot is private, so slots the scroll view cuts off are disabled instead. ^/
+	private Predicate<Slot> shown = slot -> true;
+	*///?} else {
+	//?}
 	private int buildIndex;
 	private int phase;
 	private int total;
@@ -141,8 +150,13 @@ public class DreamTableScreenHandler extends ScreenHandler {
 
 	private DreamTableScreenHandler(int syncId, PlayerInventory inventory, BlockPos pos, Inventory materials, String selectedFarm, int page, int phase, int buildIndex) {
 		super(ModScreenHandlers.DREAM_TABLE.get(), syncId);
+		//? if <1.21.11 {
 		this.context = ScreenHandlerContext.create(inventory.player.getWorld(), pos);
 		this.client = inventory.player.getWorld().isClient();
+		//?} else {
+		/*this.context = ScreenHandlerContext.create(inventory.player.getEntityWorld(), pos);
+		this.client = inventory.player.getEntityWorld().isClient();
+		*///?}
 		this.playerId = inventory.player.getUuid();
 		this.playerInventory = inventory;
 		this.selectedFarm = selectedFarm == null ? "" : selectedFarm;
@@ -229,6 +243,17 @@ public class DreamTableScreenHandler extends ScreenHandler {
 		return table == null ? selectedFarm : table.getSelectedFarm();
 	}
 
+	//? if <1.21 {
+	/*public void showOnly(Predicate<Slot> shown) {
+		this.shown = shown;
+	}
+
+	boolean shown(Slot slot) {
+		return shown.test(slot);
+	}
+
+	*///?} else {
+	//?}
 	public int getPage() {
 		TableSession table = client ? null : table();
 		return table == null ? page : table.getPage();
@@ -411,7 +436,11 @@ public class DreamTableScreenHandler extends ScreenHandler {
 		if (!canUse(player) || !(player instanceof ServerPlayerEntity serverPlayer) || table == null) {
 			return false;
 		}
+		//? if <1.21.11 {
 		FarmTemplates.refreshImports(serverPlayer.getServerWorld().getServer());
+		//?} else {
+		/*FarmTemplates.refreshImports(serverPlayer.getEntityWorld().getServer());
+		*///?}
 		table.reconcileMaterials(serverPlayer);
 		if (!TableButtons.press(table, serverPlayer, id)) {
 			return false;
@@ -564,7 +593,11 @@ public class DreamTableScreenHandler extends ScreenHandler {
 
 		@Override
 		public boolean isEnabled() {
+			//? if <1.21 {
+			/*return getPage() == PAGE_REQUIREMENTS && shown(this);
+			*///?} else {
 			return getPage() == PAGE_REQUIREMENTS;
+			//?}
 		}
 	}
 }

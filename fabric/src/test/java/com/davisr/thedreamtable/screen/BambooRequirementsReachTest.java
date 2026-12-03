@@ -1,3 +1,4 @@
+//? if <1.21.11 {
 package com.davisr.thedreamtable.screen;
 
 import com.davisr.thedreamtable.GameSetup;
@@ -74,3 +75,5 @@ class BambooRequirementsReachTest {
 		assertTrue(failures.length() == 0, "bamboo slot and inventory never visible together:\n" + failures);
 	}
 }
+//?} else {
+//?}

@@ -5,10 +5,17 @@ import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmAction;
 import com.davisr.thedreamtable.platform.Platform;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.PacketCodecs;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -18,7 +25,11 @@ import java.util.List;
 
 /** The player's finished farms for the My Farms pages, and the server's limit. Sent only to that player. */
 public record LoadedFarmsPayload(List<FarmLoader.Entry> farms, int limit) implements CustomPayload {
+	//? if <1.21 {
+	/*public static final Id<LoadedFarmsPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "loaded_farms"));
+	*///?} else {
 	public static final Id<LoadedFarmsPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "loaded_farms"));
+	//?}
 	private static final int MAX_FARMS = 512;
 	/** Farm and layout ids embed imported file names; the limit is far above any real one and encodes the same below 256. */
 	static final int MAX_ID = 1024;
@@ -68,7 +79,11 @@ public record LoadedFarmsPayload(List<FarmLoader.Entry> farms, int limit) implem
 		FarmNetwork.register();
 		Platform.network().registerClientToServer(Request.ID, Request.CODEC, (payload, player) -> {
 			boolean toggling = !payload.toggle().isEmpty();
+			//? if <1.21.11 {
 			long now = player.getServer().getTicks();
+			//?} else {
+			/*long now = player.getEntityWorld().getServer().getTicks();
+			*///?}
 			LoadedFarmsGate.Route route = LoadedFarmsGate.route(toggling, (toggling ? TOGGLE_THROTTLE : THROTTLE).allow(player.getUuid(), now));
 			if (route == LoadedFarmsGate.Route.DROP || FarmNetwork.table(player, payload.table()) == null) {
 				return;
@@ -89,7 +104,11 @@ public record LoadedFarmsPayload(List<FarmLoader.Entry> farms, int limit) implem
 			FarmNetwork.Checked checked = FarmNetwork.authorize(player, payload.table(), payload.toggle(), FarmAction.KEEP_LOADED,
 					FarmActionResultPayload.Action.KEEP_LOADED);
 			if (checked != null) {
+				//? if <1.21.11 {
 				FarmLoader.ToggleResult result = FarmLoader.of(player.getServer()).toggle(player.getServer(), player.getUuid(), checked.farm().key());
+				//?} else {
+				/*FarmLoader.ToggleResult result = FarmLoader.of(player.getEntityWorld().getServer()).toggle(player.getEntityWorld().getServer(), player.getUuid(), checked.farm().key());
+				*///?}
 				FarmActionResultPayload.Result response = switch (result) {
 					case SELECTED, UNSELECTED -> FarmActionResultPayload.Result.SUCCESS;
 					case OWNER_QUOTA_FULL, TOO_LARGE -> FarmActionResultPayload.Result.LIMIT_REACHED;
@@ -113,9 +132,17 @@ public record LoadedFarmsPayload(List<FarmLoader.Entry> farms, int limit) implem
 		if (!Platform.network().canSend(player, ID)) {
 			return;
 		}
+		//? if <1.21.11 {
 		List<FarmLoader.Entry> farms = FarmLoader.of(player.getServer()).farmsOf(player.getServer(), player.getUuid());
+		//?} else {
+		/*List<FarmLoader.Entry> farms = FarmLoader.of(player.getEntityWorld().getServer()).farmsOf(player.getEntityWorld().getServer(), player.getUuid());
+		*///?}
 		LoadedFarmsPayload list = new LoadedFarmsPayload(List.copyOf(farms.subList(0, Math.min(MAX_FARMS, farms.size()))), DreamTableConfig.maxLoadedFarms());
+		//? if <1.21.11 {
 		RECENT.put(player.getUuid(), Boolean.TRUE, list, player.getServer().getTicks());
+		//?} else {
+		/*RECENT.put(player.getUuid(), Boolean.TRUE, list, player.getEntityWorld().getServer().getTicks());
+		*///?}
 		Platform.network().send(player, list);
 	}
 
@@ -126,7 +153,11 @@ public record LoadedFarmsPayload(List<FarmLoader.Entry> farms, int limit) implem
 
 	/** Asks for the list, picking or unpicking one farm first when {@code toggle} names it. */
 	public record Request(BlockPos table, String toggle) implements CustomPayload {
+		//? if <1.21 {
+		/*public static final Id<Request> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "loaded_farms_request"));
+		*///?} else {
 		public static final Id<Request> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "loaded_farms_request"));
+		//?}
 		public static final PacketCodec<RegistryByteBuf, Request> CODEC = PacketCodec.of(
 				(request, buf) -> {
 					buf.writeBlockPos(request.table());

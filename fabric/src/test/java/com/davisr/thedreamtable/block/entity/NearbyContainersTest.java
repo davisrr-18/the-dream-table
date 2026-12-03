@@ -8,13 +8,25 @@ import net.minecraft.block.entity.EnderChestBlockEntity;
 import net.minecraft.block.entity.HopperBlockEntity;
 import net.minecraft.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.block.entity.TrappedChestBlockEntity;
+//? if <1.21 {
+//?} else {
 import net.minecraft.component.ComponentChanges;
 import net.minecraft.component.ComponentMap;
 import net.minecraft.component.DataComponentTypes;
+//?}
 import net.minecraft.inventory.ContainerLock;
+//? if <1.21 {
+/*import net.minecraft.nbt.NbtCompound;
+*///?} else {
+//?}
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.loot.LootTables;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.predicate.NumberRange;
+import net.minecraft.predicate.item.ItemPredicate;
+*///?}
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -56,7 +68,15 @@ class NearbyContainersTest {
 		ChestBlockEntity open = new ChestBlockEntity(TABLE, Blocks.CHEST.getDefaultState());
 		assertFalse(NearbyContainers.locked(open));
 		ChestBlockEntity locked = new ChestBlockEntity(TABLE, Blocks.CHEST.getDefaultState());
+		//? if <1.21 {
+		/*NbtCompound lock = new NbtCompound();
+		new ContainerLock("key").writeNbt(lock);
+		locked.readNbt(lock);
+		*///?} elif 1.21.1 {
 		locked.readComponents(ComponentMap.builder().add(DataComponentTypes.LOCK, new ContainerLock("key")).build(), ComponentChanges.EMPTY);
+		//?} else {
+		/*locked.readComponents(ComponentMap.builder().add(DataComponentTypes.LOCK, new ContainerLock(ItemPredicate.Builder.create().count(NumberRange.IntRange.atLeast(1)).build())).build(), ComponentChanges.EMPTY);
+		*///?}
 		assertTrue(NearbyContainers.locked(locked));
 	}
 
@@ -64,10 +84,18 @@ class NearbyContainersTest {
 	void unopenedLootContainersAreSkipped() {
 		ChestBlockEntity chest = new ChestBlockEntity(TABLE, Blocks.CHEST.getDefaultState());
 		assertFalse(NearbyContainers.unopenedLoot(chest));
+		//? if <1.21 {
+		/*chest.setLootTable(LootTables.SIMPLE_DUNGEON_CHEST, 0L);
+		*///?} else {
 		chest.setLootTable(LootTables.SIMPLE_DUNGEON_CHEST);
+		//?}
 		assertTrue(NearbyContainers.unopenedLoot(chest));
 		BarrelBlockEntity barrel = new BarrelBlockEntity(TABLE, Blocks.BARREL.getDefaultState());
+		//? if <1.21 {
+		/*barrel.setLootTable(LootTables.SIMPLE_DUNGEON_CHEST, 0L);
+		*///?} else {
 		barrel.setLootTable(LootTables.SIMPLE_DUNGEON_CHEST);
+		//?}
 		assertTrue(NearbyContainers.unopenedLoot(barrel));
 	}
 

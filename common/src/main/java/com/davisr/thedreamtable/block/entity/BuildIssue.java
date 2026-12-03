@@ -119,13 +119,25 @@ public record BuildIssue(Kind kind, BlockPos where, String subject, int attempts
 		if (!nbt.contains("Issue")) {
 			return null;
 		}
+		//? if <1.21.11 {
 		NbtCompound issue = nbt.getCompound("Issue");
+		//?} else {
+		/*NbtCompound issue = nbt.getCompoundOrEmpty("Issue");
+		*///?}
 		Kind kind;
 		try {
+			//? if <1.21.11 {
 			kind = Kind.valueOf(issue.getString("Kind"));
+			//?} else {
+			/*kind = Kind.valueOf(issue.getString("Kind", ""));
+			*///?}
 		} catch (IllegalArgumentException unknown) {
 			return null;
 		}
+		//? if <1.21.11 {
 		return new BuildIssue(kind, BlockPos.fromLong(issue.getLong("Where")), issue.getString("Subject"), Math.max(1, issue.getInt("Attempts")));
+		//?} else {
+		/*return new BuildIssue(kind, BlockPos.fromLong(issue.getLong("Where", 0L)), issue.getString("Subject", ""), Math.max(1, issue.getInt("Attempts", 0)));
+		*///?}
 	}
 }

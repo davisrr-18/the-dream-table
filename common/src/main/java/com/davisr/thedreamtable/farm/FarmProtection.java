@@ -3,11 +3,19 @@ package com.davisr.thedreamtable.farm;
 import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.DreamTableConfig;
 import com.davisr.thedreamtable.platform.Platform;
+//? if <1.21.11 {
 import com.mojang.authlib.GameProfile;
+//?} else {
+/*import net.minecraft.command.DefaultPermissions;
+*///?}
 import net.minecraft.block.AbstractPlantPartBlock;
 import net.minecraft.block.AttachedStemBlock;
 import net.minecraft.block.BambooBlock;
+//? if <1.21 {
+/*import net.minecraft.block.BambooSaplingBlock;
+*///?} else {
 import net.minecraft.block.BambooShootBlock;
+//?}
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -25,10 +33,17 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.EndermanEntity;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.MinecraftServer;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.server.PlayerConfigEntry;
+*///?}
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
+//? if <1.21.11 {
 import net.minecraft.util.UserCache;
+//?} else {
+//?}
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import org.jetbrains.annotations.Nullable;
@@ -52,8 +67,11 @@ import java.util.function.Predicate;
  * fire don't go through these hooks and are not covered.
  */
 public final class FarmProtection {
+	//? if <1.21.11 {
 	/** Permission level from which a player bypasses the protection, like the vanilla command operators. */
 	static final int OPERATOR_LEVEL = 2;
+	//?} else {
+	//?}
 	/** Nesting depth of the mod's own permission probes (server thread only), during which a denial tells nobody. */
 	private static int probes;
 	/** The design's blocks per site, built on the first break that asks inside a farm. Shared by identity, like {@link FarmGrowth}'s. */
@@ -166,7 +184,11 @@ public final class FarmProtection {
 			return null;
 		}
 		FarmPreferences preferences = FarmPreferences.of(world.getServer());
+		//? if <1.21.11 {
 		boolean operator = player.hasPermissionLevel(OPERATOR_LEVEL);
+		//?} else {
+		/*boolean operator = player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS);
+		*///?}
 		for (FarmAreas.Guard guard : guards) {
 			FarmRecord record = new FarmRecord(FarmKey.of(world, guard.instanceId()), guard.ownerUuid());
 			if (denies(true, preferences.protectsFarms(guard.ownerUuid()), operator,
@@ -253,7 +275,11 @@ public final class FarmProtection {
 		Block block = state.getBlock();
 		return block instanceof CropBlock || block instanceof StemBlock || block instanceof AttachedStemBlock
 				|| block instanceof PlantBlock || block instanceof SugarCaneBlock || block instanceof CactusBlock
+				//? if <1.21 {
+				/*|| block instanceof BambooBlock || block instanceof BambooSaplingBlock || block instanceof AbstractPlantPartBlock
+				*///?} else {
 				|| block instanceof BambooBlock || block instanceof BambooShootBlock || block instanceof AbstractPlantPartBlock
+				//?}
 				|| block instanceof CocoaBlock || block instanceof ChorusFlowerBlock || block instanceof ChorusPlantBlock
 				|| state.isOf(Blocks.PUMPKIN) || state.isOf(Blocks.MELON)
 				|| state.isIn(BlockTags.CROPS) || state.isIn(BlockTags.SAPLINGS);
@@ -265,8 +291,12 @@ public final class FarmProtection {
 		if (online != null) {
 			return online.getName();
 		}
+		//? if <1.21.11 {
 		UserCache cache = server.getUserCache();
 		Optional<String> cached = cache == null ? Optional.empty() : cache.getByUuid(owner).map(GameProfile::getName);
+		//?} else {
+		/*Optional<String> cached = server.getApiServices().nameToIdCache().getByUuid(owner).map(PlayerConfigEntry::name);
+		*///?}
 		return cached.<Text>map(Text::literal).orElseGet(() -> Text.translatable("gui.the_dream_table.farm_owner_unknown"));
 	}
 }

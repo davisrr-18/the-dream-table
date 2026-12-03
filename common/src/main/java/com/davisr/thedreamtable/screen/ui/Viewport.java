@@ -123,7 +123,11 @@ public final class Viewport {
 
 	/** Width available to a collection toolbar without entering the scrollbar gutter. */
 	public int collectionWidth() {
+		//? if <1.21 {
+		/*return geometry == null ? CARD_WIDTH : geometry.columns().get(geometry.columns().size() - 1).right() - collectionX();
+		*///?} else {
 		return geometry == null ? CARD_WIDTH : geometry.columns().getLast().right() - collectionX();
+		//?}
 	}
 
 	/** X for a single-column page: it starts at the collection edge and spans {@link #flowWidth()}. */

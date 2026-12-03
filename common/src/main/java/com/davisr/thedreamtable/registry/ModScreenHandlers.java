@@ -13,7 +13,11 @@ import java.util.function.Supplier;
 public final class ModScreenHandlers {
 	public static final Supplier<ScreenHandlerType<DreamTableScreenHandler>> DREAM_TABLE = Platform.content().register(
 			RegistryKeys.SCREEN_HANDLER,
+			//? if <1.21 {
+			/*new Identifier(TheDreamTableMod.MOD_ID, "dream_table"),
+			*///?} else {
 			Identifier.of(TheDreamTableMod.MOD_ID, "dream_table"),
+			//?}
 			() -> Platform.menus().extendedType(DreamTableScreenHandler::new, OpenData.CODEC)
 	);
 

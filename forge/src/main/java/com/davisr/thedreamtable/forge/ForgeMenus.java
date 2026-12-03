@@ -4,14 +4,23 @@ import com.davisr.thedreamtable.platform.ExtendedMenuProvider;
 import com.davisr.thedreamtable.platform.Menus;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
+//?}
 import net.minecraft.screen.NamedScreenHandlerFactory;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraftforge.common.extensions.IForgeMenuType;
+//? if <1.21 {
+/*import net.minecraftforge.network.NetworkHooks;
+*///?} else {
+//?}
 
 import java.util.Map;
 import java.util.OptionalInt;
@@ -23,9 +32,14 @@ final class ForgeMenus implements Menus {
 
 	@Override
 	public <T extends ScreenHandler, D> ScreenHandlerType<T> extendedType(Factory<T, D> factory, PacketCodec<? super RegistryByteBuf, D> codec) {
+		//? if <1.21 {
+		/*ScreenHandlerType<T> type = IForgeMenuType.create((syncId, inventory, buf) ->
+				factory.create(syncId, inventory, codec.decode(new RegistryByteBuf(buf))));
+		*///?} else {
 		// Forge hands over a plain buffer; the codecs may read registry-bound values, so give them the registries.
 		ScreenHandlerType<T> type = IForgeMenuType.create((syncId, inventory, buf) ->
 				factory.create(syncId, inventory, codec.decode(new RegistryByteBuf(buf, inventory.player.getRegistryManager()))));
+		//?}
 		codecs.put(type, codec);
 		return type;
 	}
@@ -46,10 +60,18 @@ final class ForgeMenus implements Menus {
 				return created[0];
 			}
 		};
+		//? if <1.21 {
+		/*NetworkHooks.openScreen(player, precreated, buf -> {
+		*///?} else {
 		player.openMenu(precreated, buf -> {
+		//?}
 			created[0] = provider.createMenu(player.screenHandlerSyncId, player.getInventory(), player);
 			if (created[0] != null) {
+				//? if <1.21 {
+				/*write(new RegistryByteBuf(buf), created[0], provider.openingData(player));
+				*///?} else {
 				write(new RegistryByteBuf(buf, player.getRegistryManager()), created[0], provider.openingData(player));
+				//?}
 			}
 		});
 		return created[0] != null && player.currentScreenHandler == created[0] ? OptionalInt.of(created[0].syncId) : OptionalInt.empty();

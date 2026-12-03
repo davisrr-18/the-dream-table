@@ -48,7 +48,11 @@ final class NeoForgeServerEvents implements ServerEvents {
 	public void onPlayerJoin(BiConsumer<ServerPlayerEntity, MinecraftServer> listener) {
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> {
 			if (event.getEntity() instanceof ServerPlayerEntity player) {
+				//? if 1.21.1 {
 				listener.accept(player, player.server);
+				//?} else {
+				/*listener.accept(player, player.getEntityWorld().getServer());
+				*///?}
 			}
 		});
 	}
@@ -84,7 +88,11 @@ final class NeoForgeServerEvents implements ServerEvents {
 		// goal asks too, so only an empty-handed enderman is checked, as on Fabric.
 		NeoForge.EVENT_BUS.addListener(EntityMobGriefingEvent.class, event -> {
 			if (event.getEntity() instanceof EndermanEntity enderman && enderman.getCarriedBlock() == null
+					//? if 1.21.1 {
 					&& enderman.getWorld() instanceof ServerWorld world && !check.allows(world, enderman)) {
+					//?} else {
+					/*&& enderman.getEntityWorld() instanceof ServerWorld world && !check.allows(world, enderman)) {
+					*///?}
 				event.setCanGrief(false);
 			}
 		});
@@ -94,7 +102,11 @@ final class NeoForgeServerEvents implements ServerEvents {
 	public void onPlayerDisconnect(BiConsumer<ServerPlayerEntity, MinecraftServer> listener) {
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
 			if (event.getEntity() instanceof ServerPlayerEntity player) {
+				//? if 1.21.1 {
 				listener.accept(player, player.server);
+				//?} else {
+				/*listener.accept(player, player.getEntityWorld().getServer());
+				*///?}
 			}
 		});
 	}

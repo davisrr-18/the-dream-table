@@ -1,5 +1,10 @@
 package com.davisr.thedreamtable.farm.schematic;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.DataFixes;
+import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmStep;
 import com.davisr.thedreamtable.farm.FarmTemplate;
@@ -8,10 +13,17 @@ import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.PlantBlock;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.nbt.NbtIo;
+//? if <1.21 {
+/*import net.minecraft.nbt.NbtTagSizeTracker;
+*///?} else {
 import net.minecraft.nbt.NbtSizeTracker;
 import net.minecraft.nbt.NbtSizeValidationException;
+//?}
 import net.minecraft.util.math.BlockPos;
 
 import java.io.BufferedInputStream;
@@ -25,6 +37,11 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+//? if <1.21 {
+/*import java.util.zip.GZIPInputStream;
+import java.util.zip.ZipException;
+*///?} else {
+//?}
 
 /**
  * Turns a schematic file into a farm template, whatever the format, and says what is wrong with it: why it can't be
@@ -61,9 +78,38 @@ public final class SchematicReader {
 	private SchematicReader() {
 	}
 
+	//? if <1.21 {
+	/*/^* 1.20.1's tracker throws a plain RuntimeException past its limit; this one tells a too-large file apart from a broken one. ^/
+	private static final class SizeLimit extends NbtTagSizeTracker {
+		SizeLimit() {
+			super(MAX_BYTES);
+		}
+
+		@Override
+		public void add(long bytes) {
+			try {
+				super.add(bytes);
+			} catch (RuntimeException tooLarge) {
+				throw new TooLarge();
+			}
+		}
+	}
+
+	private static final class TooLarge extends RuntimeException {
+		TooLarge() {
+			super(null, null, false, false);
+		}
+	}
+
+	*///?} else {
+	//?}
 	/** A bundled farm; null when it can't be used. */
 	public static FarmTemplate read(String id, InputStream stream) throws IOException {
+		//? if <1.21 {
+		/*return fromRoot(id, NbtIo.readCompressed(stream), false).template();
+		*///?} else {
 		return fromRoot(id, NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes()), false).template();
+		//?}
 	}
 
 	/** A player's file. Never throws: a file that can't be read becomes an {@link ImportNote.Kind#UNREADABLE} result, logged with its cause. */
@@ -73,15 +119,31 @@ public final class SchematicReader {
 				return Result.rejected(ImportNote.Kind.TOO_LARGE, 0);
 			}
 			NbtCompound root;
+			//? if <1.21 {
+			/*// The file stream is its own resource so it closes when GZIPInputStream refuses a raw file.
+			try (InputStream file = Files.newInputStream(path);
+					DataInputStream input = new DataInputStream(new BufferedInputStream(new GZIPInputStream(file)))) {
+				root = NbtIo.read(input, new SizeLimit());
+			} catch (ZipException uncompressed) {
+			*///?} else {
 			try {
 				root = NbtIo.readCompressed(path, NbtSizeTracker.of(MAX_BYTES));
 			} catch (IOException compressed) {
+			//?}
 				try (DataInputStream input = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
+					//? if <1.21 {
+					/*root = NbtIo.read(input, new SizeLimit());
+					*///?} else {
 					root = NbtIo.readCompound(input, NbtSizeTracker.of(MAX_BYTES));
+					//?}
 				}
 			}
 			return fromRoot(id, root, true);
+		//? if <1.21 {
+		/*} catch (TooLarge tooLarge) {
+		*///?} else {
 		} catch (NbtSizeValidationException tooLarge) {
+		//?}
 			TheDreamTableMod.LOGGER.warn("Schematic {} holds more than {} bytes of data", path.getFileName(), MAX_BYTES);
 			return Result.rejected(ImportNote.Kind.TOO_LARGE, 0);
 		} catch (IOException | RuntimeException exception) {
@@ -92,10 +154,20 @@ public final class SchematicReader {
 
 	/** @param stripContents drops the items held by block entities, true for a player's file and false for bundled farms. */
 	public static Result fromRoot(String id, NbtCompound root, boolean stripContents) {
+		//? if <1.21.11 {
 		if (root.contains("Schematic", NbtElement.COMPOUND_TYPE)) {
 			root = root.getCompound("Schematic");
+		//?} else {
+		/*if (Nbts.hasCompound(root, "Schematic")) {
+			root = root.getCompoundOrEmpty("Schematic");
+		*///?}
 		}
 		StepCollector collector = new StepCollector(stripContents);
+		//? if <1.21.11 {
+		//?} else {
+		/*// Litematica names the Minecraft version it wrote for; Sponge and the vanilla structure format call it DataVersion.
+		collector.dataVersion(root.getInt("MinecraftDataVersion", root.getInt("DataVersion", DataFixes.ASSUMED)));
+		*///?}
 		if (LitematicaReader.accepts(root)) {
 			LitematicaReader.read(root, collector);
 		} else if (SpongeReader.accepts(root)) {

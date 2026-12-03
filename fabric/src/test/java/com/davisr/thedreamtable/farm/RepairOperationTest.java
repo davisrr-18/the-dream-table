@@ -35,7 +35,11 @@ class RepairOperationTest {
 	@Test
 	void repairLeaseIsAtomicAndRequiresTheMatchingToken() {
 		FarmAreas areas = areas();
+		//? if <1.21 {
+		/*UUID farm = areas.finishedBy(OWNER).get(0).instanceId();
+		*///?} else {
 		UUID farm = areas.finishedBy(OWNER).getFirst().instanceId();
+		//?}
 
 		assertTrue(areas.beginRepair(farm, OWNER, TABLE, OPERATION).isPresent());
 		assertTrue(areas.beginRepair(farm, OWNER, TABLE, UUID.randomUUID()).isEmpty());
@@ -49,10 +53,18 @@ class RepairOperationTest {
 	@Test
 	void leaseRoundTripPreservesOwnershipIdentityAndMetadata() {
 		FarmAreas areas = areas();
+		//? if <1.21 {
+		/*FarmAreas.Finished before = areas.finishedBy(OWNER).get(0);
+		*///?} else {
 		FarmAreas.Finished before = areas.finishedBy(OWNER).getFirst();
+		//?}
 		areas.beginRepair(before.instanceId(), OWNER, TABLE, OPERATION).orElseThrow();
 
+		//? if <1.21 {
+		/*FarmAreas restored = FarmAreas.read(areas.writeNbt(new NbtCompound()), null);
+		*///?} else {
 		FarmAreas restored = FarmAreas.read(areas.writeNbt(new NbtCompound(), null), null);
+		//?}
 		FarmAreas.Finished after = restored.finished(before.instanceId()).orElseThrow();
 
 		assertEquals(OWNER, after.ownerUuid());

@@ -5,8 +5,11 @@ import com.davisr.thedreamtable.farm.FarmStep;
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.network.TableNoticePayload;
 import net.minecraft.block.Blocks;
+//? if <1.21 {
+//?} else {
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ContainerComponent;
+//?}
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.ItemStack;
@@ -92,7 +95,11 @@ class MaterialDeliveryTest {
 	}
 
 	private static ItemStack named(ItemStack stack) {
+		//? if <1.21 {
+		/*stack.setCustomName(Text.literal("Precious"));
+		*///?} else {
 		stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Precious"));
+		//?}
 		return stack;
 	}
 
@@ -157,9 +164,19 @@ class MaterialDeliveryTest {
 	@Test
 	void aShulkerBoxWithContentsIsNeverDelivered() {
 		ItemStack box = new ItemStack(Items.SHULKER_BOX);
+		//? if <1.21 {
+		/*box.getOrCreateSubNbt("BlockEntityTag").put("Items", new SimpleInventory(new ItemStack(Items.DIAMOND, 3)).toNbtList());
+		*///?} else {
 		box.set(DataComponentTypes.CONTAINER, ContainerComponent.fromStacks(List.of(new ItemStack(Items.DIAMOND, 3))));
+		//?}
 		assertFalse(MaterialLedger.plain(box));
 		assertTrue(MaterialLedger.plain(new ItemStack(Items.SHULKER_BOX)));
+		//? if <1.21 {
+		/*ItemStack emptyNbt = new ItemStack(Items.SHULKER_BOX);
+		emptyNbt.getOrCreateNbt();
+		assertTrue(MaterialLedger.plain(emptyNbt), "an empty compound carries no data to lose");
+		*///?} else {
+		//?}
 		List<FarmStep> steps = List.of(FarmStep.block(0, 0, 0, Blocks.SHULKER_BOX.getDefaultState(), Items.SHULKER_BOX));
 		FarmTemplate boxes = FarmTemplate.of("boxes", steps);
 		MaterialLedger ledger = new MaterialLedger();

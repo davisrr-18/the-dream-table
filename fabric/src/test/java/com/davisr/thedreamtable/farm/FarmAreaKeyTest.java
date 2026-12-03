@@ -160,7 +160,11 @@ class FarmAreaKeyTest {
 
 		assertNotNull(restored);
 		assertEquals(identity, restored.identity());
+		//? if <1.21.11 {
 		assertEquals(7L, restored.identity().alerts().getLong("NextAlertEvent"));
+		//?} else {
+		/*assertEquals(7L, restored.identity().alerts().getLong("NextAlertEvent", 0L));
+		*///?}
 	}
 
 	@Test

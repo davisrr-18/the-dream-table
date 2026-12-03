@@ -5,9 +5,15 @@ import com.davisr.thedreamtable.farm.FarmAction;
 import com.davisr.thedreamtable.farm.FarmAreas;
 import com.davisr.thedreamtable.farm.alert.FarmAlertView;
 import com.davisr.thedreamtable.platform.Platform;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
@@ -17,7 +23,11 @@ import java.util.List;
 
 /** A server-authorized page of one farm's alerts, with a capability token for exact read acknowledgement. */
 public record FarmAlertsPayload(String key, String token, List<Entry> entries) implements CustomPayload {
+	//? if <1.21 {
+	/*public static final Id<FarmAlertsPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "farm_alerts"));
+	*///?} else {
 	public static final Id<FarmAlertsPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "farm_alerts"));
+	//?}
 	private static final int MAX_ENTRIES = 50;
 	private static final FarmAlertPageTokens TOKENS = new FarmAlertPageTokens();
 	/** A page asks once per selection and each request builds a page of up to 50 alerts: four a second is far above a person's use. */
@@ -58,7 +68,11 @@ public record FarmAlertsPayload(String key, String token, List<Entry> entries) i
 		THROTTLE.forgetOnDisconnect();
 		Platform.serverEvents().onPlayerDisconnect((player, server) -> server.execute(() -> TOKENS.forget(player.getUuid())));
 		Platform.network().registerClientToServer(Request.ID, Request.CODEC, (payload, player) -> {
+			//? if <1.21.11 {
 			if (THROTTLE.allow(player.getUuid(), player.getServer().getTicks())) {
+			//?} else {
+			/*if (THROTTLE.allow(player.getUuid(), player.getEntityWorld().getServer().getTicks())) {
+			*///?}
 				send(player, payload);
 			}
 		});
@@ -87,7 +101,11 @@ public record FarmAlertsPayload(String key, String token, List<Entry> entries) i
 	}
 
 	public record Request(BlockPos table, String key, int offset) implements CustomPayload {
+		//? if <1.21 {
+		/*public static final Id<Request> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "farm_alerts_request"));
+		*///?} else {
 		public static final Id<Request> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "farm_alerts_request"));
+		//?}
 		public static final PacketCodec<RegistryByteBuf, Request> CODEC = PacketCodec.of(
 				(request, buf) -> {
 					buf.writeBlockPos(request.table());

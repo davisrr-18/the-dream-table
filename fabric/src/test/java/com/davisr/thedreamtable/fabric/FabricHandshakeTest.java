@@ -5,8 +5,13 @@ import com.davisr.thedreamtable.network.NetworkProtocol;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.PacketByteBuf;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import net.minecraft.text.TextContent;
 import net.minecraft.text.TranslatableTextContent;
 import org.junit.jupiter.api.BeforeAll;
@@ -17,8 +22,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+//? if <1.21 {
+/*/^* Fabric's login-phase handshake: its wire format, ids and the disconnect message. ^/
+class FabricHandshakeTest {
+*///?} else {
 /** Fabric's configuration-phase handshake: its wire format, ids and the disconnect message. */
 class FabricHandshakeTest {
+//?}
 	@BeforeAll
 	static void bootstrap() {
 		GameSetup.bootstrap();
@@ -49,7 +59,10 @@ class FabricHandshakeTest {
 	@Test
 	void theChannelIdsAreFrozen() {
 		assertEquals("the_dream_table:handshake", FabricHandshake.REQUEST_ID.id().toString());
+		//? if <1.21 {
+		//?} else {
 		assertEquals("the_dream_table:handshake_reply", FabricHandshake.REPLY_ID.id().toString());
+		//?}
 	}
 
 	/** Version 6 added the production fields to the farm details payload. */

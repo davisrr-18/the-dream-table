@@ -1,5 +1,9 @@
 package com.davisr.thedreamtable.block.entity;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.TheDreamTableMod;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
@@ -22,7 +26,11 @@ final class GuardedRead {
 
 	/** Whether {@code entry} is a saved session of a player who has a readable one now. */
 	static boolean superseded(NbtCompound entry, Set<UUID> live) {
+		//? if <1.21.11 {
 		return entry.containsUuid("Player") && live.contains(entry.getUuid("Player"));
+		//?} else {
+		/*return Nbts.containsUuid(entry, "Player") && live.contains(Nbts.getUuid(entry, "Player"));
+		*///?}
 	}
 
 	/**
@@ -35,7 +43,11 @@ final class GuardedRead {
 		while (entries.hasNext()) {
 			NbtCompound entry = entries.next();
 			if (superseded(entry, live)) {
+				//? if <1.21.11 {
 				TheDreamTableMod.LOGGER.warn("Dropping an unreadable saved session of {}: a newer one exists", entry.getUuid("Player"));
+				//?} else {
+				/*TheDreamTableMod.LOGGER.warn("Dropping an unreadable saved session of {}: a newer one exists", Nbts.getUuid(entry, "Player"));
+				*///?}
 				entries.remove();
 				dropped++;
 			}
@@ -47,7 +59,11 @@ final class GuardedRead {
 	static List<NbtCompound> forEach(NbtList list, String what, Consumer<NbtCompound> reader) {
 		List<NbtCompound> unreadable = new ArrayList<>();
 		for (int index = 0; index < list.size(); index++) {
+			//? if <1.21.11 {
 			NbtCompound entry = list.getCompound(index);
+			//?} else {
+			/*NbtCompound entry = list.getCompoundOrEmpty(index);
+			*///?}
 			try {
 				reader.accept(entry);
 			} catch (RuntimeException corrupt) {

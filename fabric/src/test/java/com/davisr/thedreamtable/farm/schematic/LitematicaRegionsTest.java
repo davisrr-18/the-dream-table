@@ -47,7 +47,11 @@ class LitematicaRegionsTest {
 
 	private static String name(List<FarmStep> steps, int x, int y, int z) {
 		FarmStep step = at(steps, x, y, z);
+		//? if <1.21.11 {
 		return step.blockNbt() == null ? null : step.blockNbt().getString("CustomName");
+		//?} else {
+		/*return step.blockNbt() == null ? null : step.blockNbt().getString("CustomName", "");
+		*///?}
 	}
 
 	private static NbtCompound xyz(int x, int y, int z) {

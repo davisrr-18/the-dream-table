@@ -1,7 +1,10 @@
 package com.davisr.thedreamtable.farm;
 
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.nbt.NbtList;
 import org.junit.jupiter.api.Test;
 
@@ -57,7 +60,11 @@ class FarmProductionTest {
 		assertFalse(production.observe(Map.of("minecraft:wheat", 5000), 99999));
 
 		assertEquals(HOUR / 2, production.observedTicks());
+		//? if <1.21 {
+		/*assertEquals(20, production.perHour().get(0).perHour());
+		*///?} else {
 		assertEquals(20, production.perHour().getFirst().perHour());
+		//?}
 	}
 
 	@Test
@@ -102,10 +109,18 @@ class FarmProductionTest {
 		production.observe(snapshot, HOUR);
 
 		NbtCompound saved = production.write(new NbtCompound());
+		//? if <1.21.11 {
 		NbtList items = saved.getList("Items", NbtElement.COMPOUND_TYPE);
+		//?} else {
+		/*NbtList items = saved.getListOrEmpty("Items");
+		*///?}
 		assertEquals(FarmProduction.MAX_ITEMS, items.size());
 		for (int index = 0; index < items.size(); index++) {
+			//? if <1.21.11 {
 			assertTrue(items.getCompound(index).getLong("Count") >= 90, "the eight smallest were dropped");
+			//?} else {
+			/*assertTrue(items.getCompoundOrEmpty(index).getLong("Count", 0L) >= 90, "the eight smallest were dropped");
+			*///?}
 		}
 	}
 
@@ -172,7 +187,11 @@ class FarmProductionTest {
 
 		FarmProduction read = FarmProduction.read(saved);
 		assertEquals(0, read.observedTicks());
+		//? if <1.21.11 {
 		NbtList kept = read.write(new NbtCompound()).getList("Items", NbtElement.COMPOUND_TYPE);
+		//?} else {
+		/*NbtList kept = read.write(new NbtCompound()).getListOrEmpty("Items");
+		*///?}
 		assertEquals(1, kept.size());
 
 		NbtCompound wrongTypes = new NbtCompound();

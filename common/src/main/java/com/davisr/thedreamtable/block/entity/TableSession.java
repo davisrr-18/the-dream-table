@@ -1,5 +1,9 @@
 package com.davisr.thedreamtable.block.entity;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.DreamTableConfig;
@@ -20,7 +24,11 @@ import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+/*import net.minecraft.nbt.NbtInt;
+*///?}
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -322,9 +330,17 @@ public final class TableSession {
 		boolean started = false;
 		NbtCompound entry;
 		while ((entry = queue.pop()) != null) {
+			//? if <1.21.11 {
 			String farm = entry.getString("SelectedFarm");
+			//?} else {
+			/*String farm = entry.getString("SelectedFarm", "");
+			*///?}
 			FarmTemplate template = FarmTemplates.get(farm);
+			//? if <1.21.11 {
 			AimedSpot spot = entry.contains("Aim", NbtElement.COMPOUND_TYPE) ? AimedSpot.fromNbt(entry.getCompound("Aim")) : null;
+			//?} else {
+			/*AimedSpot spot = Nbts.hasCompound(entry, "Aim") ? AimedSpot.fromNbt(entry.getCompoundOrEmpty("Aim")) : null;
+			*///?}
 			if (template == null || spot == null) {
 				tellRefused(owner, Text.translatable("gui.the_dream_table.queue_skipped"));
 				continue;
@@ -798,7 +814,11 @@ public final class TableSession {
 	 */
 	public void discard(PlayerEntity discarder) {
 		boolean repair = progress.repair();
+		//? if <1.21.11 {
 		discard(discarder.getWorld(), discarder, true);
+		//?} else {
+		/*discard(discarder.getEntityWorld(), discarder, true);
+		*///?}
 		// Discard drops only the active build: the queue goes on, but not after a repair, which is not a farm of the queue's line.
 		if (discarder instanceof ServerPlayerEntity starter && !queue.isEmpty() && !repair) {
 			startNext(starter);
@@ -841,7 +861,11 @@ public final class TableSession {
 			return false;
 		}
 		returning.sendMessage(Text.translatable(notice), false);
+		//? if <1.21.11 {
 		discard(returning.getWorld(), returning, false);
+		//?} else {
+		/*discard(returning.getEntityWorld(), returning, false);
+		*///?}
 		return true;
 	}
 
@@ -983,10 +1007,17 @@ public final class TableSession {
 	 * world. Null for a project without a spot, or whose farm this server does not know.
 	 */
 	public static @Nullable ParkedProjects.Reservation keptReservation(NbtCompound project) {
+		//? if <1.21.11 {
 		boolean build = project.contains("MovedBuildDimension", NbtElement.STRING_TYPE);
 		Identifier world = build ? Identifier.tryParse(project.getString("MovedBuildDimension")) : null;
 		FarmTemplate template = !build || !project.contains("AnchorX", NbtElement.INT_TYPE)
 				? null : FarmTemplates.get(project.getString("SelectedFarm"));
+		//?} else {
+		/*boolean build = Nbts.hasString(project, "MovedBuildDimension");
+		Identifier world = build ? Identifier.tryParse(project.getString("MovedBuildDimension", "")) : null;
+		FarmTemplate template = !build || !(project.get("AnchorX") instanceof NbtInt)
+				? null : FarmTemplates.get(project.getString("SelectedFarm", ""));
+		*///?}
 		if (template == null) {
 			return null;
 		}
@@ -1103,13 +1134,22 @@ public final class TableSession {
 	}
 
 	void read(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+		//? if <1.21.11 {
 		selectedFarm = nbt.getString("SelectedFarm");
 		page = nbt.getInt("Page");
+		//?} else {
+		/*selectedFarm = nbt.getString("SelectedFarm", "");
+		page = nbt.getInt("Page", 0);
+		*///?}
 		// The farm page needs a farm chosen in My Farms on the client, which a reload doesn't have.
 		if (page == REMOVED_INVITES_PAGE || page == REMOVED_ALERTS_PAGE) {
 			page = DreamTableScreenHandler.PAGE_LOADED;
 		}
+		//? if <1.21.11 {
 		swapMaterial = nbt.contains("SwapMaterial", NbtElement.INT_TYPE) ? nbt.getInt("SwapMaterial") : -1;
+		//?} else {
+		/*swapMaterial = nbt.get("SwapMaterial") instanceof NbtInt ? nbt.getInt("SwapMaterial", -1) : -1;
+		*///?}
 		progress.read(nbt);
 		placement.read(nbt);
 		if (progress.endedUnreadableRepair()) {
@@ -1118,15 +1158,28 @@ public final class TableSession {
 		}
 		desk.read(nbt, registries);
 		// A present but unparsable dimension is damage, not "never moved": it throws, so the session is kept unreadable and unchanged (GuardedRead).
+		//? if <1.21.11 {
 		if (nbt.contains("MovedBuildDimension", NbtElement.STRING_TYPE)) {
 			movedBuildDimension = Identifier.tryParse(nbt.getString("MovedBuildDimension"));
+		//?} else {
+		/*if (Nbts.hasString(nbt, "MovedBuildDimension")) {
+			movedBuildDimension = Identifier.tryParse(nbt.getString("MovedBuildDimension", ""));
+		*///?}
 			if (movedBuildDimension == null) {
+				//? if <1.21.11 {
 				throw new IllegalArgumentException("unparsable MovedBuildDimension: " + nbt.getString("MovedBuildDimension"));
+				//?} else {
+				/*throw new IllegalArgumentException("unparsable MovedBuildDimension: " + nbt.getString("MovedBuildDimension", ""));
+				*///?}
 			}
 		} else {
 			movedBuildDimension = null;
 		}
+		//? if <1.21.11 {
 		aim = nbt.contains("Aim", NbtElement.COMPOUND_TYPE) ? AimedSpot.fromNbt(nbt.getCompound("Aim")) : null;
+		//?} else {
+		/*aim = Nbts.hasCompound(nbt, "Aim") ? AimedSpot.fromNbt(nbt.getCompoundOrEmpty("Aim")) : null;
+		*///?}
 		queue.read(nbt);
 	}
 

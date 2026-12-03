@@ -173,7 +173,11 @@ public final class SchemesPage implements TablePage {
 			ui.message("gui.the_dream_table.open_folder_failed");
 			return;
 		}
+		//? if <1.21 {
+		/*Util.getOperatingSystem().open(folder.toFile());
+		*///?} else {
 		Util.getOperatingSystem().open(folder);
+		//?}
 	}
 
 	private int listHeight() {

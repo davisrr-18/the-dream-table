@@ -44,7 +44,11 @@ class TableSessionMovedBuildTest {
 		TableSession back = session();
 		back.read(written, null);
 		assertTrue(back.movedBuild());
+		//? if <1.21.11 {
 		assertEquals("minecraft:the_nether", written.getString("MovedBuildDimension"));
+		//?} else {
+		/*assertEquals("minecraft:the_nether", written.getString("MovedBuildDimension", ""));
+		*///?}
 	}
 
 	/**

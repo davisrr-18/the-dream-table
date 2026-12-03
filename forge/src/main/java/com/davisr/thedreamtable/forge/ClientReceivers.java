@@ -1,7 +1,11 @@
 package com.davisr.thedreamtable.forge;
 
 import com.davisr.thedreamtable.TheDreamTableMod;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.packet.CustomPayload;
+//?}
 
 import java.util.Map;
 import java.util.Set;

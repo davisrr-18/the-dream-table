@@ -93,9 +93,15 @@ class FarmMirrorTest {
 		for (Direction facing : Direction.Type.HORIZONTAL) {
 			Box plain = new FarmSite(TABLE, ANCHOR, facing, false).footprint(farm);
 			Box mirrored = new FarmSite(TABLE, ANCHOR, facing, true).footprint(farm);
+			//? if <1.21 {
+			/*assertEquals(plain.getXLength(), mirrored.getXLength(), 1.0E-6, facing.asString());
+			assertEquals(plain.getYLength(), mirrored.getYLength(), 1.0E-6, facing.asString());
+			assertEquals(plain.getZLength(), mirrored.getZLength(), 1.0E-6, facing.asString());
+			*///?} else {
 			assertEquals(plain.getLengthX(), mirrored.getLengthX(), 1.0E-6, facing.asString());
 			assertEquals(plain.getLengthY(), mirrored.getLengthY(), 1.0E-6, facing.asString());
 			assertEquals(plain.getLengthZ(), mirrored.getLengthZ(), 1.0E-6, facing.asString());
+			//?}
 			assertEquals(plain.minY, mirrored.minY, 1.0E-6, facing.asString());
 			assertTrue(mirrored.contains(ANCHOR.getX() + 0.5, ANCHOR.getY() + 0.5, ANCHOR.getZ() + 0.5), facing.asString());
 		}
@@ -355,11 +361,23 @@ class FarmMirrorTest {
 		FarmSite site = new FarmSite(TABLE, ANCHOR, Direction.EAST, true);
 		areas.recordFinished(player, farm, site, Map.of());
 
+		//? if <1.21 {
+		/*FarmAreas restored = FarmAreas.read(areas.writeNbt(new NbtCompound()), null);
+		*///?} else {
 		FarmAreas restored = FarmAreas.read(areas.writeNbt(new NbtCompound(), null), null);
+		//?}
 
+		//? if <1.21 {
+		/*FarmAreas.Finished finished = restored.finishedBy(player).get(0);
+		*///?} else {
 		FarmAreas.Finished finished = restored.finishedBy(player).getFirst();
+		//?}
 		assertTrue(finished.site().mirrored());
 		assertEquals(site, finished.site());
+		//? if <1.21 {
+		/*assertEquals(areas.finishedBy(player).get(0).box(), finished.box());
+		*///?} else {
 		assertEquals(areas.finishedBy(player).getFirst().box(), finished.box());
+		//?}
 	}
 }

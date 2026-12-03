@@ -10,7 +10,11 @@ import net.minecraft.util.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+//? if 1.21.1 {
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+//?} else {
+/*import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+*///?}
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -62,7 +66,12 @@ final class NeoForgeClientEvents implements ClientEvents {
 
 	@Override
 	public void onResourcesReloaded(Identifier id, Consumer<ResourceManager> listener) {
+		//? if 1.21.1 {
 		modBus.addListener(RegisterClientReloadListenersEvent.class,
 				event -> event.registerReloadListener((SynchronousResourceReloader) listener::accept));
+		//?} else {
+		/*modBus.addListener(AddClientReloadListenersEvent.class,
+				event -> event.addListener(id, (SynchronousResourceReloader) listener::accept));
+		*///?}
 	}
 }

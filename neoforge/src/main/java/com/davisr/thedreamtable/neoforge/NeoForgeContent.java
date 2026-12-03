@@ -15,6 +15,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.HashMap;
 import java.util.Map;
+//? if 1.21.1 {
+//?} else {
+/*import java.util.Set;
+*///?}
 import java.util.function.Supplier;
 
 /**
@@ -52,6 +56,11 @@ final class NeoForgeContent implements Content {
 
 	@Override
 	public <T extends BlockEntity> BlockEntityType<T> blockEntityType(BlockEntityFactory<T> factory, Block... blocks) {
+		//? if 1.21.1 {
 		return BlockEntityType.Builder.create(factory::create, blocks).build(null);
+		//?} else {
+		/*// The constructor is private in vanilla 1.21.2+; NeoForge opens it with an access transformer.
+		return new BlockEntityType<>(factory::create, Set.of(blocks));
+		*///?}
 	}
 }

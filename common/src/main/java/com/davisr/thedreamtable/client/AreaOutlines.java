@@ -1,12 +1,29 @@
 package com.davisr.thedreamtable.client;
 
 import com.davisr.thedreamtable.platform.RenderFrame;
+//? if <1.21.11 {
 import net.minecraft.client.render.RenderLayer;
+//?} else {
+/*import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.RenderLayers;
+*///?}
 import net.minecraft.client.render.VertexConsumer;
+//? if <1.21.11 {
 import net.minecraft.client.render.WorldRenderer;
+//?} else {
+/*import net.minecraft.client.render.VertexRendering;
+*///?}
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.Box;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.util.math.ColorHelper;
+*///?}
 import net.minecraft.util.math.Vec3d;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.util.shape.VoxelShapes;
+*///?}
 
 import java.util.function.Consumer;
 
@@ -25,12 +42,27 @@ final class AreaOutlines {
 		if (context.consumers() == null || context.matrixStack() == null) {
 			return;
 		}
+		//? if <1.21.11 {
 		Vec3d camera = context.camera().getPos();
+		//?} else {
+		/*Vec3d camera = context.camera().getCameraPos();
+		*///?}
 		MatrixStack matrices = context.matrixStack();
+		//? if <1.21.11 {
 		VertexConsumer lines = context.consumers().getBuffer(RenderLayer.getLines());
+		//?} else {
+		/*VertexConsumer lines = context.consumers().getBuffer(RenderLayers.lines());
+		// Lines carry their width per vertex in 1.21.11; the game's own selection outline uses this width.
+		float width = MinecraftClient.getInstance().getWindow().getMinimumLineWidth();
+		*///?}
 		matrices.push();
 		matrices.translate(-camera.x, -camera.y, -camera.z);
+		//? if <1.21.11 {
 		boxes.accept((box, red, green, blue, alpha) -> WorldRenderer.drawBox(matrices, lines, box, red, green, blue, alpha));
+		//?} else {
+		/*boxes.accept((box, red, green, blue, alpha) ->
+				VertexRendering.drawOutline(matrices, lines, VoxelShapes.cuboid(box), 0.0, 0.0, 0.0, ColorHelper.fromFloats(alpha, red, green, blue), width));
+		*///?}
 		matrices.pop();
 	}
 }

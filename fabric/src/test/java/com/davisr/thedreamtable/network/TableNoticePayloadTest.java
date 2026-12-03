@@ -3,9 +3,15 @@ package com.davisr.thedreamtable.network;
 import com.davisr.thedreamtable.GameSetup;
 import com.davisr.thedreamtable.platform.Platform;
 import com.davisr.thedreamtable.platform.ServerNetwork;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import org.junit.jupiter.api.AfterAll;

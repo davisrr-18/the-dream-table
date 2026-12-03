@@ -1,5 +1,9 @@
 package com.davisr.thedreamtable.farm;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
 import com.davisr.thedreamtable.block.entity.MaterialLedger;
@@ -8,7 +12,10 @@ import com.davisr.thedreamtable.farm.alert.FarmAlertType;
 import net.minecraft.block.BlockState;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.nbt.NbtList;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.world.ServerWorld;
@@ -16,6 +23,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.PersistentState;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.world.PersistentStateType;
+*///?}
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
@@ -39,7 +50,12 @@ import java.util.function.UnaryOperator;
  */
 public final class FarmAreas extends PersistentState {
 	static final String STATE_KEY = "the_dream_table_farm_areas";
+	//? if <1.21 {
+	//?} elif 1.21.1 {
 	private static final Type<FarmAreas> TYPE = new Type<>(FarmAreas::new, FarmAreas::read, null);
+	//?} else {
+	/*static final PersistentStateType<FarmAreas> TYPE = SavedState.type(STATE_KEY, FarmAreas::new, nbt -> read(nbt, null), state -> state.writeNbt(new NbtCompound(), null));
+	*///?}
 	private final Map<Key, Area> areas = new LinkedHashMap<>();
 	private final Map<UUID, RepairLease> repairLeases = new LinkedHashMap<>();
 	private final Map<UUID, FarmAlerts> alerts = new LinkedHashMap<>();
@@ -75,7 +91,11 @@ public final class FarmAreas extends PersistentState {
 
 		static Key finished(UUID player, FarmSite site) {
 			BlockPos origin = site.anchor() != null ? site.anchor() : site.table();
+			//? if <1.21.11 {
 			return new Key(site.table().asLong(), player, Kind.FINISHED, origin.asLong() * 4 + site.facing().getHorizontal());
+			//?} else {
+			/*return new Key(site.table().asLong(), player, Kind.FINISHED, origin.asLong() * 4 + site.facing().getHorizontalQuarterTurns());
+			*///?}
 		}
 	}
 
@@ -110,7 +130,13 @@ public final class FarmAreas extends PersistentState {
 	}
 
 	public static FarmAreas of(ServerWorld world) {
+		//? if <1.21 {
+		/*return world.getPersistentStateManager().getOrCreate(nbt -> read(nbt, null), FarmAreas::new, STATE_KEY);
+		*///?} elif 1.21.1 {
 		return world.getPersistentStateManager().getOrCreate(TYPE, STATE_KEY);
+		//?} else {
+		/*return world.getPersistentStateManager().getOrCreate(TYPE);
+		*///?}
 	}
 
 	public void claim(Key key, Box box) {
@@ -599,7 +625,11 @@ public final class FarmAreas extends PersistentState {
 	 */
 	boolean unreadableCovers(Predicate<Box> test) {
 		for (NbtCompound raw : unreadable) {
+			//? if <1.21.11 {
 			int[] box = raw.getIntArray("Box");
+			//?} else {
+			/*int[] box = Nbts.ints(raw, "Box");
+			*///?}
 			if (box.length == 6 && test.test(new Box(box[0], box[1], box[2], box[3], box[4], box[5]))) {
 				return true;
 			}
@@ -698,21 +728,37 @@ public final class FarmAreas extends PersistentState {
 		return new Presence(blocks == 0 ? 0 : found * 100 / blocks, missing, blocks - found - missing, unloaded, needs);
 	}
 
+	//? if <1.21 {
+	/*@Override
+	public NbtCompound writeNbt(NbtCompound nbt) {
+	*///?} elif 1.21.1 {
 	@Override
 	public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+	//?} else {
+	/*/^* Writes the state in the format 1.21.1 saved; {@link #read} is its inverse. The lookup is unused. ^/
+	public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+	*///?}
 		NbtList list = new NbtList();
 		for (Map.Entry<Key, Area> entry : areas.entrySet()) {
 			NbtCompound item = new NbtCompound();
 			Key key = entry.getKey();
 			item.putLong("Table", key.table());
+			//? if <1.21.11 {
 			item.putUuid("Player", key.player());
+			//?} else {
+			/*Nbts.putUuid(item, "Player", key.player());
+			*///?}
 			item.putString("Kind", key.kind().name());
 			item.putLong("Spot", key.spot());
 			Box box = entry.getValue().box();
 			item.putIntArray("Box", new int[]{(int) box.minX, (int) box.minY, (int) box.minZ, (int) box.maxX, (int) box.maxY, (int) box.maxZ});
 			Built built = entry.getValue().built();
 			if (built != null) {
+				//? if <1.21.11 {
 				item.putUuid("InstanceId", built.instanceId());
+				//?} else {
+				/*Nbts.putUuid(item, "InstanceId", built.instanceId());
+				*///?}
 				item.putString("Farm", built.farmId());
 				item.putLong("FarmSignature", built.signature());
 				NbtCompound site = new NbtCompound();
@@ -754,11 +800,21 @@ public final class FarmAreas extends PersistentState {
 	static FarmAreas read(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
 		FarmAreas state = new FarmAreas();
 		Set<UUID> instanceIds = new HashSet<>();
+		//? if <1.21.11 {
 		NbtList list = nbt.getList("Areas", NbtElement.COMPOUND_TYPE);
+		//?} else {
+		/*NbtList list = Nbts.list(nbt, "Areas", NbtCompound.class);
+		*///?}
 		for (int index = 0; index < list.size(); index++) {
+			//? if <1.21.11 {
 			NbtCompound item = list.getCompound(index);
 			int[] box = item.getIntArray("Box");
 			if (box.length != 6 || !item.containsUuid("Player")) {
+			//?} else {
+			/*NbtCompound item = list.getCompoundOrEmpty(index);
+			int[] box = Nbts.ints(item, "Box");
+			if (box.length != 6 || !Nbts.containsUuid(item, "Player")) {
+			*///?}
 				TheDreamTableMod.LOGGER.error("Keeping farm area record #{} unchanged: it has no box or player", index);
 				state.unreadable.add(item.copy());
 				continue;
@@ -766,7 +822,11 @@ public final class FarmAreas extends PersistentState {
 			try {
 				Kind kind = kindOf(item);
 				Built built = kind == Kind.FINISHED ? readBuilt(state, item, instanceIds) : null;
+				//? if <1.21.11 {
 				Key key = new Key(item.getLong("Table"), item.getUuid("Player"), kind, item.getLong("Spot"));
+				//?} else {
+				/*Key key = new Key(item.getLong("Table", 0L), Nbts.getUuid(item, "Player"), kind, item.getLong("Spot", 0L));
+				*///?}
 				state.areas.put(key, new Area(new Box(box[0], box[1], box[2], box[3], box[4], box[5]), built));
 			} catch (RuntimeException corrupt) {
 				// One malformed record must not discard the dimension's other farms, nor be deleted by the next save.
@@ -783,24 +843,48 @@ public final class FarmAreas extends PersistentState {
 	 * matches, and are saved again with it.
 	 */
 	private static Built readBuilt(FarmAreas state, NbtCompound item, Set<UUID> instanceIds) {
+		//? if <1.21.11 {
 		UUID instanceId = item.containsUuid("InstanceId") ? item.getUuid("InstanceId") : null;
+		//?} else {
+		/*UUID instanceId = Nbts.containsUuid(item, "InstanceId") ? Nbts.getUuid(item, "InstanceId") : null;
+		*///?}
 		if (instanceId == null || !instanceIds.add(instanceId)) {
 			int salt = 0;
 			do {
+				//? if <1.21.11 {
 				String seed = item.getUuid("Player") + ":" + item.getLong("Table") + ":" + item.getLong("Spot") + ":" + salt++;
+				//?} else {
+				/*String seed = Nbts.getUuid(item, "Player") + ":" + item.getLong("Table", 0L) + ":" + item.getLong("Spot", 0L) + ":" + salt++;
+				*///?}
 				instanceId = UUID.nameUUIDFromBytes(seed.getBytes(StandardCharsets.UTF_8));
 			} while (!instanceIds.add(instanceId));
 			state.markDirty();
 		}
+		//? if <1.21.11 {
 		String farmId = FarmTemplates.baseId(item.getString("Farm"));
 		long signature = item.getLong("FarmSignature");
+		//?} else {
+		/*String farmId = FarmTemplates.baseId(item.getString("Farm", ""));
+		long signature = item.getLong("FarmSignature", 0L);
+		*///?}
 		FarmTemplate layout = null;
+		//? if <1.21.11 {
 		if (item.contains("Layout", NbtElement.COMPOUND_TYPE)) {
 			String layoutId = item.contains("LayoutId", NbtElement.STRING_TYPE)
 					? item.getString("LayoutId") : FarmTemplates.newSavedId(farmId, signature);
 			layout = TemplateCodec.decode(layoutId, item.getCompound("Layout"));
+		//?} else {
+		/*if (Nbts.hasCompound(item, "Layout")) {
+			String layoutId = Nbts.hasString(item, "LayoutId")
+					? item.getString("LayoutId", "") : FarmTemplates.newSavedId(farmId, signature);
+			layout = TemplateCodec.decode(layoutId, item.getCompoundOrEmpty("Layout"));
+		*///?}
 			FarmTemplates.keepSaved(layout);
+			//? if <1.21.11 {
 			if (!item.contains("LayoutId", NbtElement.STRING_TYPE)) {
+			//?} else {
+			/*if (!Nbts.hasString(item, "LayoutId")) {
+			*///?}
 				state.markDirty();
 			}
 		} else {
@@ -811,8 +895,13 @@ public final class FarmAreas extends PersistentState {
 			}
 		}
 		String customName = null;
+		//? if <1.21.11 {
 		if (item.contains("CustomName", NbtElement.STRING_TYPE)) {
 			FarmNames.Validation validation = FarmNames.validate(item.getString("CustomName"));
+		//?} else {
+		/*if (Nbts.hasString(item, "CustomName")) {
+			FarmNames.Validation validation = FarmNames.validate(item.getString("CustomName", ""));
+		*///?}
 			if (validation.result() == FarmNames.Result.VALID) {
 				customName = validation.name();
 			} else {
@@ -823,18 +912,39 @@ public final class FarmAreas extends PersistentState {
 		if (lease != null) {
 			state.repairLeases.put(instanceId, lease);
 		}
+		//? if <1.21.11 {
 		if (item.contains("Alerts", NbtElement.COMPOUND_TYPE)) {
 			state.alerts.put(instanceId, FarmAlerts.read(item.getCompound("Alerts")));
+		//?} else {
+		/*if (Nbts.hasCompound(item, "Alerts")) {
+			state.alerts.put(instanceId, FarmAlerts.read(item.getCompoundOrEmpty("Alerts")));
+		*///?}
 		}
+		//? if <1.21.11 {
 		if (item.contains("Production", NbtElement.COMPOUND_TYPE)) {
 			state.production.put(instanceId, FarmProduction.read(item.getCompound("Production")));
+		//?} else {
+		/*if (Nbts.hasCompound(item, "Production")) {
+			state.production.put(instanceId, FarmProduction.read(item.getCompoundOrEmpty("Production")));
+		*///?}
 		}
+		//? if <1.21.11 {
 		boolean steps = item.contains("PlacedSteps", NbtElement.LONG_ARRAY_TYPE) && item.contains("PaidSteps", NbtElement.LONG_ARRAY_TYPE);
 		BitSet placed = steps ? BitSet.valueOf(item.getLongArray("PlacedSteps")) : every(layout);
 		BitSet paid = steps ? BitSet.valueOf(item.getLongArray("PaidSteps")) : every(layout);
+		//?} else {
+		/*boolean steps = Nbts.hasLongArray(item, "PlacedSteps") && Nbts.hasLongArray(item, "PaidSteps");
+		BitSet placed = steps ? BitSet.valueOf(Nbts.longs(item, "PlacedSteps")) : every(layout);
+		BitSet paid = steps ? BitSet.valueOf(Nbts.longs(item, "PaidSteps")) : every(layout);
+		*///?}
 		// Collaborator, invite and payer data saved by earlier versions is not read and is dropped on the next save.
+		//? if <1.21.11 {
 		return new Built(instanceId, farmId, signature, FarmSite.read(item.getCompound("Site")), MaterialLedger.readSwaps(item), customName,
 				item.getLong("FinishedAt"), layout, placed, paid);
+		//?} else {
+		/*return new Built(instanceId, farmId, signature, FarmSite.read(item.getCompoundOrEmpty("Site")), MaterialLedger.readSwaps(item), customName,
+				item.getLong("FinishedAt", 0L), layout, placed, paid);
+		*///?}
 	}
 
 	/** A copy of the design under its saved id, kept in {@link FarmTemplates} so builds and take-aparts can find it. */
@@ -846,13 +956,25 @@ public final class FarmAreas extends PersistentState {
 
 	/** Areas saved by 1.1.3 only had a Dismantling flag. */
 	private static Kind kindOf(NbtCompound item) {
+		//? if <1.21.11 {
 		if (item.contains("Kind", NbtElement.STRING_TYPE)) {
+		//?} else {
+		/*if (Nbts.hasString(item, "Kind")) {
+		*///?}
 			for (Kind kind : Kind.values()) {
+				//? if <1.21.11 {
 				if (kind.name().equals(item.getString("Kind"))) {
+				//?} else {
+				/*if (kind.name().equals(item.getString("Kind", ""))) {
+				*///?}
 					return kind;
 				}
 			}
 		}
+		//? if <1.21.11 {
 		return item.getBoolean("Dismantling") ? Kind.DISMANTLE : Kind.BUILD;
+		//?} else {
+		/*return item.getBoolean("Dismantling", false) ? Kind.DISMANTLE : Kind.BUILD;
+		*///?}
 	}
 }

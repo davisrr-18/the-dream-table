@@ -2,10 +2,17 @@ package com.davisr.thedreamtable.screen.ui;
 
 import com.davisr.thedreamtable.screen.ui.layout.LayoutMode;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
+//? if <1.21.11 {
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+//?} else {
+//?}
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import org.junit.jupiter.api.Test;
 
+//? if <1.21.11 {
+//?} else {
+/*import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+*///?}
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -66,10 +73,19 @@ class ScreenGeometryTest {
 		ScreenGeometry wide = ScreenGeometry.calculate(420, 240, 0, false);
 
 		assertEquals(1, compact.columns().size());
+		//? if <1.21 {
+		/*assertEquals(168, compact.columns().get(0).width());
+		*///?} else {
 		assertEquals(168, compact.columns().getFirst().width());
+		//?}
 		assertEquals(2, wide.columns().size());
+		//? if <1.21 {
+		/*assertEquals(168, wide.columns().get(0).width());
+		assertEquals(168, wide.columns().get(wide.columns().size() - 1).width());
+		*///?} else {
 		assertEquals(168, wide.columns().getFirst().width());
 		assertEquals(168, wide.columns().getLast().width());
+		//?}
 	}
 
 	@Test

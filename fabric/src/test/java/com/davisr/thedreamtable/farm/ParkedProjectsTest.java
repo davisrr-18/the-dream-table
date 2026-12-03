@@ -1,11 +1,22 @@
 package com.davisr.thedreamtable.farm;
 
 import com.davisr.thedreamtable.GameSetup;
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.block.entity.AimedSpot;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.nbt.NbtInt;
 import net.minecraft.nbt.NbtList;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.nbt.NbtString;
+*///?}
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -26,8 +37,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ParkedProjectsTest {
 	private static final UUID PLAYER = UUID.fromString("10000000-0000-0000-0000-000000000001");
 	private static final UUID OTHER = UUID.fromString("20000000-0000-0000-0000-000000000002");
+	//? if <1.21 {
+	/*private static final Identifier OVERWORLD = new Identifier("minecraft", "overworld");
+	private static final Identifier NETHER = new Identifier("minecraft", "the_nether");
+	*///?} else {
 	private static final Identifier OVERWORLD = Identifier.of("minecraft", "overworld");
 	private static final Identifier NETHER = Identifier.of("minecraft", "the_nether");
+	//?}
 	private static final BlockPos ANCHOR = new BlockPos(640, 70, -20);
 
 	@BeforeAll
@@ -59,7 +75,11 @@ class ParkedProjectsTest {
 
 	private static String take(ParkedProjects parked, UUID player) {
 		List<String> taken = new ArrayList<>();
+		//? if <1.21.11 {
 		parked.restore(player, saved -> taken.add(saved.getString("SelectedFarm")));
+		//?} else {
+		/*parked.restore(player, saved -> taken.add(saved.getString("SelectedFarm", "")));
+		*///?}
 		return taken.isEmpty() ? null : taken.get(0);
 	}
 
@@ -89,8 +109,13 @@ class ParkedProjectsTest {
 		parked.park(PLAYER, project("good"));
 		List<String> offered = new ArrayList<>();
 		assertTrue(parked.restore(PLAYER, saved -> {
+			//? if <1.21.11 {
 			offered.add(saved.getString("SelectedFarm"));
 			return !saved.getString("SelectedFarm").equals("unreadable");
+			//?} else {
+			/*offered.add(saved.getString("SelectedFarm", ""));
+			return !saved.getString("SelectedFarm", "").equals("unreadable");
+			*///?}
 		}));
 		assertEquals(List.of("unreadable", "good"), offered);
 		assertEquals(1, parked.count(PLAYER));
@@ -131,7 +156,11 @@ class ParkedProjectsTest {
 		full.putString("SomethingALaterVersionWrites", "kept");
 		parked.park(PLAYER, full);
 		parked.park(OTHER, project("theirs"));
+		//? if <1.21 {
+		/*ParkedProjects read = ParkedProjects.read(parked.writeNbt(new NbtCompound()), null);
+		*///?} else {
 		ParkedProjects read = ParkedProjects.read(parked.writeNbt(new NbtCompound(), null), null);
+		//?}
 		assertEquals(1, read.count(PLAYER));
 		assertEquals(1, read.count(OTHER));
 		List<NbtCompound> back = new ArrayList<>();
@@ -142,16 +171,29 @@ class ParkedProjectsTest {
 	/** A project kept with its aimed spot comes back with the same spot, saved and read back through the file. */
 	@Test
 	void aKeptSpotComesBackWithTheProject() {
+		//? if <1.21 {
+		/*AimedSpot spot = new AimedSpot(new BlockPos(640, 70, -20), Direction.EAST, true, new Identifier("minecraft", "overworld"));
+		*///?} else {
 		AimedSpot spot = new AimedSpot(new BlockPos(640, 70, -20), Direction.EAST, true, Identifier.of("minecraft", "overworld"));
+		//?}
 		NbtCompound kept = project("farm");
 		kept.put("Aim", spot.toNbt());
 		ParkedProjects parked = new ParkedProjects();
 		parked.park(PLAYER, kept);
+		//? if <1.21 {
+		/*ParkedProjects read = ParkedProjects.read(parked.writeNbt(new NbtCompound()), null);
+		*///?} else {
 		ParkedProjects read = ParkedProjects.read(parked.writeNbt(new NbtCompound(), null), null);
+		//?}
 		List<NbtCompound> back = new ArrayList<>();
 		read.restore(PLAYER, back::add);
+		//? if <1.21.11 {
 		assertEquals(spot, AimedSpot.fromNbt(back.get(0).getCompound("Aim")));
 		assertEquals("farm", back.get(0).getString("SelectedFarm"));
+		//?} else {
+		/*assertEquals(spot, AimedSpot.fromNbt(back.get(0).getCompoundOrEmpty("Aim")));
+		assertEquals("farm", back.get(0).getString("SelectedFarm", ""));
+		*///?}
 	}
 
 	@Test
@@ -170,16 +212,34 @@ class ParkedProjectsTest {
 		assertEquals(ParkedProjects.MAX_PER_PLAYER, read.count(PLAYER));
 		assertEquals(0, read.count(OTHER));
 		assertTrue(read.canPark(OTHER));
+		//? if <1.21 {
+		/*NbtCompound written = read.writeNbt(new NbtCompound()).getCompound("Players");
+		*///?} elif 1.21.1 {
 		NbtCompound written = read.writeNbt(new NbtCompound(), null).getCompound("Players");
+		//?} else {
+		/*NbtCompound written = read.writeNbt(new NbtCompound(), null).getCompoundOrEmpty("Players");
+		*///?}
 		assertTrue(written.contains("not-a-uuid"));
+		//? if <1.21.11 {
 		assertEquals(ParkedProjects.MAX_PER_PLAYER + 5, written.getList(PLAYER.toString(), NbtElement.COMPOUND_TYPE).size());
+		//?} else {
+		/*assertEquals(ParkedProjects.MAX_PER_PLAYER + 5, written.getListOrEmpty(PLAYER.toString()).size());
+		*///?}
 		assertEquals("farm_" + (ParkedProjects.MAX_PER_PLAYER + 4),
+				//? if <1.21.11 {
 				written.getList(PLAYER.toString(), NbtElement.COMPOUND_TYPE).getCompound(ParkedProjects.MAX_PER_PLAYER + 4).getString("SelectedFarm"));
+				//?} else {
+				/*written.getListOrEmpty(PLAYER.toString()).getCompoundOrEmpty(ParkedProjects.MAX_PER_PLAYER + 4).getString("SelectedFarm", ""));
+				*///?}
 	}
 
 	private static NbtCompound hold(UUID player) {
 		NbtCompound entry = new NbtCompound();
+		//? if <1.21.11 {
 		entry.putUuid("Player", player);
+		//?} else {
+		/*Nbts.putUuid(entry, "Player", player);
+		*///?}
 		entry.putString("World", "minecraft:overworld");
 		entry.putLong("Table", 5L);
 		entry.put("Project", project("held"));
@@ -196,10 +256,21 @@ class ParkedProjectsTest {
 		holds.add(bad);
 		NbtCompound nbt = new NbtCompound();
 		nbt.put("Held", holds);
+		//? if <1.21 {
+		/*NbtList written = ParkedProjects.read(nbt, null).writeNbt(new NbtCompound()).getList("Held", NbtElement.COMPOUND_TYPE);
+		*///?} elif 1.21.1 {
 		NbtList written = ParkedProjects.read(nbt, null).writeNbt(new NbtCompound(), null).getList("Held", NbtElement.COMPOUND_TYPE);
+		//?} else {
+		/*NbtList written = ParkedProjects.read(nbt, null).writeNbt(new NbtCompound(), null).getListOrEmpty("Held");
+		*///?}
 		assertEquals(2, written.size());
+		//? if <1.21.11 {
 		assertEquals(hold(PLAYER), written.getCompound(0));
 		assertEquals(bad, written.getCompound(1));
+		//?} else {
+		/*assertEquals(hold(PLAYER), written.getCompoundOrEmpty(0));
+		assertEquals(bad, written.getCompoundOrEmpty(1));
+		*///?}
 	}
 
 	@Test
@@ -214,11 +285,44 @@ class ParkedProjectsTest {
 		nbt.put("Players", players);
 		ParkedProjects read = ParkedProjects.read(nbt, null);
 		assertEquals(0, read.count(OTHER));
+		//? if <1.21 {
+		/*NbtCompound written = read.writeNbt(new NbtCompound()).getCompound("Players");
+		assertEquals(odd, written.getCompound("not-a-uuid"));
+		*///?} elif 1.21.1 {
 		NbtCompound written = read.writeNbt(new NbtCompound(), null).getCompound("Players");
 		assertEquals(odd, written.getCompound("not-a-uuid"));
+		//?} else {
+		/*NbtCompound written = read.writeNbt(new NbtCompound(), null).getCompoundOrEmpty("Players");
+		assertEquals(odd, written.getCompoundOrEmpty("not-a-uuid"));
+		*///?}
 		assertEquals(ints, written.get(OTHER.toString()));
 	}
 
+	//? if <1.21.11 {
+	//?} else {
+	/*/^* A 1.21.11 list may hold a project beside a value that is not a compound: both are written back, the project readable. ^/
+	@Test
+	void aProjectBesideANonCompoundElementKeepsBothWhenWrittenAndReadBack() {
+		NbtCompound kept = project("kept");
+		NbtList mixed = new NbtList();
+		mixed.add(kept);
+		mixed.add(NbtString.of("stray"));
+		NbtCompound players = new NbtCompound();
+		players.put(PLAYER.toString(), mixed);
+		NbtCompound nbt = new NbtCompound();
+		nbt.put("Players", players);
+		ParkedProjects first = ParkedProjects.read(nbt, null);
+		assertEquals(1, first.count(PLAYER));
+		ParkedProjects second = ParkedProjects.read(first.writeNbt(new NbtCompound(), null), null);
+		assertEquals(1, second.count(PLAYER));
+		NbtList written = second.writeNbt(new NbtCompound(), null).getCompoundOrEmpty("Players").getListOrEmpty(PLAYER.toString());
+		assertEquals(2, written.size());
+		assertEquals(kept, written.getCompoundOrEmpty(0));
+		assertEquals(NbtString.of("stray"), written.get(1));
+		assertEquals("kept", take(second, PLAYER));
+	}
+
+	*///?}
 	@Test
 	void aPlayerWhoBecomesReadableAgainHasNoDuplicates() {
 		NbtList mixed = new NbtList();
@@ -232,9 +336,19 @@ class ParkedProjectsTest {
 		ParkedProjects read = ParkedProjects.read(nbt, null);
 		assertEquals("farm_0", take(read, PLAYER));
 		assertTrue(read.park(PLAYER, project("new")));
+		//? if <1.21 {
+		/*NbtList written = read.writeNbt(new NbtCompound()).getCompound("Players").getList(PLAYER.toString(), NbtElement.COMPOUND_TYPE);
+		*///?} elif 1.21.1 {
 		NbtList written = read.writeNbt(new NbtCompound(), null).getCompound("Players").getList(PLAYER.toString(), NbtElement.COMPOUND_TYPE);
+		//?} else {
+		/*NbtList written = read.writeNbt(new NbtCompound(), null).getCompoundOrEmpty("Players").getListOrEmpty(PLAYER.toString());
+		*///?}
 		assertEquals(ParkedProjects.MAX_PER_PLAYER + 1, written.size());
+		//? if <1.21.11 {
 		assertEquals("farm_16", written.getCompound(written.size() - 1).getString("SelectedFarm"));
+		//?} else {
+		/*assertEquals("farm_16", written.getCompoundOrEmpty(written.size() - 1).getString("SelectedFarm", ""));
+		*///?}
 	}
 
 	@Test
@@ -245,7 +359,13 @@ class ParkedProjectsTest {
 		}
 		NbtCompound nbt = new NbtCompound();
 		nbt.put("Players", players);
+		//? if <1.21 {
+		/*assertEquals(ParkedProjects.MAX_RAW, ParkedProjects.read(nbt, null).writeNbt(new NbtCompound()).getCompound("Players").getKeys().size());
+		*///?} elif 1.21.1 {
 		assertEquals(ParkedProjects.MAX_RAW, ParkedProjects.read(nbt, null).writeNbt(new NbtCompound(), null).getCompound("Players").getKeys().size());
+		//?} else {
+		/*assertEquals(ParkedProjects.MAX_RAW, ParkedProjects.read(nbt, null).writeNbt(new NbtCompound(), null).getCompoundOrEmpty("Players").getKeys().size());
+		*///?}
 	}
 
 	/** A kept build keeps its farm's area in the world it stands in, so nothing else may build or clear there while it waits. */
@@ -301,7 +421,11 @@ class ParkedProjectsTest {
 		Box area = footprint(ANCHOR, Direction.SOUTH);
 		ParkedProjects parked = new ParkedProjects();
 		parked.hold(SEAT, build(OVERWORLD, ANCHOR, Direction.SOUTH));
+		//? if <1.21 {
+		/*ParkedProjects read = ParkedProjects.read(parked.writeNbt(new NbtCompound()), null);
+		*///?} else {
 		ParkedProjects read = ParkedProjects.read(parked.writeNbt(new NbtCompound(), null), null);
+		//?}
 		assertTrue(read.reserves(OVERWORLD, box -> box.intersects(area)));
 		assertFalse(read.reserves(OVERWORLD, box -> box.intersects(area), SEAT));
 		read.release(SEAT);
@@ -351,7 +475,11 @@ class ParkedProjectsTest {
 		parked.park(PLAYER, build(OVERWORLD, ANCHOR, Direction.SOUTH));
 		assertFalse(parked.restore(PLAYER, saved -> false));
 		assertTrue(parked.reserves(OVERWORLD, box -> box.intersects(area)));
+		//? if <1.21 {
+		/*ParkedProjects read = ParkedProjects.read(parked.writeNbt(new NbtCompound()), null);
+		*///?} else {
 		ParkedProjects read = ParkedProjects.read(parked.writeNbt(new NbtCompound(), null), null);
+		//?}
 		assertTrue(read.reserves(OVERWORLD, box -> box.intersects(area)));
 	}
 

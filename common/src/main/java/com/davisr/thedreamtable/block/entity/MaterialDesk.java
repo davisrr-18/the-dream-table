@@ -1,5 +1,10 @@
 package com.davisr.thedreamtable.block.entity;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.DataFixes;
+import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.Handover;
 import net.minecraft.block.BlockState;
@@ -8,7 +13,10 @@ import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.ItemScatterer;
 import net.minecraft.util.math.BlockPos;
@@ -245,7 +253,15 @@ final class MaterialDesk {
 	// Saving
 
 	void write(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+		//? if <1.21 {
+		/*nbt.put("Materials", slots.toNbtList());
+		*///?} elif 1.21.1 {
 		nbt.put("Materials", slots.toNbtList(registries));
+		//?} else {
+		/*nbt.put("Materials", Nbts.writeItems(slots.getHeldStacks(), registries));
+		// The stacks are in this game's format; a save without the stamp (1.21.1) reads as written by 1.21.1.
+		nbt.putInt("DataVersion", DataFixes.current());
+		*///?}
 		ledger.write(nbt);
 	}
 
@@ -257,8 +273,19 @@ final class MaterialDesk {
 		adjusting = true;
 		try {
 			slots.clear();
+			//? if <1.21 {
+			/*if (nbt.contains("Materials", NbtElement.LIST_TYPE)) {
+				slots.readNbtList(nbt.getList("Materials", NbtElement.COMPOUND_TYPE));
+			*///?} elif 1.21.1 {
 			if (nbt.contains("Materials", NbtElement.LIST_TYPE)) {
 				slots.readNbtList(nbt.getList("Materials", NbtElement.COMPOUND_TYPE), registries);
+			//?} else {
+			/*if (Nbts.hasList(nbt, "Materials")) {
+				int from = nbt.getInt("DataVersion", DataFixes.ASSUMED);
+				for (ItemStack stack : Nbts.readItems(nbt.getListOrEmpty("Materials"), registries, from)) {
+					slots.addStack(stack);
+				}
+			*///?}
 			}
 		} finally {
 			adjusting = false;

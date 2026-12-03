@@ -93,10 +93,17 @@ class SessionQueueTest {
 		assertEquals(SessionQueue.MAX, restored.queuedFarms().size());
 		NbtCompound written = new NbtCompound();
 		restored.write(written, null);
+		//? if <1.21.11 {
 		NbtList merged = written.getList("Queue", 10);
 		assertEquals(kept.getCompound(0), merged.getCompound(0), "the project's own queue stays first");
 		assertEquals(kept.getCompound(4), merged.getCompound(4));
 		assertEquals(entries(5).getCompound(0), merged.getCompound(5), "then the current queue, cut at the cap");
+		//?} else {
+		/*NbtList merged = written.getListOrEmpty("Queue");
+		assertEquals(kept.getCompoundOrEmpty(0), merged.getCompoundOrEmpty(0), "the project's own queue stays first");
+		assertEquals(kept.getCompoundOrEmpty(4), merged.getCompoundOrEmpty(4));
+		assertEquals(entries(5).getCompoundOrEmpty(0), merged.getCompoundOrEmpty(5), "then the current queue, cut at the cap");
+		*///?}
 	}
 
 	@Test
@@ -128,10 +135,19 @@ class SessionQueueTest {
 		TableSession back = session();
 		back.read(written, null);
 		assertEquals(List.of(FarmOptions.CROP.id(), CANE, FarmOptions.BAMBOO.id()), back.queuedFarms());
+		//? if <1.21.11 {
 		assertEquals(list, written.getList("Queue", 10));
 		NbtCompound second = written.getList("Queue", 10).getCompound(1);
+		//?} else {
+		/*assertEquals(list, written.getListOrEmpty("Queue"));
+		NbtCompound second = written.getListOrEmpty("Queue").getCompoundOrEmpty(1);
+		*///?}
 		assertEquals(swaps, MaterialLedger.readSwaps(second));
+		//? if <1.21.11 {
 		assertEquals(AimedSpot.fromNbt(list.getCompound(1).getCompound("Aim")), AimedSpot.fromNbt(second.getCompound("Aim")));
+		//?} else {
+		/*assertEquals(AimedSpot.fromNbt(list.getCompoundOrEmpty(1).getCompoundOrEmpty("Aim")), AimedSpot.fromNbt(second.getCompoundOrEmpty("Aim")));
+		*///?}
 	}
 
 	@Test
@@ -143,8 +159,13 @@ class SessionQueueTest {
 		assertEquals(SessionQueue.MAX, read.queuedFarms().size());
 		NbtCompound written = new NbtCompound();
 		read.write(written, null);
+		//? if <1.21.11 {
 		assertEquals(SessionQueue.MAX, written.getList("Queue", 10).size());
 		assertEquals(entries(SessionQueue.MAX), written.getList("Queue", 10), "the first eight stay, in order");
+		//?} else {
+		/*assertEquals(SessionQueue.MAX, written.getListOrEmpty("Queue").size());
+		assertEquals(entries(SessionQueue.MAX), written.getListOrEmpty("Queue"), "the first eight stay, in order");
+		*///?}
 	}
 
 	@Test
@@ -166,7 +187,11 @@ class SessionQueueTest {
 		read.read(saved, null);
 		NbtCompound written = new NbtCompound();
 		read.write(written, null);
+		//? if <1.21.11 {
 		assertFalse(written.getList("Queue", 10).getCompound(0).contains("Junk"));
+		//?} else {
+		/*assertFalse(written.getListOrEmpty("Queue").getCompoundOrEmpty(0).contains("Junk"));
+		*///?}
 		assertEquals(List.of(CANE), read.queuedFarms());
 	}
 
@@ -193,16 +218,32 @@ class SessionQueueTest {
 		saved.put("Queue", list);
 		TableSession read = session();
 		read.read(saved, null);
+		//? if <1.21.11 {
 		NbtList copy = read.writeForClient().getList("Queue", 10);
+		//?} else {
+		/*NbtList copy = read.writeForClient().getListOrEmpty("Queue");
+		*///?}
 		assertEquals(3, copy.size());
+		//? if <1.21.11 {
 		assertEquals(Set.of("SelectedFarm", "Dimension", "Box"), copy.getCompound(0).getKeys());
 		assertEquals(OVERWORLD.toString(), copy.getCompound(0).getString("Dimension"));
 		Box expected = SessionQueue.footprint(list.getCompound(0), OVERWORLD);
+		//?} else {
+		/*assertEquals(Set.of("SelectedFarm", "Dimension", "Box"), copy.getCompoundOrEmpty(0).getKeys());
+		assertEquals(OVERWORLD.toString(), copy.getCompoundOrEmpty(0).getString("Dimension", ""));
+		Box expected = SessionQueue.footprint(list.getCompoundOrEmpty(0), OVERWORLD);
+		*///?}
 		assertNotNull(expected);
 		assertArrayEquals(new int[] {(int) expected.minX, (int) expected.minY, (int) expected.minZ, (int) expected.maxX, (int) expected.maxY, (int) expected.maxZ},
+				//? if <1.21.11 {
 				copy.getCompound(0).getIntArray("Box"));
 		assertEquals(Set.of("SelectedFarm"), copy.getCompound(1).getKeys(), "an unknown farm sends no box");
 		assertEquals(NETHER.toString(), copy.getCompound(2).getString("Dimension"), "a farm queued in another world still carries its own");
+				//?} else {
+				/*copy.getCompoundOrEmpty(0).getIntArray("Box").orElseThrow());
+		assertEquals(Set.of("SelectedFarm"), copy.getCompoundOrEmpty(1).getKeys(), "an unknown farm sends no box");
+		assertEquals(NETHER.toString(), copy.getCompoundOrEmpty(2).getString("Dimension", ""), "a farm queued in another world still carries its own");
+				*///?}
 		assertFalse(session().writeForClient().contains("Queue"));
 	}
 
@@ -220,13 +261,26 @@ class SessionQueueTest {
 		TableSession client = session();
 		client.read(copy, null);
 		assertEquals(3, client.queuedFarms().size());
+		//? if <1.21.11 {
 		assertEquals(List.of(new SessionQueue.Area(OVERWORLD, SessionQueue.footprint(list.getCompound(0), OVERWORLD)),
 				new SessionQueue.Area(NETHER, SessionQueue.footprint(list.getCompound(2), NETHER))), client.queuedAreas());
+		//?} else {
+		/*assertEquals(List.of(new SessionQueue.Area(OVERWORLD, SessionQueue.footprint(list.getCompoundOrEmpty(0), OVERWORLD)),
+				new SessionQueue.Area(NETHER, SessionQueue.footprint(list.getCompoundOrEmpty(2), NETHER))), client.queuedAreas());
+		*///?}
 		NbtCompound resaved = new NbtCompound();
 		client.write(resaved, null);
+		//? if <1.21.11 {
 		assertTrue(Set.of("SelectedFarm", "Swaps", "Aim").containsAll(resaved.getList("Queue", 10).getCompound(0).getKeys()), "no Dimension or Box is saved");
+		//?} else {
+		/*assertTrue(Set.of("SelectedFarm", "Swaps", "Aim").containsAll(resaved.getListOrEmpty("Queue").getCompoundOrEmpty(0).getKeys()), "no Dimension or Box is saved");
+		*///?}
 
+		//? if <1.21.11 {
 		copy.getList("Queue", 10).getCompound(0).putIntArray("Box", new int[] {1, 2, 3});
+		//?} else {
+		/*copy.getListOrEmpty("Queue").getCompoundOrEmpty(0).putIntArray("Box", new int[] {1, 2, 3});
+		*///?}
 		TableSession damaged = session();
 		damaged.read(copy, null);
 		assertEquals(1, damaged.queuedAreas().size(), "a box of the wrong length is dropped, the farm name stays");

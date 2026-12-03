@@ -6,10 +6,17 @@ import com.davisr.thedreamtable.block.entity.TableSession;
 import com.davisr.thedreamtable.farm.FarmGeometry;
 import com.davisr.thedreamtable.farm.FarmSite;
 import com.davisr.thedreamtable.platform.Platform;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.PacketCodecs;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -22,13 +29,31 @@ import net.minecraft.util.math.Direction;
  * so the hologram turns red and the reason shows right away.
  */
 public record CheckPlacementPayload(BlockPos table, BlockPos anchor, Direction facing, boolean mirrored, boolean announce) implements CustomPayload {
+	//? if <1.21 {
+	/*public static final Id<CheckPlacementPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "check_placement"));
+	*///?} else {
 	public static final Id<CheckPlacementPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "check_placement"));
+	//?}
 	public static final PacketCodec<RegistryByteBuf, CheckPlacementPayload> CODEC = PacketCodec.tuple(
+			//? if <1.21 {
+			/*PacketCodecs.BLOCK_POS, CheckPlacementPayload::table,
+			PacketCodecs.BLOCK_POS, CheckPlacementPayload::anchor,
+			PacketCodecs.DIRECTION, CheckPlacementPayload::facing,
+			PacketCodecs.BOOL, CheckPlacementPayload::mirrored,
+			PacketCodecs.BOOL, CheckPlacementPayload::announce,
+			*///?} elif 1.21.1 {
 			BlockPos.PACKET_CODEC, CheckPlacementPayload::table,
 			BlockPos.PACKET_CODEC, CheckPlacementPayload::anchor,
 			Direction.PACKET_CODEC, CheckPlacementPayload::facing,
 			PacketCodecs.BOOL, CheckPlacementPayload::mirrored,
 			PacketCodecs.BOOL, CheckPlacementPayload::announce,
+			//?} else {
+			/*BlockPos.PACKET_CODEC, CheckPlacementPayload::table,
+			BlockPos.PACKET_CODEC, CheckPlacementPayload::anchor,
+			Direction.PACKET_CODEC, CheckPlacementPayload::facing,
+			PacketCodecs.BOOLEAN, CheckPlacementPayload::mirrored,
+			PacketCodecs.BOOLEAN, CheckPlacementPayload::announce,
+			*///?}
 			CheckPlacementPayload::new
 	);
 
@@ -61,7 +86,11 @@ public record CheckPlacementPayload(BlockPos table, BlockPos anchor, Direction f
 			if (player.isSpectator()) {
 				return;
 			}
+			//? if <1.21.11 {
 			if (player.squaredDistanceTo(payload.table().toCenterPos()) > MAX_DISTANCE * MAX_DISTANCE || !(player.getWorld() instanceof ServerWorld world)) {
+			//?} else {
+			/*if (player.squaredDistanceTo(payload.table().toCenterPos()) > MAX_DISTANCE * MAX_DISTANCE || !(player.getEntityWorld() instanceof ServerWorld world)) {
+			*///?}
 				return;
 			}
 			if (!(world.getBlockEntity(payload.table()) instanceof DreamTableBlockEntity blockEntity)) {
@@ -73,7 +102,11 @@ public record CheckPlacementPayload(BlockPos table, BlockPos anchor, Direction f
 				return;
 			}
 			Direction facing = PlaceFarmPayload.horizontal(payload.facing(), player);
+			//? if <1.21.11 {
 			long now = player.getServer().getTicks();
+			//?} else {
+			/*long now = player.getEntityWorld().getServer().getTicks();
+			*///?}
 			Question question = new Question(payload.table(), payload.anchor(), facing, payload.mirrored(), payload.announce(), table.getSelectedFarm());
 			PlacementResultPayload result = RECENT.get(player.getUuid(), question, now);
 			if (result == null) {

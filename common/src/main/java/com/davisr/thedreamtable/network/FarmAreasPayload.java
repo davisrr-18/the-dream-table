@@ -4,10 +4,17 @@ import com.davisr.thedreamtable.DreamTableConfig;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAreas;
 import com.davisr.thedreamtable.platform.Platform;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.PacketCodecs;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
@@ -26,7 +33,11 @@ import java.util.UUID;
  * asked to watch are remembered so the outlines return by themselves when it is turned back on.
  */
 public record FarmAreasPayload(List<Area> areas) implements CustomPayload {
+	//? if <1.21 {
+	/*public static final Id<FarmAreasPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "farm_areas"));
+	*///?} else {
 	public static final Id<FarmAreasPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "farm_areas"));
+	//?}
 	private static final int MAX_AREAS = 256;
 	private static final int RADIUS = 160;
 	private static final int INTERVAL_TICKS = 40;
@@ -67,7 +78,11 @@ public record FarmAreasPayload(List<Area> areas) implements CustomPayload {
 		Platform.network().registerClientToServer(WatchAreasPayload.ID, WatchAreasPayload.CODEC, (payload, player) -> {
 			if (payload.watch()) {
 				WATCHERS.add(player.getUuid());
+				//? if <1.21.11 {
 				if (DreamTableConfig.showOtherFarmsEnabled() && STARTS.allow(player.getUuid(), player.getServer().getTicks())) {
+				//?} else {
+				/*if (DreamTableConfig.showOtherFarmsEnabled() && STARTS.allow(player.getUuid(), player.getEntityWorld().getServer().getTicks())) {
+				*///?}
 					send(player);
 				}
 			} else {
@@ -112,7 +127,11 @@ public record FarmAreasPayload(List<Area> areas) implements CustomPayload {
 			return;
 		}
 		List<Area> areas = new ArrayList<>();
+		//? if <1.21.11 {
 		for (FarmAreas.View view : FarmAreas.of(player.getServerWorld()).near(player.getBlockPos(), RADIUS, player.getUuid())) {
+		//?} else {
+		/*for (FarmAreas.View view : FarmAreas.of(player.getEntityWorld()).near(player.getBlockPos(), RADIUS, player.getUuid())) {
+		*///?}
 			if (areas.size() >= MAX_AREAS) {
 				break;
 			}
@@ -128,9 +147,17 @@ public record FarmAreasPayload(List<Area> areas) implements CustomPayload {
 
 	/** Turns the area updates on or off for the sending player, following their Options setting. */
 	public record WatchAreasPayload(boolean watch) implements CustomPayload {
+		//? if <1.21 {
+		/*public static final Id<WatchAreasPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "watch_areas"));
+		*///?} else {
 		public static final Id<WatchAreasPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "watch_areas"));
+		//?}
 		public static final PacketCodec<RegistryByteBuf, WatchAreasPayload> CODEC = PacketCodec.tuple(
+				//? if <1.21.11 {
 				PacketCodecs.BOOL, WatchAreasPayload::watch,
+				//?} else {
+				/*PacketCodecs.BOOLEAN, WatchAreasPayload::watch,
+				*///?}
 				WatchAreasPayload::new
 		);
 

@@ -58,7 +58,13 @@ class CaptureFilesTest {
 		CaptureFiles.Saved saved = CaptureFiles.save(folder, List.of(), "farm", data("first"));
 		assertNull(saved.problem());
 		assertEquals("farm.nbt", saved.fileName());
+		//? if <1.21 {
+		/*assertEquals("first", NbtIo.readCompressed(folder.resolve("farm.nbt").toFile()).getString("marker"));
+		*///?} elif 1.21.1 {
 		assertEquals("first", NbtIo.readCompressed(folder.resolve("farm.nbt"), net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes()).getString("marker"));
+		//?} else {
+		/*assertEquals("first", NbtIo.readCompressed(folder.resolve("farm.nbt"), net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes()).getString("marker", ""));
+		*///?}
 		try (Stream<Path> files = Files.list(folder)) {
 			assertEquals(List.of("farm.nbt"), files.map(path -> path.getFileName().toString()).toList(), "no temporary file is left");
 		}
@@ -72,7 +78,13 @@ class CaptureFilesTest {
 		Files.writeString(folder.resolve("Big.NBT"), "mine");
 		assertEquals(CaptureProblem.Kind.EXISTS, CaptureFiles.save(folder, List.of(), "big", data("third")).problem().kind());
 		assertEquals("mine", Files.readString(folder.resolve("Big.NBT")));
+		//? if <1.21 {
+		/*assertEquals("first", NbtIo.readCompressed(folder.resolve("farm.nbt").toFile()).getString("marker"));
+		*///?} elif 1.21.1 {
 		assertEquals("first", NbtIo.readCompressed(folder.resolve("farm.nbt"), net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes()).getString("marker"));
+		//?} else {
+		/*assertEquals("first", NbtIo.readCompressed(folder.resolve("farm.nbt"), net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes()).getString("marker", ""));
+		*///?}
 		try (Stream<Path> files = Files.list(folder)) {
 			assertEquals(2, files.count(), "a refused save leaves no temporary file");
 		}

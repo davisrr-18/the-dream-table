@@ -2,7 +2,10 @@ package com.davisr.thedreamtable.farm;
 
 import com.davisr.thedreamtable.DreamTableConfig;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import org.junit.jupiter.api.Test;
@@ -24,9 +27,17 @@ class FarmLoaderReadTest {
 		NbtCompound nbt = new NbtCompound();
 		nbt.put("Players", players);
 
+		//? if <1.21 {
+		/*NbtCompound written = FarmLoader.read(nbt, null).writeNbt(new NbtCompound());
+		*///?} else {
 		NbtCompound written = FarmLoader.read(nbt, null).writeNbt(new NbtCompound(), null);
+		//?}
 
 		assertEquals(DreamTableConfig.MAX_LOADED_LIMIT,
+				//? if <1.21.11 {
 				written.getCompound("Players").getList(player.toString(), NbtElement.STRING_TYPE).size());
+				//?} else {
+				/*written.getCompoundOrEmpty("Players").getListOrEmpty(player.toString()).size());
+				*///?}
 	}
 }

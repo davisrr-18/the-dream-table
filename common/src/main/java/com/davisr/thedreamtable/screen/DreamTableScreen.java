@@ -41,15 +41,26 @@ import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 import com.davisr.thedreamtable.screen.ui.layout.LayoutMode;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import net.minecraft.client.MinecraftClient;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.client.gui.Click;
+*///?}
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.widget.EditBoxWidget;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.client.input.KeyInput;
+*///?}
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+//? if <1.21 {
+//?} else {
 import net.minecraft.screen.slot.Slot;
+//?}
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
@@ -79,8 +90,13 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private SearchBox search;
 	private String searchText = "";
 	private FeedbackForm feedback;
+	//? if <1.21.11 {
 	/** The feedback box this screen has registered as a child; FeedbackForm may replace it when its width changes. */
 	private EditBoxWidget feedbackChild;
+	//?} else {
+	/*/^* The feedback box registered as a child; {@link FeedbackForm} replaces its box when the width changes. ^/
+	private EditBoxWidget feedbackChild;
+	*///?}
 	private TablePage selection;
 	private TablePage work;
 	private TablePage requirements;
@@ -98,6 +114,10 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 
 	public DreamTableScreen(DreamTableScreenHandler handler, PlayerInventory inventory, Text title) {
 		super(handler, inventory, title);
+		//? if <1.21 {
+		/*handler.showOnly(slot -> view.fullyVisible(new UiRect(this.x + slot.x, this.y + slot.y, 16, 16)));
+		*///?} else {
+		//?}
 		this.backgroundWidth = PANEL_WIDTH;
 		this.backgroundHeight = HEADER + Viewport.DESIGN_VIEW;
 		this.playerInventoryTitleY = 10_000;
@@ -124,7 +144,12 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		if (feedback == null) {
 			feedback = new FeedbackForm(this.textRenderer, Text.translatable("gui.the_dream_table.feedback.placeholder"));
 		}
+		//? if <1.21.11 {
 		feedbackChild = addSelectableChild(feedback.widget());
+		//?} else {
+		/*feedbackChild = feedback.widget();
+		addSelectableChild(feedbackChild);
+		*///?}
 		for (PrimaryTab tab : PrimaryTab.values()) {
 			ControlSpec placeholder = tabSpec(tab, new UiRect(0, 0, 1, 1));
 			UiControl control = new UiControl(placeholder, () -> openTab(tab));
@@ -156,6 +181,11 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		handler.followServerFarm();
 		layout();
 		updateHologram();
+		//? if <1.21 {
+		/*// 1.20.1's Screen.render does not dim the world itself, as 1.20.2+ does.
+		renderBackground(context);
+		*///?} else {
+		//?}
 		super.render(context, mouseX, mouseY, delta);
 		view.release(context);
 		drawMouseoverTooltip(context, mouseX, mouseY);
@@ -173,8 +203,13 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		if (!tabTip) {
 			drawHoveredItem(context, mouseX, mouseY);
 		}
+		//? if <1.21.11 {
 		// Last, so a message is never hidden behind the panel or a tooltip.
 		TableNotices.draw(context, this.textRenderer, false);
+		//?} else {
+		/*// Last of the frame's own drawing, so it is never behind the panel; 1.21.11 defers tooltips, so one drawn near the top covers it.
+		TableNotices.draw(context, this.textRenderer, false);
+		*///?}
 	}
 
 	/** The name (and a note such as the count) of an item icon the page marked as hovered, in vanilla's item style. */
@@ -225,6 +260,8 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		view.release(context);
 	}
 
+	//? if <1.21 {
+	//?} elif 1.21.1 {
 	@Override
 	protected void drawSlot(DrawContext context, Slot slot) {
 		UiRect bounds = new UiRect(this.x + slot.x, this.y + slot.y, 16, 16);
@@ -233,6 +270,16 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		}
 	}
 
+	//?} else {
+	/*@Override
+	protected void drawSlot(DrawContext context, Slot slot, int mouseX, int mouseY) {
+		UiRect bounds = new UiRect(this.x + slot.x, this.y + slot.y, 16, 16);
+		if (view.fullyVisible(bounds)) {
+			super.drawSlot(context, slot, mouseX, mouseY);
+		}
+	}
+
+	*///?}
 	@Override
 	protected boolean isPointWithinBounds(int x, int y, int width, int height, double pointX, double pointY) {
 		return view.fullyVisible(new UiRect(this.x + x, this.y + y, width, height))
@@ -240,15 +287,30 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	}
 
 	@Override
+	//? if <1.21.11 {
 	protected boolean isClickOutsideBounds(double mouseX, double mouseY, int left, int top, int button) {
+	//?} else {
+	/*protected boolean isClickOutsideBounds(double mouseX, double mouseY, int left, int top) {
+	*///?}
 		return view.outsidePanel(mouseX, mouseY);
 	}
 
 	@Override
+	//? if <1.21.11 {
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+	//?} else {
+	/*public boolean mouseClicked(Click click, boolean doubled) {
+		double mouseX = click.x();
+		double mouseY = click.y();
+		int button = click.button();
+	*///?}
 		layout();
 		keyboardFocus = false;
+		//? if <1.21.11 {
 		if (feedback.focused() && !feedback.widget().isMouseOver(mouseX, mouseY)) {
+		//?} else {
+		/*if (feedback.focused() && !feedback.takes(mouseX, mouseY)) {
+		*///?}
 			leaveField();
 		}
 		if (button == 0 && view.beginDrag(mouseX, mouseY)) {
@@ -260,7 +322,11 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 				return true;
 			}
 		}
+		//? if <1.21.11 {
 		boolean handled = super.mouseClicked(mouseX, mouseY, button);
+		//?} else {
+		/*boolean handled = super.mouseClicked(click, doubled);
+		*///?}
 		if (handled && getFocused() instanceof UiControl control) {
 			controls.focus(control.id());
 		} else if (handled && getFocused() == search.widget()) {
@@ -270,40 +336,89 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	}
 
 	@Override
+	//? if <1.21.11 {
 	public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+	//?} else {
+	/*public boolean mouseDragged(Click click, double deltaX, double deltaY) {
+	*///?}
 		layout();
+		//? if <1.21.11 {
 		if (button == 0 && (view.drag(mouseY) || page().drag(mouseX, mouseY))) {
+		//?} else {
+		/*if (click.button() == 0 && (view.drag(click.y()) || page().drag(click.x(), click.y()))) {
+		*///?}
 			return true;
 		}
+		//? if <1.21.11 {
 		return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+		//?} else {
+		/*// A drag that began in the box goes on only while the box is usable (not scrolled partly out of view).
+		if (feedback.focused() && !feedback.usable()) {
+			return false;
+		}
+		return super.mouseDragged(click, deltaX, deltaY);
+		*///?}
 	}
 
 	@Override
+	//? if <1.21.11 {
 	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+	//?} else {
+	/*public boolean mouseReleased(Click click) {
+	*///?}
 		layout();
+		//? if <1.21.11 {
 		if (button == 0) {
+		//?} else {
+		/*if (click.button() == 0) {
+		*///?}
 			view.endDrag();
+			//? if <1.21.11 {
 			if (page().release(mouseX, mouseY)) {
+			//?} else {
+			/*if (page().release(click.x(), click.y())) {
+			*///?}
 				return true;
 			}
 		}
+		//? if <1.21.11 {
 		return super.mouseReleased(mouseX, mouseY, button);
+		//?} else {
+		/*return super.mouseReleased(click);
+		*///?}
 	}
 
 	@Override
+	//? if <1.21 {
+	/*public boolean mouseScrolled(double mouseX, double mouseY, double verticalAmount) {
+	*///?} else {
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+	//?}
 		layout();
 		if (view.scrollBy(verticalAmount)) {
 			layout();
 			return true;
 		}
+		//? if <1.21 {
+		/*return super.mouseScrolled(mouseX, mouseY, verticalAmount);
+		*///?} else {
 		return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+		//?}
 	}
 
 	@Override
+	//? if <1.21.11 {
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+	//?} else {
+	/*public boolean keyPressed(KeyInput input) {
+		int keyCode = input.key();
+	*///?}
 		if (search.focused() && keyCode != GLFW.GLFW_KEY_ESCAPE && keyCode != GLFW.GLFW_KEY_TAB) {
+			//? if <1.21.11 {
 			search.widget().keyPressed(keyCode, scanCode, modifiers);
+			//?} else {
+			/*search.widget().keyPressed(input);
+			*///?}
 			return true;
 		}
 		// The text box takes every key while it has focus, so R and M type letters; only Escape (leave the box) and Tab (move on) pass.
@@ -314,21 +429,37 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 				return true;
 			}
 			if (keyCode != GLFW.GLFW_KEY_TAB) {
+				//? if <1.21.11 {
 				feedback.widget().keyPressed(keyCode, scanCode, modifiers);
+				//?} else {
+				/*feedback.widget().keyPressed(input);
+				*///?}
 				return true;
 			}
 		}
+		//? if <1.21.11 {
 		if (DreamTableKeys.ROTATE.matchesKey(keyCode, scanCode)) {
+		//?} else {
+		/*if (DreamTableKeys.ROTATE.matchesKey(input)) {
+		*///?}
 			DreamTableHologram.rotate();
 			return true;
 		}
+		//? if <1.21.11 {
 		if (DreamTableKeys.MIRROR.matchesKey(keyCode, scanCode)) {
+		//?} else {
+		/*if (DreamTableKeys.MIRROR.matchesKey(input)) {
+		*///?}
 			DreamTableHologram.mirror();
 			return true;
 		}
 		if (keyCode == GLFW.GLFW_KEY_TAB) {
 			keyboardFocus = true;
+			//? if <1.21.11 {
 			controls.moveTab((modifiers & GLFW.GLFW_MOD_SHIFT) != 0).ifPresent(this::focusControl);
+			//?} else {
+			/*controls.moveTab(input.hasShift()).ifPresent(this::focusControl);
+			*///?}
 			revealFocused();
 			return true;
 		}
@@ -359,7 +490,11 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
 			return goBackOrClose();
 		}
+		//? if <1.21.11 {
 		return super.keyPressed(keyCode, scanCode, modifiers);
+		//?} else {
+		/*return super.keyPressed(input);
+		*///?}
 	}
 
 	/** The slider change a key means, or null when it is not one: Left and Right step, Home and End jump to the ends. */
@@ -382,7 +517,11 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	@Override
 	public void click() {
 		if (this.client != null) {
+			//? if <1.21.11 {
 			this.client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+			//?} else {
+			/*this.client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+			*///?}
 		}
 	}
 
@@ -582,16 +721,28 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		}
 	}
 
+	//? if <1.21.11 {
 	/** Re-registers the feedback box when FeedbackForm replaced it during the page draw, and keeps the keyboard focus on it. */
 	private void syncFeedbackChild() {
+	//?} else {
+	/*/^* The form replaces its box when the page gives it another width: move the registration and the focus to the new one. ^/
+	private void syncFeedbackChild() {
+	*///?}
 		EditBoxWidget current = feedback.widget();
 		if (current == feedbackChild) {
 			return;
 		}
 		boolean focused = getFocused() == feedbackChild;
 		remove(feedbackChild);
+		//? if <1.21.11 {
 		addSelectableChild(current);
+		//?} else {
+		//?}
 		feedbackChild = current;
+		//? if <1.21.11 {
+		//?} else {
+		/*addSelectableChild(current);
+		*///?}
 		if (focused) {
 			setFocused(current);
 		}
@@ -637,7 +788,12 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			} else {
 				control.update(spec, ui.action(spec.id()));
 			}
+			//? if <1.21.11 {
 			control.setMouseInteractive(view.visible(spec.bounds()));
+			//?} else {
+			/*// The feedback field's control only gives the keyboard a place; the box under it takes the mouse.
+			control.setMouseInteractive(view.visible(spec.bounds()) && !FeedbackSection.FIELD.equals(spec.id()));
+			*///?}
 		}
 
 		List<ControlSpec> all = new ArrayList<>(chromeControls);
@@ -649,7 +805,11 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		if (changed) {
 			ControlSpec first = search.visible()
 					? chromeControls.stream().filter(spec -> spec.id().equals(SEARCH_CONTROL)).findFirst().orElseThrow()
+					//? if <1.21 {
+					/*: pageSpecs.stream().filter(ControlSpec::enabled).findFirst().orElseGet(() -> chromeControls.get(0));
+					*///?} else {
 					: pageSpecs.stream().filter(ControlSpec::enabled).findFirst().orElseGet(() -> chromeControls.getFirst());
+					//?}
 			controls.focus(first.id());
 			focusControl(first.id());
 			revealFocused();

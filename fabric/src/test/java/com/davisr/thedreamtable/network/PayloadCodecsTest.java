@@ -6,9 +6,15 @@ import com.davisr.thedreamtable.farm.capture.CaptureName;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
+//?}
 import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
@@ -87,9 +93,15 @@ class PayloadCodecsTest {
 		roundTrip(CaptureAreaPayload.CODEC, new CaptureAreaPayload(TABLE, TABLE, TABLE, "a".repeat(CaptureName.MAX_LENGTH)));
 
 		RegistryByteBuf long65 = new RegistryByteBuf(Unpooled.buffer(), DynamicRegistryManager.EMPTY);
+		//? if <1.21 {
+		/*long65.writeBlockPos(TABLE);
+		long65.writeBlockPos(TABLE);
+		long65.writeBlockPos(TABLE);
+		*///?} else {
 		BlockPos.PACKET_CODEC.encode(long65, TABLE);
 		BlockPos.PACKET_CODEC.encode(long65, TABLE);
 		BlockPos.PACKET_CODEC.encode(long65, TABLE);
+		//?}
 		long65.writeString("a".repeat(CaptureName.MAX_LENGTH + 1));
 		assertThrows(RuntimeException.class, () -> CaptureAreaPayload.CODEC.decode(long65), "a name past the limit must not decode");
 	}

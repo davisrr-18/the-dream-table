@@ -1,6 +1,10 @@
 plugins {
+	id 'dev.architectury.loom'
+	id 'architectury-plugin'
 	id 'com.gradleup.shadow'
 }
+
+apply from: rootProject.file('gradle/node.gradle')
 
 architectury {
 	platformSetupLoomIde()
@@ -13,7 +17,10 @@ configurations {
 		canBeConsumed = false
 	}
 	compileClasspath.extendsFrom common
-	// Not on runtimeClasspath: the dev server would load the common classes twice, which Forge refuses.
+	// From Forge 52 (1.21.1) not on runtimeClasspath: the dev server would load the common classes twice, which Forge refuses.
+	if (stonecutter.eval(stonecutter.current.version, '<1.21')) {
+		runtimeClasspath.extendsFrom common
+	}
 	developmentForge.extendsFrom common
 
 	// Common classes are bundled into the loader jar after remapping.
@@ -24,10 +31,10 @@ configurations {
 }
 
 dependencies {
-	forge "net.minecraftforge:forge:$rootProject.forge_version"
+	forge "net.minecraftforge:forge:$forge_version"
 
-	common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
-	shadowBundle project(path: ':common', configuration: 'transformProductionForge')
+	common(project(path: ":common:$stonecutter.current.project", configuration: 'namedElements')) { transitive = false }
+	shadowBundle project(path: ":common:$stonecutter.current.project", configuration: 'transformProductionForge')
 }
 
 loom {
@@ -44,10 +51,10 @@ loom {
 }
 
 processResources {
-	inputs.property 'version', project.version
+	inputs.properties manifestProperties
 
 	filesMatching('META-INF/mods.toml') {
-		expand 'version': project.version
+		expand manifestProperties
 	}
 }
 
@@ -55,7 +62,7 @@ shadowJar {
 	configurations = [project.configurations.shadowBundle]
 	archiveClassifier = 'dev-shadow'
 	from(rootProject.file('LICENSE')) {
-		rename { "${it}_${rootProject.archives_base_name}" }
+		rename { "${it}_${archives_base_name}" }
 	}
 }
 
@@ -63,10 +70,10 @@ remapJar {
 	input.set shadowJar.archiveFile
 }
 
-evaluationDependsOn(':common')
+evaluationDependsOn(":common:$stonecutter.current.project")
 
 // Ship the shared sources next to the loader sources so IDE and debugging work from the published jar.
 sourcesJar {
-	from project(':common').sourceSets.main.allSource
+	from project(":common:$stonecutter.current.project").sourceSets.main.allSource
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }

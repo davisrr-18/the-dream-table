@@ -2,16 +2,33 @@ package com.davisr.thedreamtable.client.map;
 
 import com.davisr.thedreamtable.client.DreamTableHologram;
 import com.davisr.thedreamtable.client.DreamTableKeys;
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.client.TableNotices;
+*///?}
 import com.davisr.thedreamtable.farm.capture.CaptureSteps;
 import com.davisr.thedreamtable.farm.capture.CaptureSteps.Hint;
 import net.minecraft.client.MinecraftClient;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gui.Click;
+*///?}
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.client.input.KeyInput;
+*///?}
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.Window;
 import net.minecraft.text.Text;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.util.Identifier;
+*///?}
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -32,6 +49,10 @@ public final class MapScreen extends Screen {
 	private static final int ROW = KeyChips.ROW;
 	private static final int ITEM_GAP = KeyChips.ITEM_GAP;
 	private static final int PANEL_COLOR = KeyChips.PANEL_COLOR;
+	//? if <1.21.11 {
+	//?} else {
+	/*private static final Identifier CROSSHAIR = Identifier.ofVanilla("hud/crosshair");
+	*///?}
 
 	/**
 	 * The held movement: forward and strafe (right is positive) follow the view, vertical is world Y, each is -1, 0 or 1.
@@ -72,7 +93,11 @@ public final class MapScreen extends Screen {
 	@Override
 	protected void init() {
 		Window window = client.getWindow();
+		//? if <1.21.11 {
 		InputUtil.setCursorParameters(window.getHandle(), InputUtil.GLFW_CURSOR_DISABLED, client.mouse.getX(), client.mouse.getY());
+		//?} else {
+		/*InputUtil.setCursorParameters(window, InputUtil.GLFW_CURSOR_DISABLED, client.mouse.getX(), client.mouse.getY());
+		*///?}
 		hasLast = false;
 	}
 
@@ -108,12 +133,20 @@ public final class MapScreen extends Screen {
 			return;
 		}
 		Window window = client.getWindow();
+		//? if <1.21.11 {
 		InputUtil.setCursorParameters(window.getHandle(), InputUtil.GLFW_CURSOR_NORMAL, client.mouse.getX(), client.mouse.getY());
+		//?} else {
+		/*InputUtil.setCursorParameters(window, InputUtil.GLFW_CURSOR_NORMAL, client.mouse.getX(), client.mouse.getY());
+		*///?}
 		MapMode.exit(client);
 	}
 
 	@Override
+	//? if <1.21 {
+	/*public void renderBackground(DrawContext context) {
+	*///?} else {
 	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+	//?}
 		// Left empty on purpose: the world stays undimmed and unblurred.
 	}
 
@@ -127,9 +160,25 @@ public final class MapScreen extends Screen {
 		if (!client.isWindowFocused()) {
 			held.clear();
 		}
+		//? if <1.21 {
+		/*MapMode.frame(client, movement(), client.getLastFrameDuration());
+		*///?} elif 1.21.1 {
 		MapMode.frame(client, movement(), client.getRenderTickCounter().getLastFrameDuration());
+		//?} else {
+		/*MapMode.frame(client, movement(), client.getRenderTickCounter().getDynamicDeltaTicks());
+		*///?}
 		if (MapMode.capture()) {
 			MapCapture.frame(client);
+		//? if <1.21.11 {
+		//?} else {
+		/*}
+		// The mode hides the HUD (and with it the hand), and the game's crosshair goes with the HUD; the crosshair is the aim here,
+		// so the screen draws the game's own sprite at the same place.
+		context.drawGuiTexture(RenderPipelines.CROSSHAIR, CROSSHAIR, (width - 15) / 2, (height - 15) / 2, 15, 15);
+		// The notice layer is part of the hidden HUD too: the limit notice and the server's notices are drawn here instead.
+		TableNotices.draw(context, textRenderer, true);
+		if (MapMode.capture()) {
+		*///?}
 			CapturePanel.draw(context, textRenderer);
 		}
 		drawControls(context);
@@ -252,6 +301,14 @@ public final class MapScreen extends Screen {
 		return controls;
 	}
 
+	//? if <1.21.11 {
+	//?} else {
+	/*/^* Screen.hasShiftDown is gone in 1.21.11, so the Shift keys are read directly. ^/
+	private boolean shiftDown() {
+		return InputUtil.isKeyPressed(client.getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(client.getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
+	}
+
+	*///?}
 	/** The height keys as arrows when they are the default Up and Down, otherwise as the player has them bound. */
 	private static Text heightKeys() {
 		return Text.empty().append(keyOrArrow(DreamTableKeys.CAPTURE_UP, "up")).append(" ").append(keyOrArrow(DreamTableKeys.CAPTURE_DOWN, "down"));
@@ -266,8 +323,13 @@ public final class MapScreen extends Screen {
 	static boolean confirmDown(MinecraftClient client) {
 		InputUtil.Key bound = InputUtil.fromTranslationKey(DreamTableKeys.CAPTURE_CONFIRM.getBoundKeyTranslationKey());
 		// An unbound key is code -1, which GLFW reports as an error on every poll.
+		//? if <1.21.11 {
 		return bound.getCategory() == InputUtil.Type.KEYSYM && bound.getCode() >= 0
 				? InputUtil.isKeyPressed(client.getWindow().getHandle(), bound.getCode()) : DreamTableKeys.CAPTURE_CONFIRM.isPressed();
+		//?} else {
+		/*return bound.getCategory() == InputUtil.Type.KEYSYM && bound.getCode() >= 0
+				? InputUtil.isKeyPressed(client.getWindow(), bound.getCode()) : DreamTableKeys.CAPTURE_CONFIRM.isPressed();
+		*///?}
 	}
 
 	/** Opens the name step over the map, with the cursor released; the map is told, so replacing its screen does not end it. */
@@ -289,7 +351,11 @@ public final class MapScreen extends Screen {
 			double pixelsY = (mouseY - lastY) * window.getHeight() / window.getScaledHeight();
 			if (MapLook.plausible(pixelsX) && MapLook.plausible(pixelsY)) {
 				double factor = MapLook.factor(client.options.getMouseSensitivity().getValue());
+				//? if <1.21.11 {
 				double pitchSign = client.options.getInvertYMouse().getValue() ? -1.0 : 1.0;
+				//?} else {
+				/*double pitchSign = client.options.getInvertMouseY().getValue() ? -1.0 : 1.0;
+				*///?}
 				MapMode.look(MapLook.degrees(pixelsX, factor), pitchSign * MapLook.degrees(pixelsY, factor));
 			}
 		}
@@ -299,9 +365,17 @@ public final class MapScreen extends Screen {
 	}
 
 	@Override
+	//? if <1.21.11 {
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+	//?} else {
+	/*public boolean mouseClicked(Click click, boolean doubled) {
+	*///?}
 		// The view stays open after a click, so the placed farm can be judged and placed again elsewhere.
+		//? if <1.21.11 {
 		if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+		//?} else {
+		/*if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+		*///?}
 			if (MapMode.capture()) {
 				MapCapture.click(client);
 			} else {
@@ -310,7 +384,11 @@ public final class MapScreen extends Screen {
 			return true;
 		}
 		// Other buttons drive whatever the player bound to them, as keys do.
+		//? if <1.21.11 {
 		Predicate<KeyBinding> bound = binding -> binding.matchesMouse(button);
+		//?} else {
+		/*Predicate<KeyBinding> bound = binding -> binding.matchesMouse(click);
+		*///?}
 		if (!act(bound)) {
 			Move move = moveFor(bound);
 			if (move != null) {
@@ -321,8 +399,13 @@ public final class MapScreen extends Screen {
 	}
 
 	@Override
+	//? if <1.21.11 {
 	public boolean mouseReleased(double mouseX, double mouseY, int button) {
 		Move move = moveFor(binding -> binding.matchesMouse(button));
+	//?} else {
+	/*public boolean mouseReleased(Click click) {
+		Move move = moveFor(binding -> binding.matchesMouse(click));
+	*///?}
 		if (move != null) {
 			held.remove(move);
 		}
@@ -330,14 +413,23 @@ public final class MapScreen extends Screen {
 	}
 
 	@Override
+	//? if <1.21 {
+	/*public boolean mouseScrolled(double mouseX, double mouseY, double verticalAmount) {
+	*///?} else {
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+	//?}
 		MapMode.scroll(verticalAmount);
 		return true;
 	}
 
 	@Override
+	//? if <1.21.11 {
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 		Predicate<KeyBinding> bound = binding -> binding.matchesKey(keyCode, scanCode);
+	//?} else {
+	/*public boolean keyPressed(KeyInput input) {
+		Predicate<KeyBinding> bound = binding -> binding.matchesKey(input);
+	*///?}
 		// In the capture map its own keys come first, even over a movement key bound to the same one.
 		if (MapMode.capture() && captureKey(bound)) {
 			return true;
@@ -350,7 +442,11 @@ public final class MapScreen extends Screen {
 			held.add(move);
 			return true;
 		}
+		//? if <1.21.11 {
 		return super.keyPressed(keyCode, scanCode, modifiers);
+		//?} else {
+		/*return super.keyPressed(input);
+		*///?}
 	}
 
 	/**
@@ -362,9 +458,17 @@ public final class MapScreen extends Screen {
 		if (bound.test(DreamTableKeys.CAPTURE)) {
 			close();
 		} else if (bound.test(DreamTableKeys.CAPTURE_UP)) {
+			//? if <1.21.11 {
 			MapCapture.up(hasShiftDown());
+			//?} else {
+			/*MapCapture.up(shiftDown());
+			*///?}
 		} else if (bound.test(DreamTableKeys.CAPTURE_DOWN)) {
+			//? if <1.21.11 {
 			MapCapture.down(hasShiftDown());
+			//?} else {
+			/*MapCapture.down(shiftDown());
+			*///?}
 		} else if (bound.test(DreamTableKeys.CAPTURE_CONFIRM)) {
 			if (MapCapture.confirmAccepted(confirmDown(client)) && MapCapture.canSave()) {
 				openName();
@@ -397,13 +501,22 @@ public final class MapScreen extends Screen {
 	}
 
 	@Override
+	//? if <1.21.11 {
 	public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
 		Move move = moveFor(binding -> binding.matchesKey(keyCode, scanCode));
+	//?} else {
+	/*public boolean keyReleased(KeyInput input) {
+		Move move = moveFor(binding -> binding.matchesKey(input));
+	*///?}
 		if (move != null) {
 			held.remove(move);
 			return true;
 		}
+		//? if <1.21.11 {
 		return super.keyReleased(keyCode, scanCode, modifiers);
+		//?} else {
+		/*return super.keyReleased(input);
+		*///?}
 	}
 
 	/** The movement a key or button drives, through the player's own bindings so a rebound one works too; null for others. */

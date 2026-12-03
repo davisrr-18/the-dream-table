@@ -52,8 +52,16 @@ class FarmLoaderSelectionTest {
 		UUID player = UUID.randomUUID();
 
 		assertEquals(FarmLoader.ToggleResult.NOT_FOUND, loader.toggleKnown(player, "forged", false));
+		//? if <1.21 {
+		/*assertFalse(loader.writeNbt(new net.minecraft.nbt.NbtCompound())
+				.getCompound("Players").contains(player.toString()));
+		*///?} elif 1.21.1 {
 		assertFalse(loader.writeNbt(new net.minecraft.nbt.NbtCompound(), null)
 				.getCompound("Players").contains(player.toString()));
+		//?} else {
+		/*assertFalse(loader.writeNbt(new net.minecraft.nbt.NbtCompound(), null)
+				.getCompoundOrEmpty("Players").contains(player.toString()));
+		*///?}
 	}
 
 	@Test

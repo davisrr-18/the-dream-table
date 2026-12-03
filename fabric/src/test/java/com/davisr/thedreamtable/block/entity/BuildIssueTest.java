@@ -33,7 +33,11 @@ class BuildIssueTest {
 		assertNull(BuildIssue.read(new NbtCompound()));
 		NbtCompound nbt = new NbtCompound();
 		BuildIssue.at(BuildIssue.Kind.PROTECTED, BlockPos.ORIGIN).write(nbt);
+		//? if <1.21.11 {
 		nbt.getCompound("Issue").putString("Kind", "SOMETHING_NEW");
+		//?} else {
+		/*nbt.getCompoundOrEmpty("Issue").putString("Kind", "SOMETHING_NEW");
+		*///?}
 		assertNull(BuildIssue.read(nbt));
 	}
 

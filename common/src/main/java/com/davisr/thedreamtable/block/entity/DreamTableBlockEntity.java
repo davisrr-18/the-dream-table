@@ -1,5 +1,9 @@
 package com.davisr.thedreamtable.block.entity;
 
+//? if <1.21.11 {
+//?} else {
+/*import com.davisr.thedreamtable.Nbts;
+*///?}
 import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAreas;
@@ -21,18 +25,35 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.nbt.NbtCompound;
+//? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
+//?} else {
+//?}
 import net.minecraft.nbt.NbtList;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.registry.DynamicRegistryManager;
+import net.minecraft.registry.Registries;
+*///?}
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
+*///?}
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.world.chunk.WorldChunk;
+*///?}
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -61,6 +82,11 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 	private static final UUID NO_PLAYER = ParkedProjects.NO_PLAYER;
 	private static final String CLIENT_VIEW = "ClientView";
 	private static final double SEND_DISTANCE = 512.0;
+	//? if <1.21.11 {
+	//?} else {
+	/*/^* Tables whose block was replaced without the break hook (flag 256 of /setblock, /fill, structures), handled at the end of the tick. Server thread only. ^/
+	private static final List<DreamTableBlockEntity> REPLACED = new ArrayList<>();
+	*///?}
 
 	private final Map<UUID, TableSession> sessions = new LinkedHashMap<>();
 	/** Discarded builds still being taken apart. Server only; never sent to clients. */
@@ -77,6 +103,11 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 	private boolean ownSessionReceived;
 	/** On the client: this copy was made by the local player's own placement, so it is idle until the server says otherwise. */
 	private boolean placedHere;
+	//? if <1.21.11 {
+	//?} else {
+	/*/^* Set once {@link #onBroken} ran, so the two hooks that can reach it never park the same sessions twice. ^/
+	private boolean broken;
+	*///?}
 
 	public DreamTableBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.DREAM_TABLE.get(), pos, state);
@@ -100,7 +131,11 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 		for (TableSession session : sessions.values()) {
 			ServerPlayerEntity owner = session.onlineOwner(world);
 			// The change is consumed only when it can be delivered, so an owner who is away or dead still gets it later.
+			//? if <1.21.11 {
 			if (owner != null && owner.getServerWorld() == world && owner.squaredDistanceTo(pos.toCenterPos()) < SEND_DISTANCE * SEND_DISTANCE
+			//?} else {
+			/*if (owner != null && owner.getEntityWorld() == world && owner.squaredDistanceTo(pos.toCenterPos()) < SEND_DISTANCE * SEND_DISTANCE
+			*///?}
 					&& session.takeClientDirty()) {
 				Platform.network().send(owner, new SessionSyncPayload(pos, session.writeForClient()));
 			}
@@ -273,7 +308,53 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 
 	/** The player a saved entry names, or null when it names none. */
 	private static @Nullable UUID namedPlayer(NbtCompound raw) {
+		//? if <1.21.11 {
 		return raw.containsUuid("Player") ? raw.getUuid("Player") : null;
+		//?} else {
+		/*return Nbts.containsUuid(raw, "Player") ? Nbts.getUuid(raw, "Player") : null;
+	}
+
+	/^*
+	 * The break hook for a block replaced by a player, an explosion or a plain {@code setBlockState}: vanilla calls it on the
+	 * server while the block entity is still in the chunk (see DreamTableBlock). A change carrying flag 256 ({@code /setblock},
+	 * {@code /fill}, structures) skips it, and its {@code Block.onStateReplaced} comes after the removal or not at all
+	 * ({@code strict}), so {@link #markRemoved} sets those tables aside for {@link #settleReplaced}.
+	 ^/
+	@Override
+	public void onBlockReplaced(BlockPos pos, BlockState oldState) {
+		onBroken(world);
+		super.onBlockReplaced(pos, oldState);
+	}
+
+	/^*
+	 * Marks a table that leaves the chunk with its block already replaced. The chunk is read only when it is loaded and never
+	 * created: a chunk unload also ends here, and then the chunk is gone or still holds the table, so nothing is set aside.
+	 ^/
+	@Override
+	public void markRemoved() {
+		super.markRemoved();
+		if (!broken && world instanceof ServerWorld serverWorld) {
+			WorldChunk chunk = serverWorld.getChunkManager().getWorldChunk(pos.getX() >> 4, pos.getZ() >> 4);
+			if (chunk != null && !chunk.getBlockState(pos).isOf(getCachedState().getBlock())) {
+				REPLACED.add(this);
+			}
+		}
+	}
+
+	/^* At the end of each server tick: parks or returns what the tables removed without the break hook held. ^/
+	public static void settleReplaced() {
+		if (REPLACED.isEmpty()) {
+			return;
+		}
+		List<DreamTableBlockEntity> tables = new ArrayList<>(REPLACED);
+		REPLACED.clear();
+		tables.forEach(table -> table.onBroken(table.world));
+	}
+
+	/^* When the server stops: a table still waiting belongs to a world that is gone. ^/
+	public static void forgetReplaced() {
+		REPLACED.clear();
+		*///?}
 	}
 
 	/**
@@ -282,9 +363,17 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 	 * materials drop only for a project that can't be kept: it belongs to no player, or its player has as many kept as allowed.
 	 */
 	public void onBroken(World world) {
+		//? if <1.21.11 {
 		if (!(world instanceof ServerWorld serverWorld)) {
+		//?} else {
+		/*if (broken || !(world instanceof ServerWorld serverWorld)) {
+		*///?}
 			return;
 		}
+		//? if <1.21.11 {
+		//?} else {
+		/*broken = true;
+		*///?}
 		ParkedProjects parked = ParkedProjects.of(serverWorld.getServer());
 		// Saved sessions this version cannot read are kept as they were, for a version that can; take-apart jobs are lost, so the log keeps a copy.
 		for (NbtCompound raw : unreadableSessions) {
@@ -391,7 +480,11 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 		TableSession session = player instanceof ServerPlayerEntity serverPlayer ? openSession(serverPlayer) : session(player);
 		session.markClientDirty();
 		if (player instanceof ServerPlayerEntity serverPlayer) {
+			//? if <1.21.11 {
 			FarmTemplates.refreshImports(serverPlayer.getServer());
+			//?} else {
+			/*FarmTemplates.refreshImports(serverPlayer.getEntityWorld().getServer());
+			*///?}
 			ServerSchematicsPayload.send(serverPlayer);
 		}
 		return new DreamTableScreenHandler(syncId, playerInventory, session);
@@ -402,21 +495,49 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 	 * {@link SessionSyncPayload}; the marker tells {@link #readNbt} that this is not a save to load.
 	 */
 	@Override
+	//? if <1.21 {
+	/*public NbtCompound toInitialChunkDataNbt() {
+	*///?} else {
 	public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registries) {
+	//?}
 		NbtCompound nbt = new NbtCompound();
 		nbt.putBoolean(CLIENT_VIEW, true);
 		return nbt;
 	}
 
+	//? if <1.21 {
+	/*@Override
+	protected void writeNbt(NbtCompound nbt) {
+		super.writeNbt(nbt);
+		// 1.20.1 item NBT needs no registry lookup; the parameter stays so the session code matches the 1.21.1 branch.
+		RegistryWrapper.WrapperLookup registries = null;
+	*///?} elif 1.21.1 {
 	@Override
 	protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
 		super.writeNbt(nbt, registries);
+	//?} else {
+	/*/^*
+	 * The saved data is still one compound in the 1.21.1 format: {@code Sessions} and {@code Dismantling}, each entry
+	 * written and read as before. The view only carries it in and out, whole, so a malformed entry is still caught
+	 * by {@link GuardedRead} and kept, never dropped by the new view reader.
+	 ^/
+	@Override
+	protected void writeData(WriteView view) {
+		super.writeData(view);
+		NbtCompound nbt = new NbtCompound();
+		// A saved block entity has its world. Without one, the static registries still resolve plain items (EMPTY resolves none).
+		RegistryWrapper.WrapperLookup registries = world != null ? world.getRegistryManager() : DynamicRegistryManager.of(Registries.REGISTRIES);
+	*///?}
 		NbtList list = new NbtList();
 		Set<UUID> written = new HashSet<>();
 		for (TableSession session : sessions.values()) {
 			if (!session.isEmpty()) {
 				NbtCompound entry = new NbtCompound();
+				//? if <1.21.11 {
 				entry.putUuid("Player", session.player());
+				//?} else {
+				/*Nbts.putUuid(entry, "Player", session.player());
+				*///?}
 				session.write(entry, registries);
 				list.add(entry);
 				written.add(session.player());
@@ -434,40 +555,86 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 		}
 		unreadableJobs.forEach(raw -> jobs.add(raw.copy()));
 		nbt.put("Dismantling", jobs);
+		//? if <1.21.11 {
+		//?} else {
+		/*view.put(Nbts.ROOT, nbt);
+		*///?}
 	}
 
 	@Override
+	//? if <1.21 {
+	/*public void readNbt(NbtCompound nbt) {
+		super.readNbt(nbt);
+		RegistryWrapper.WrapperLookup registries = null;
+		if (nbt.getBoolean(CLIENT_VIEW)) {
+	*///?} elif 1.21.1 {
 	protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
 		super.readNbt(nbt, registries);
 		if (nbt.getBoolean(CLIENT_VIEW)) {
+	//?} else {
+	/*protected void readData(ReadView view) {
+		super.readData(view);
+		NbtCompound nbt = view.read(Nbts.ROOT).orElseGet(NbtCompound::new);
+		RegistryWrapper.WrapperLookup registries = view.getRegistries();
+		if (nbt.getBoolean(CLIENT_VIEW, false)) {
+	*///?}
 			return;
 		}
 		sessions.clear();
 		unreadableSessions.clear();
 		unreadableJobs.clear();
+		//? if <1.21.11 {
 		NbtList list = nbt.getList("Sessions", NbtElement.COMPOUND_TYPE);
+		//?} else {
+		/*NbtList list = Nbts.list(nbt, "Sessions", NbtCompound.class);
+		*///?}
 		unreadableSessions.addAll(GuardedRead.forEach(list, "session at " + pos, entry -> {
+			//? if <1.21.11 {
 			if (!entry.containsUuid("Player")) {
+			//?} else {
+			/*if (!Nbts.containsUuid(entry, "Player")) {
+			*///?}
 				throw new IllegalArgumentException("saved session names no player");
 			}
+			//? if <1.21.11 {
 			TableSession session = new TableSession(this, entry.getUuid("Player"));
+			//?} else {
+			/*TableSession session = new TableSession(this, Nbts.getUuid(entry, "Player"));
+			*///?}
 			session.read(entry, registries);
 			sessions.put(session.player(), session);
 		}));
 		GuardedRead.dropSuperseded(unreadableSessions, sessions.keySet());
+		//? if <1.21.11 {
 		if (!nbt.contains("Sessions", NbtElement.LIST_TYPE)) {
+		//?} else {
+		/*if (!Nbts.hasList(nbt, "Sessions")) {
+		*///?}
 			readSharedState(nbt, registries);
 		}
 		dismantling.clear();
 		staleClaims.clear();
+		//? if <1.21.11 {
 		NbtList jobs = nbt.getList("Dismantling", NbtElement.COMPOUND_TYPE);
+		//?} else {
+		/*NbtList jobs = Nbts.list(nbt, "Dismantling", NbtCompound.class);
+		*///?}
 		for (int index = 0; index < jobs.size(); index++) {
+			//? if <1.21.11 {
 			FarmDismantler job = FarmDismantler.read(jobs.getCompound(index));
+			//?} else {
+			/*FarmDismantler job = FarmDismantler.read(jobs.getCompoundOrEmpty(index));
+			*///?}
 			if (job != null) {
 				dismantling.add(job);
 			} else {
+				//? if <1.21.11 {
 				unreadableJobs.add(jobs.getCompound(index).copy());
 				FarmAreas.Key claim = FarmDismantler.claimOf(jobs.getCompound(index));
+				//?} else {
+				/*unreadableJobs.add(jobs.getCompoundOrEmpty(index).copy());
+				FarmAreas.Key claim = FarmDismantler.claimOf(jobs.getCompoundOrEmpty(index));
+				*///?}
 				if (claim != null) {
 					staleClaims.add(claim);
 				}

@@ -4,7 +4,11 @@ import com.davisr.thedreamtable.platform.ClientNetwork;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.network.packet.CustomPayload;
+//? if 1.21.1 {
 import net.neoforged.neoforge.network.PacketDistributor;
+//?} else {
+/*import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+*///?}
 
 import java.util.function.Consumer;
 
@@ -23,6 +27,10 @@ final class NeoForgeClientNetwork implements ClientNetwork {
 
 	@Override
 	public void send(CustomPayload payload) {
+		//? if 1.21.1 {
 		PacketDistributor.sendToServer(payload);
+		//?} else {
+		/*ClientPacketDistributor.sendToServer(payload);
+		*///?}
 	}
 }

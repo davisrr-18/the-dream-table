@@ -1,0 +1,24 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"pattern": [
+		"LLL",
+		"OAO",
+		"LOL"
+	],
+	"key": {
+		"L": {
+			"item": "minecraft:lapis_lazuli"
+		},
+		"O": {
+			"item": "minecraft:oak_planks"
+		},
+		"A": {
+			"item": "minecraft:amethyst_shard"
+		}
+	},
+	"result": {
+		"item": "the_dream_table:dream_table",
+		"count": 1
+	}
+}
