@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAction;
 import com.davisr.thedreamtable.farm.FarmPreferences;
@@ -14,16 +15,11 @@ import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 //?}
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 /** Favorite and tracker changes for one currently accessible farm. */
 public record FarmPreferencePayload(BlockPos table, String key, Operation operation) implements CustomPayload {
-	//? if <1.21 {
-	/*public static final Id<FarmPreferencePayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "farm_preference"));
-	*///?} else {
-	public static final Id<FarmPreferencePayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "farm_preference"));
-	//?}
+	public static final Id<FarmPreferencePayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "farm_preference"));
 	public static final PacketCodec<RegistryByteBuf, FarmPreferencePayload> CODEC = PacketCodec.of(
 			(payload, buf) -> {
 				buf.writeBlockPos(payload.table());

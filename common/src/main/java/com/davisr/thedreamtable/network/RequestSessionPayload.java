@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
 import com.davisr.thedreamtable.platform.Platform;
@@ -13,16 +14,11 @@ import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 //?}
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 /** Sent by a client whose copy of a table has no session yet, such as after the table's chunk loaded again. */
 public record RequestSessionPayload(BlockPos table) implements CustomPayload {
-	//? if <1.21 {
-	/*public static final Id<RequestSessionPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "request_session"));
-	*///?} else {
-	public static final Id<RequestSessionPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "request_session"));
-	//?}
+	public static final Id<RequestSessionPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "request_session"));
 	public static final PacketCodec<RegistryByteBuf, RequestSessionPayload> CODEC = PacketCodec.tuple(
 			//? if <1.21 {
 			/*PacketCodecs.BLOCK_POS, RequestSessionPayload::table,

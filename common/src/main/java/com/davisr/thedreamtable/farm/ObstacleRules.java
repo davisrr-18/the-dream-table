@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.farm;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.DreamTableBlock;
 import net.minecraft.block.AbstractRailBlock;
@@ -17,7 +18,6 @@ import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Properties;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.WorldEvents;
@@ -34,11 +34,7 @@ final class ObstacleRules {
 			Blocks.RESPAWN_ANCHOR, Blocks.LODESTONE, Blocks.NOTE_BLOCK, Blocks.REDSTONE_LAMP);
 
 	/** Blocks from other mods that modpacks want left alone: {@code #the_dream_table:protected}. */
-	//? if <1.21 {
-	/*public static final TagKey<Block> PROTECTED = TagKey.of(RegistryKeys.BLOCK, new Identifier(TheDreamTableMod.MOD_ID, "protected"));
-	*///?} else {
-	public static final TagKey<Block> PROTECTED = TagKey.of(RegistryKeys.BLOCK, Identifier.of(TheDreamTableMod.MOD_ID, "protected"));
-	//?}
+	public static final TagKey<Block> PROTECTED = TagKey.of(RegistryKeys.BLOCK, Ids.of(TheDreamTableMod.MOD_ID, "protected"));
 
 	private ObstacleRules() {
 	}

@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
 import com.davisr.thedreamtable.block.entity.TableSession;
@@ -17,7 +18,6 @@ import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.network.packet.CustomPayload;
 //?}
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
@@ -26,11 +26,7 @@ import net.minecraft.util.math.Direction;
  * farms before it. Checked like {@link PlaceFarmPayload}, and the session adds the queue's own limit and overlap rules.
  */
 public record QueueFarmPayload(BlockPos table, BlockPos anchor, Direction facing, boolean mirrored) implements CustomPayload {
-	//? if <1.21 {
-	/*public static final Id<QueueFarmPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "queue_farm"));
-	*///?} else {
-	public static final Id<QueueFarmPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "queue_farm"));
-	//?}
+	public static final Id<QueueFarmPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "queue_farm"));
 	public static final PacketCodec<RegistryByteBuf, QueueFarmPayload> CODEC = PacketCodec.tuple(
 			//? if <1.21 {
 			/*PacketCodecs.BLOCK_POS, QueueFarmPayload::table,

@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.platform.Platform;
 //? if <1.21 {
@@ -11,16 +12,11 @@ import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 //?}
-import net.minecraft.util.Identifier;
 
 /** Explicit result for a cooperative farm request; clients never infer success from optimistic UI state. */
 public record FarmActionResultPayload(String key, Action action, Result result) implements CustomPayload {
 	private static final int MAX_KEY_LENGTH = 256;
-	//? if <1.21 {
-	/*public static final Id<FarmActionResultPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "farm_action_result"));
-	*///?} else {
-	public static final Id<FarmActionResultPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "farm_action_result"));
-	//?}
+	public static final Id<FarmActionResultPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "farm_action_result"));
 	public static final PacketCodec<RegistryByteBuf, FarmActionResultPayload> CODEC = PacketCodec.of(
 			(payload, buf) -> {
 				buf.writeString(payload.key(), MAX_KEY_LENGTH);

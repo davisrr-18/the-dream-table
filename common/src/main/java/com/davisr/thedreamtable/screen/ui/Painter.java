@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.screen.ui;
 
+import com.davisr.thedreamtable.Ids;
 import net.minecraft.client.font.TextRenderer;
 //? if <1.21.11 {
 //?} else {
@@ -62,11 +63,7 @@ public final class Painter {
 	}
 
 	/** The Settings tab's icon, since the game has no gear item; drawn where a tab gets no item. */
-	//? if <1.21 {
-	/*private static final Identifier GEAR = new Identifier(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
-	*///?} else {
-	private static final Identifier GEAR = Identifier.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
-	//?}
+	private static final Identifier GEAR = Ids.of(TheDreamTableMod.MOD_ID, "textures/gui/gear.png");
 
 	/** A wide tab's room around its label: the icon on the left and the border on the right. */
 	public static final int TAB_CHROME = 31;

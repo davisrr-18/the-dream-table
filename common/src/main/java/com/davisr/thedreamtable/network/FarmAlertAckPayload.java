@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAction;
 import com.davisr.thedreamtable.farm.FarmPreferences;
@@ -14,7 +15,6 @@ import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 //?}
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
@@ -22,11 +22,7 @@ import java.util.List;
 
 /** Confirms only event references issued in the sender's current alert page. */
 public record FarmAlertAckPayload(BlockPos table, String key, String token, List<Long> eventIds) implements CustomPayload {
-	//? if <1.21 {
-	/*public static final Id<FarmAlertAckPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "farm_alert_ack"));
-	*///?} else {
-	public static final Id<FarmAlertAckPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "farm_alert_ack"));
-	//?}
+	public static final Id<FarmAlertAckPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "farm_alert_ack"));
 	private static final int MAX_EVENT_IDS = 50;
 	public static final PacketCodec<RegistryByteBuf, FarmAlertAckPayload> CODEC = PacketCodec.of(
 			(payload, buf) -> {

@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
 import com.davisr.thedreamtable.block.entity.TableSession;
@@ -19,7 +20,6 @@ import net.minecraft.network.packet.CustomPayload;
 //?}
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
@@ -29,11 +29,7 @@ import net.minecraft.util.math.Direction;
  * so the hologram turns red and the reason shows right away.
  */
 public record CheckPlacementPayload(BlockPos table, BlockPos anchor, Direction facing, boolean mirrored, boolean announce) implements CustomPayload {
-	//? if <1.21 {
-	/*public static final Id<CheckPlacementPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "check_placement"));
-	*///?} else {
-	public static final Id<CheckPlacementPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "check_placement"));
-	//?}
+	public static final Id<CheckPlacementPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "check_placement"));
 	public static final PacketCodec<RegistryByteBuf, CheckPlacementPayload> CODEC = PacketCodec.tuple(
 			//? if <1.21 {
 			/*PacketCodecs.BLOCK_POS, CheckPlacementPayload::table,

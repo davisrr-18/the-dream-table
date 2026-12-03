@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.platform.Platform;
 //? if <1.21 {
@@ -18,18 +19,13 @@ import net.minecraft.text.Text;
 //?} else {
 import net.minecraft.text.TextCodecs;
 //?}
-import net.minecraft.util.Identifier;
 
 /**
  * A short message for the table notice shown at the top of the screen. The server sends it where it used to use the
  * action bar; a client that cannot receive it gets the action bar line as before.
  */
 public record TableNoticePayload(Text text, Severity severity) implements CustomPayload {
-	//? if <1.21 {
-	/*public static final Id<TableNoticePayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "table_notice"));
-	*///?} else {
-	public static final Id<TableNoticePayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "table_notice"));
-	//?}
+	public static final Id<TableNoticePayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "table_notice"));
 	public static final PacketCodec<RegistryByteBuf, TableNoticePayload> CODEC = PacketCodec.of(
 			(payload, buf) -> {
 				//? if <1.21 {

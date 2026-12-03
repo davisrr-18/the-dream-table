@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 //? if <1.21.11 {
 //?} else {
@@ -48,7 +49,6 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.WorldSavePath;
 import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -57,11 +57,7 @@ import net.minecraft.util.math.BlockPos;
  * the name again, and reads the world itself (the client sends no blocks).
  */
 public record CaptureAreaPayload(BlockPos table, BlockPos from, BlockPos to, String name) implements CustomPayload {
-	//? if <1.21 {
-	/*public static final Id<CaptureAreaPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "capture_area"));
-	*///?} else {
-	public static final Id<CaptureAreaPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "capture_area"));
-	//?}
+	public static final Id<CaptureAreaPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "capture_area"));
 	public static final PacketCodec<RegistryByteBuf, CaptureAreaPayload> CODEC = PacketCodec.tuple(
 			//? if <1.21 {
 			/*PacketCodecs.BLOCK_POS, CaptureAreaPayload::table,

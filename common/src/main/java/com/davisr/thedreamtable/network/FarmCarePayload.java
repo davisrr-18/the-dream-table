@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
 import com.davisr.thedreamtable.block.entity.FarmCare;
@@ -18,17 +19,12 @@ import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 //?}
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 /** A My Farms action addressed by the farm's stable key, never by its current place in a changing list. */
 public record FarmCarePayload(BlockPos table, String key, Action action) implements CustomPayload {
 	private static final int MAX_KEY_LENGTH = 256;
-	//? if <1.21 {
-	/*public static final Id<FarmCarePayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "farm_care"));
-	*///?} else {
-	public static final Id<FarmCarePayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "farm_care"));
-	//?}
+	public static final Id<FarmCarePayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "farm_care"));
 	public static final PacketCodec<RegistryByteBuf, FarmCarePayload> CODEC = PacketCodec.of(
 			(payload, buf) -> {
 				buf.writeBlockPos(payload.table());

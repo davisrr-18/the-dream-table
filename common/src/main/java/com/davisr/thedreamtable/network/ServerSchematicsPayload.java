@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
 import com.davisr.thedreamtable.farm.FarmTemplate;
@@ -27,7 +28,6 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,11 +39,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * follow on request, one at a time, as {@link Farm}.
  */
 public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStructures.Rejected> rejected) implements CustomPayload {
-	//? if <1.21 {
-	/*public static final Id<ServerSchematicsPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "server_schematics"));
-	*///?} else {
-	public static final Id<ServerSchematicsPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "server_schematics"));
-	//?}
+	public static final Id<ServerSchematicsPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "server_schematics"));
 	private static final int MAX_SCHEMATICS = 1024;
 	private static final AtomicBoolean WARNED = new AtomicBoolean();
 
@@ -171,11 +167,7 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 
 	/** A client asking for one of the server's schematics it needs to draw. */
 	public record Request(String id) implements CustomPayload {
-		//? if <1.21 {
-		/*public static final Id<Request> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "schematic_request"));
-		*///?} else {
-		public static final Id<Request> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "schematic_request"));
-		//?}
+		public static final Id<Request> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "schematic_request"));
 		public static final PacketCodec<RegistryByteBuf, Request> CODEC = PacketCodec.tuple(
 				PacketCodecs.STRING, Request::id,
 				Request::new
@@ -189,11 +181,7 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 
 	/** One of the server's schematics, encoded by {@link TemplateCodec}, with the file version it was read at (0 for a saved design). */
 	public record Farm(String id, long version, NbtCompound data) implements CustomPayload {
-		//? if <1.21 {
-		/*public static final Id<Farm> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "schematic_farm"));
-		*///?} else {
-		public static final Id<Farm> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "schematic_farm"));
-		//?}
+		public static final Id<Farm> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "schematic_farm"));
 		public static final PacketCodec<RegistryByteBuf, Farm> CODEC = PacketCodec.tuple(
 				PacketCodecs.STRING, Farm::id,
 				PacketCodecs.VAR_LONG, Farm::version,

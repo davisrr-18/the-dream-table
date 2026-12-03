@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.client;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.client.hologram.FrameBudget;
 import com.davisr.thedreamtable.client.hologram.GhostRenderer;
@@ -23,7 +24,6 @@ import net.minecraft.client.render.model.BakedQuad;
 import net.minecraft.client.render.model.BlockStateModel;
 *///?}
 import net.minecraft.client.texture.Sprite;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
@@ -60,11 +60,7 @@ public final class FarmFaces {
 
 	/** Kept faces point into the texture atlas, so they are dropped whenever resources reload. */
 	public static void register() {
-		//? if <1.21 {
-		/*Platform.clientEvents().onResourcesReloaded(new Identifier(TheDreamTableMod.MOD_ID, "farm_faces"), manager -> {
-		*///?} else {
-		Platform.clientEvents().onResourcesReloaded(Identifier.of(TheDreamTableMod.MOD_ID, "farm_faces"), manager -> {
-		//?}
+		Platform.clientEvents().onResourcesReloaded(Ids.of(TheDreamTableMod.MOD_ID, "farm_faces"), manager -> {
 			CACHE.clear();
 			PENDING.clear();
 			GhostRenderer.release();

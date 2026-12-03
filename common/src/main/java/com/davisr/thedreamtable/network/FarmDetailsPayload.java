@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAreas;
 import com.davisr.thedreamtable.farm.FarmAction;
@@ -22,7 +23,6 @@ import net.minecraft.network.packet.CustomPayload;
 //?}
 import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
@@ -39,11 +39,7 @@ import java.util.Map;
 public record FarmDetailsPayload(String key, boolean loaded, int stored, int capacity, int containers, int blocks, List<String> items, List<Integer> counts,
 		int missing, int changed, List<String> needs, List<Integer> needCounts, List<String> production, List<Integer> perHour, int productionMinutes)
 		implements CustomPayload {
-	//? if <1.21 {
-	/*public static final Id<FarmDetailsPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "farm_details"));
-	*///?} else {
-	public static final Id<FarmDetailsPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "farm_details"));
-	//?}
+	public static final Id<FarmDetailsPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "farm_details"));
 	private static final int SHOWN_ITEMS = 8;
 	/**
 	 * Each accepted request scans one farm's storage and presence. A page asks once per selection, so four a second is far
@@ -187,11 +183,7 @@ public record FarmDetailsPayload(String key, boolean loaded, int stored, int cap
 
 	/** Asks for one farm's details while its My Farms page is open. */
 	public record Request(BlockPos table, String key) implements CustomPayload {
-		//? if <1.21 {
-		/*public static final Id<Request> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "farm_details_request"));
-		*///?} else {
-		public static final Id<Request> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "farm_details_request"));
-		//?}
+		public static final Id<Request> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "farm_details_request"));
 		public static final PacketCodec<RegistryByteBuf, Request> CODEC = PacketCodec.of(
 				(request, buf) -> {
 					buf.writeBlockPos(request.table());

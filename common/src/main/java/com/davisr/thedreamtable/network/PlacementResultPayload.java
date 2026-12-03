@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.platform.Platform;
 //? if <1.21 {
@@ -13,7 +14,6 @@ import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.network.packet.CustomPayload;
 //?}
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
@@ -24,11 +24,7 @@ import net.minecraft.util.math.Direction;
 public record PlacementResultPayload(BlockPos table, BlockPos anchor, Direction facing, boolean mirrored, String problem, int existing) implements CustomPayload {
 	/** For the quiet rechecks: the farm already standing there was counted when the spot was picked. */
 	public static final int UNCHANGED = -1;
-	//? if <1.21 {
-	/*public static final Id<PlacementResultPayload> ID = new Id<>(new Identifier(TheDreamTableMod.MOD_ID, "placement_result"));
-	*///?} else {
-	public static final Id<PlacementResultPayload> ID = new Id<>(Identifier.of(TheDreamTableMod.MOD_ID, "placement_result"));
-	//?}
+	public static final Id<PlacementResultPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "placement_result"));
 	public static final PacketCodec<RegistryByteBuf, PlacementResultPayload> CODEC = PacketCodec.tuple(
 			//? if <1.21 {
 			/*PacketCodecs.BLOCK_POS, PlacementResultPayload::table,
