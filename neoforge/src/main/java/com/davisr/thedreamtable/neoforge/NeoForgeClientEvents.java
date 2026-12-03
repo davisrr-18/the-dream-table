@@ -55,20 +55,6 @@ final class NeoForgeClientEvents implements ClientEvents {
 	}
 
 	@Override
-	public void onUseItem(UseItemListener listener) {
-		NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickItem.class, event -> {
-			if (event.isCanceled()) {
-				return;
-			}
-			ActionResult result = listener.use(event.getEntity(), event.getLevel(), event.getHand());
-			if (result != ActionResult.PASS) {
-				event.setCanceled(true);
-				event.setCancellationResult(result);
-			}
-		});
-	}
-
-	@Override
 	public KeyBinding registerKeyBinding(KeyBinding key) {
 		modBus.addListener(RegisterKeyMappingsEvent.class, event -> event.register(key));
 		return key;

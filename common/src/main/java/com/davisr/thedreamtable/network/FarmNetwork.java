@@ -3,7 +3,6 @@ package com.davisr.thedreamtable.network;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
 import com.davisr.thedreamtable.farm.FarmAction;
 import com.davisr.thedreamtable.farm.FarmDirectory;
-import com.davisr.thedreamtable.farm.FarmKey;
 import com.davisr.thedreamtable.platform.Platform;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -28,11 +27,6 @@ final class FarmNetwork {
 			return null;
 		}
 		return player.getEntityWorld().getBlockEntity(pos) instanceof DreamTableBlockEntity table ? table : null;
-	}
-
-	static @Nullable FarmDirectory.Located resolve(ServerPlayerEntity player, String externalKey) {
-		FarmPayloadGuard.Parsed parsed = FarmPayloadGuard.parse(externalKey);
-		return parsed.key() == null ? null : FarmDirectory.resolve(player.getEntityWorld().getServer(), parsed.key()).orElse(null);
 	}
 
 	static @Nullable Checked authorize(ServerPlayerEntity player, BlockPos tablePos, String externalKey, FarmAction action,

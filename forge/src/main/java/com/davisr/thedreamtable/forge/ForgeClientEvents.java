@@ -49,18 +49,6 @@ final class ForgeClientEvents implements ClientEvents {
 	}
 
 	@Override
-	public void onUseItem(UseItemListener listener) {
-		PlayerInteractEvent.RightClickItem.BUS.addListener((PlayerInteractEvent.RightClickItem event) -> {
-			ActionResult result = listener.use(event.getEntity(), event.getLevel(), event.getHand());
-			if (result != ActionResult.PASS) {
-				event.setCancellationResult(result);
-				return true;
-			}
-			return false;
-		});
-	}
-
-	@Override
 	public KeyBinding registerKeyBinding(KeyBinding key) {
 		RegisterKeyMappingsEvent.BUS.addListener(event -> event.register(key));
 		return key;

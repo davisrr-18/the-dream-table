@@ -26,9 +26,6 @@ public interface ClientEvents {
 	/** Before a block is used; {@link ActionResult#PASS} lets vanilla continue, any other result ends the interaction. */
 	void onUseBlock(UseBlockListener listener);
 
-	/** Before an item is used; a pass result lets vanilla continue, any other result ends the interaction. */
-	void onUseItem(UseItemListener listener);
-
 	/** Adds the key to the controls screen and returns it. */
 	KeyBinding registerKeyBinding(KeyBinding key);
 
@@ -38,10 +35,5 @@ public interface ClientEvents {
 	@FunctionalInterface
 	interface UseBlockListener {
 		ActionResult use(PlayerEntity player, World world, Hand hand, BlockHitResult hit);
-	}
-
-	@FunctionalInterface
-	interface UseItemListener {
-		ActionResult use(PlayerEntity player, World world, Hand hand);
 	}
 }
