@@ -1,6 +1,6 @@
 # The Dream Table
 
-Version `1.6.2` for Minecraft **1.21.11** (Fabric with Fabric API, NeoForge and Forge), **1.21.1** (Fabric with Fabric API, NeoForge and Forge) and **1.20.1** (Fabric with Fabric API, and Forge). Each Minecraft line builds on its own branch (`mc/1.21.1`, `mc/1.21.11`, `mc/1.20.1`).
+Version `1.6.3` for Minecraft **1.21.11** (Fabric with Fabric API, NeoForge and Forge), **1.21.1** (Fabric with Fabric API, NeoForge and Forge) and **1.20.1** (Fabric with Fabric API, and Forge). One source tree on `main` builds every Minecraft version.
 
 The Dream Table picks a classic farm, shows the hologram in the world, and builds it after the materials are delivered. Options sets how fast it builds.
 
@@ -110,16 +110,16 @@ Worlds, finished farms and builds in progress from 1.0.0 carry over to 1.6.2. A 
 
 ## Build
 
-The `main` branch holds no mod code. From the root of a Minecraft line's branch (`mc/1.21.1`, `mc/1.20.1` or `mc/1.21.11`), with Java 21:
+From the root of `main`, with Java 21 (the 1.20.1 jars are compiled for Java 17):
 
 ```
 ./gradlew build
 ```
 
-The build places one jar per loader in its own folder:
+The sources serve every Minecraft version through Stonecutter `//? if` blocks; `./gradlew :fabric:1.20.1:build` builds one version of one loader. The build places each loader's jars in its own folder, one per Minecraft version:
 
-- Fabric (needs Fabric API): `build/release/fabric/the_dream_table-fabric-mc1.21.1-1.6.2.jar`
-- NeoForge: `build/release/neoforge/the_dream_table-neoforge-mc1.21.1-1.6.2.jar`
-- Forge: `build/release/forge/the_dream_table-forge-mc1.21.1-1.6.2.jar`
+- Fabric (needs Fabric API): `build/release/fabric/the_dream_table-fabric-mc<minecraft>-1.6.3.jar` for 1.20.1, 1.21.1 and 1.21.11
+- NeoForge: `build/release/neoforge/the_dream_table-neoforge-mc<minecraft>-1.6.3.jar` for 1.21.1 and 1.21.11
+- Forge: `build/release/forge/the_dream_table-forge-mc<minecraft>-1.6.3.jar` for 1.20.1, 1.21.1 and 1.21.11
 
-The `sources` and `dev-shadow` jars under each loader's `build/libs/` are for development only.
+The `sources` and `dev-shadow` jars under `<loader>/versions/<minecraft>/build/libs/` are for development only.
