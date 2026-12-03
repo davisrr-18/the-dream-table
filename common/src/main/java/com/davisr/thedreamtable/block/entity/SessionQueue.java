@@ -97,21 +97,30 @@ public final class SessionQueue {
 		return done && finishedRecorded && !queueEmpty && ownerOnline && !repair;
 	}
 
+	void append(SessionQueue other) {
+		append(other, null);
+	}
+
 	/**
 	 * Puts the other queue's entries behind this one's, up to {@link #MAX}: a restored project keeps its own line first. Each queue
-	 * was checked only against itself, so an entry overlapping the line it joins is dropped: it could never start.
+	 * was checked only against itself, so an entry overlapping the line it joins or the restored project's own footprint is dropped:
+	 * it could never start and would block a restored build from resuming.
 	 */
-	void append(SessionQueue other) {
+	void append(SessionQueue other, @Nullable Area projectArea) {
 		for (NbtCompound entry : other.entries) {
 			if (full()) {
 				return;
 			}
 			Area area = area(entry, FarmTemplates.get(Nbts.getString(entry, "SelectedFarm")));
-			if (area != null && overlaps(area.dimension(), area.box())) {
+			if (area != null && (overlaps(area.dimension(), area.box()) || touches(projectArea, area))) {
 				continue;
 			}
 			entries.add(entry.copy());
 		}
+	}
+
+	private static boolean touches(@Nullable Area first, Area second) {
+		return first != null && first.dimension().equals(second.dimension()) && first.box().intersects(second.box());
 	}
 
 	/** Whether the area touches any queued farm standing in this world; a queued farm whose file is gone or whose spot is unreadable is skipped. */

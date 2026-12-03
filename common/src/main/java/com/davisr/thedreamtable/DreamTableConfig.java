@@ -72,13 +72,19 @@ public final class DreamTableConfig {
 	}
 
 	public static void load() {
-		Path path = Platform.paths().configDir().resolve(FILE);
+		load(Platform.paths().configDir().resolve(FILE));
+	}
+
+	static void load(Path path) {
 		Properties properties = new Properties();
+		boolean readFailed = false;
 		if (Files.isRegularFile(path)) {
 			try (Reader reader = Files.newBufferedReader(path)) {
 				properties.load(reader);
-			} catch (IOException exception) {
+			} catch (IOException | IllegalArgumentException exception) {
 				TheDreamTableMod.LOGGER.warn("Could not read {}, using defaults", path, exception);
+				properties = new Properties();
+				readFailed = true;
 			}
 		}
 		maxBlocksPerSecond = BuildPace.clampMax(parse(properties.getProperty(MAX_RATE), BuildPace.MAX_RATE));
@@ -88,6 +94,9 @@ public final class DreamTableConfig {
 		farmProtection = flag(properties, FARM_PROTECTION, true);
 		tableBreakGuard = flag(properties, TABLE_BREAK_GUARD, true);
 		showOtherFarms = flag(properties, SHOW_OTHER_FARMS, true);
+		if (readFailed) {
+			return;
+		}
 		properties.setProperty(MAX_RATE, Integer.toString(maxBlocksPerSecond));
 		properties.setProperty(MAX_LOADED, Integer.toString(maxLoadedFarms));
 		properties.setProperty(LOAD_OFFLINE, Boolean.toString(loadWhileOffline));

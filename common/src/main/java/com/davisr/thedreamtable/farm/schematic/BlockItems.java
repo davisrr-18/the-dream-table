@@ -87,8 +87,11 @@ public final class BlockItems {
 	private BlockItems() {
 	}
 
-	/** Replaces states that carry extra contents or attachments with their base empty block. */
+	/** Replaces states that carry extra contents or attachments with their base empty block, and bubble columns with a water source. */
 	public static BlockState normalize(BlockState state) {
+		if (state.isOf(Blocks.BUBBLE_COLUMN)) {
+			return Blocks.WATER.getDefaultState();
+		}
 		if (state.isOf(Blocks.WATER_CAULDRON) || state.isOf(Blocks.LAVA_CAULDRON) || state.isOf(Blocks.POWDER_SNOW_CAULDRON)) {
 			return Blocks.CAULDRON.getDefaultState();
 		}

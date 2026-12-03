@@ -129,4 +129,12 @@ class DreamTableHologramTest {
 		assertFalse(DreamTableHologram.flipLayers());
 		assertFalse(DreamTableHologram.allLayers());
 	}
+
+	@Test
+	void mapModeShowsAimEvenWhenPlacingIsOff() {
+		assertFalse(DreamTableHologram.showsAim(true, true, false, false));
+		assertTrue(DreamTableHologram.showsAim(true, true, true, false));
+		assertFalse(DreamTableHologram.showsAim(false, true, true, false));
+		assertFalse(DreamTableHologram.showsAim(true, false, true, true));
+	}
 }

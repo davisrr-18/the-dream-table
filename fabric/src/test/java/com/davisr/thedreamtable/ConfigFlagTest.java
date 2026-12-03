@@ -1,7 +1,13 @@
 package com.davisr.thedreamtable;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -24,5 +30,17 @@ class ConfigFlagTest {
 		assertTrue(DreamTableConfig.flag("farm_protection_enabled", "yes", true));
 		assertTrue(DreamTableConfig.flag("farm_protection_enabled", "", true));
 		assertFalse(DreamTableConfig.flag("load_farms_while_offline", "1", false));
+	}
+
+	@Test
+	void malformedConfigUsesDefaultsAndLeavesFileUntouched(@TempDir Path dir) throws IOException {
+		Path file = dir.resolve(DreamTableConfig.FILE);
+		String broken = "max_loaded_farms_per_player=1\nbad=\\uZZZZ\n";
+		Files.writeString(file, broken);
+
+		DreamTableConfig.load(file);
+
+		assertEquals(DreamTableConfig.MAX_LOADED_DEFAULT, DreamTableConfig.maxLoadedFarms());
+		assertEquals(broken, Files.readString(file));
 	}
 }

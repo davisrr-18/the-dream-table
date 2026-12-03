@@ -250,7 +250,23 @@ public final class TableSession {
 
 	/** A kept project restored into this table becomes the active one; the queue this session had waits behind the project's own, up to the cap. */
 	void queueBehind(TableSession previous) {
-		queue.append(previous.queue);
+		queue.append(previous.queue, ownArea());
+	}
+
+	private @Nullable SessionQueue.Area ownArea() {
+		FarmTemplate template = template();
+		if (template == null || template.steps().isEmpty()) {
+			return null;
+		}
+		if (movedBuildDimension != null && placement.placed()) {
+			FarmSite site = new FarmSite(placement.anchor(), placement.anchor(), placement.facing(), placement.mirrored());
+			return new SessionQueue.Area(movedBuildDimension, site.footprint(template));
+		}
+		if (aim != null) {
+			FarmSite site = new FarmSite(aim.anchor(), aim.anchor(), aim.facing(), aim.mirrored());
+			return new SessionQueue.Area(aim.dimension(), site.footprint(template));
+		}
+		return null;
 	}
 
 	public List<String> queuedFarms() {

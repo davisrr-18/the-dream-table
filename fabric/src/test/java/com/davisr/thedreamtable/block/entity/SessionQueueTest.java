@@ -347,5 +347,35 @@ class SessionQueueTest {
 		noSpot.putString("SelectedFarm", CANE);
 		queue.add(noSpot);
 		assertFalse(queue.overlaps(OVERWORLD, new Box(-10_000, -64, -10_000, 10_000, 320, 10_000)));
+		NbtCompound restoredBuild = new NbtCompound();
+		restoredBuild.putString("SelectedFarm", CANE);
+		restoredBuild.putString("MovedBuildDimension", OVERWORLD.toString());
+		restoredBuild.putInt("AnchorX", 10);
+		restoredBuild.putInt("AnchorY", 64);
+		restoredBuild.putInt("AnchorZ", 0);
+		restoredBuild.putString("Facing", "east");
+		restoredBuild.putBoolean("BuildStarted", true);
+
+		NbtCompound queueSaved = new NbtCompound();
+		NbtList queued = new NbtList();
+		queued.add(entry(CANE, 10, Map.of()));
+		queued.add(entry(CANE, 200, Map.of()));
+		queued.add(SessionQueue.entry(CANE, new AimedSpot(new BlockPos(10, 64, 0), Direction.EAST, false, NETHER), Map.of()));
+		queueSaved.put("Queue", queued);
+
+		TableSession current = session();
+		current.read(queueSaved, null);
+		TableSession build = session();
+		build.read(restoredBuild, null);
+		build.queueBehind(current);
+		assertEquals(2, build.queuedFarms().size(), "overlapping same-world entry dropped; distant and other-world kept");
+
+		NbtCompound restoredAim = new NbtCompound();
+		restoredAim.putString("SelectedFarm", CANE);
+		restoredAim.put("Aim", new AimedSpot(new BlockPos(10, 64, 0), Direction.EAST, false, OVERWORLD).toNbt());
+		TableSession aimed = session();
+		aimed.read(restoredAim, null);
+		aimed.queueBehind(current);
+		assertEquals(2, aimed.queuedFarms().size(), "same drop applies to a restored project's aim");
 	}
 }

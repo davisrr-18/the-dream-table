@@ -57,10 +57,11 @@ import java.util.UUID;
  * when a loaded farm's chests and barrels are all full.
  * Every chunk a farm covers gets a ticket that makes it entity-ticking, so plants grow, items fall and hoppers move them.
  * Tickets are renewed every few seconds and expire on their own, so an unpicked or taken-down farm unloads soon.
- * The game gives random ticks, which make plants grow, only to chunks within 128 blocks of a player, and stops
- * entities in a dimension nobody is in; for picked farms the loader gives those random ticks itself, at the world's
- * own rate and only where the game doesn't, and keeps their dimension awake. Natural mob spawning still needs a player
- * within 128 blocks no matter what, so mob farms only run with someone nearby.
+ * The game gives random ticks, which make plants grow, only to chunks within 128 blocks of a player on 1.20.1 and
+ * 1.21.1 (on 1.21.11+ the game already random-ticks every block-ticking chunk, including the farm's ticket), and stops
+ * entities in a dimension nobody is in; for picked farms the loader gives those random ticks itself on 1.20.1 and 1.21.1,
+ * at the world's own rate and only where the game doesn't, and keeps their dimension awake. Natural mob spawning still
+ * needs a player within 128 blocks no matter what, so mob farms only run with someone nearby.
  */
 public final class FarmLoader extends PersistentState {
 	static final String STATE_KEY = "the_dream_table_loaded_farms";
@@ -206,9 +207,6 @@ public final class FarmLoader extends PersistentState {
 			world.resetIdleTimeout();
 			//? if <1.21.11 {
 			int speed = world.getGameRules().getInt(GameRules.RANDOM_TICK_SPEED);
-			//?} else {
-			/*int speed = world.getGameRules().getValue(GameRules.RANDOM_TICK_SPEED);
-			*///?}
 			if (speed <= 0) {
 				continue;
 			}
@@ -220,6 +218,7 @@ public final class FarmLoader extends PersistentState {
 					world.tickChunk(chunk, speed);
 				}
 			}
+			//?}
 		}
 	}
 

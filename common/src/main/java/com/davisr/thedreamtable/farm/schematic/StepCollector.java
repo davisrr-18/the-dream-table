@@ -50,7 +50,7 @@ final class StepCollector {
 			Blocks.PETRIFIED_OAK_SLAB, Blocks.CHORUS_PLANT, Blocks.FROGSPAWN, Blocks.SUSPICIOUS_SAND, Blocks.SUSPICIOUS_GRAVEL, Blocks.END_PORTAL,
 			Blocks.END_GATEWAY);
 	/** Blocks that only exist while something else is happening, so placing them alone makes no sense. */
-	private static final Set<Block> TECHNICAL = Set.of(Blocks.MOVING_PISTON, Blocks.BUBBLE_COLUMN);
+	private static final Set<Block> TECHNICAL = Set.of(Blocks.MOVING_PISTON);
 
 	/** Block entity keys that hold items; a player's file loses them so a built chest, hopper or lectern isn't a free stack. */
 	private static final List<String> CONTENT_KEYS = List.of("Items", "RecordItem", "Book", "item");

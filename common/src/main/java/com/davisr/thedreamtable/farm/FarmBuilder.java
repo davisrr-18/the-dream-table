@@ -7,6 +7,7 @@ import com.davisr.thedreamtable.block.entity.RepairContext;
 import com.davisr.thedreamtable.block.entity.TableSession;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
@@ -34,6 +35,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class FarmBuilder {
 	private static final int FLAGS = Block.NOTIFY_LISTENERS | Block.FORCE_STATE;
+	/** Vanilla delay before soul sand or magma turns water above it into a bubble column. */
+	static final int BUBBLE_TICK_DELAY = 20;
 
 	private FarmBuilder() {
 	}
@@ -314,6 +317,7 @@ public final class FarmBuilder {
 	private static void settlePlaced(ServerWorld world, ServerPlayerEntity owner, BlockPos target, BlockState placed, FarmStep step, BlockState old, boolean drop,
 			boolean sound) {
 		ObstacleRules.afterReplace(world, owner, target, old, drop);
+		scheduleBubbleBase(world, target, placed);
 		BlockEntity blockEntity = world.getBlockEntity(target);
 		if (step.blockNbt() != null && blockEntity != null) {
 			NbtCompound data = step.blockNbt().copy();
@@ -360,7 +364,24 @@ public final class FarmBuilder {
 			BlockState state = world.getBlockState(pos);
 			if (!state.isAir()) {
 				world.updateNeighbors(pos, state.getBlock());
+				scheduleBubbleBase(world, pos, state);
 			}
 		}
+	}
+
+	/**
+	 * {@link #place} uses {@code FORCE_STATE}, so placing water above soul sand or magma never notifies them, and
+	 * {@code updateNeighbors} does not schedule their tick either; schedule it explicitly so bubble columns form.
+	 */
+	private static void scheduleBubbleBase(ServerWorld world, BlockPos pos, BlockState placed) {
+		BlockPos below = pos.down();
+		BlockState under = world.getBlockState(below);
+		if (needsBubbleTick(placed, under)) {
+			world.scheduleBlockTick(below, under.getBlock(), BUBBLE_TICK_DELAY);
+		}
+	}
+
+	static boolean needsBubbleTick(BlockState placed, BlockState below) {
+		return BlockMatch.isWaterSource(placed) && (below.isOf(Blocks.SOUL_SAND) || below.isOf(Blocks.MAGMA_BLOCK));
 	}
 }

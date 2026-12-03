@@ -5,11 +5,13 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.enums.BlockHalf;
 import net.minecraft.block.enums.SlabType;
+import net.minecraft.item.Items;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.Direction;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -81,5 +83,29 @@ class BlockMatchTest {
 		assertTrue(BlockMatch.stillFarm(Blocks.BAMBOO.getDefaultState(), Blocks.BAMBOO_SAPLING.getDefaultState()));
 		assertFalse(BlockMatch.stillFarm(Blocks.COARSE_DIRT.getDefaultState(), dirt));
 		assertFalse(BlockMatch.stillFarm(Blocks.STONE.getDefaultState(), dirt));
+	}
+
+	@Test
+	void bubbleColumnCountsAsAWaterSourceNotFlowingWater() {
+		BlockState source = Blocks.WATER.getDefaultState();
+		BlockState flowing = source.with(Properties.LEVEL_15, 3);
+		BlockState bubble = Blocks.BUBBLE_COLUMN.getDefaultState();
+		assertTrue(BlockMatch.sameBlock(bubble, source));
+		assertTrue(BlockMatch.stillFarm(bubble, source));
+		assertFalse(BlockMatch.sameBlock(bubble, flowing));
+		assertFalse(BlockMatch.stillFarm(bubble, flowing));
+	}
+
+	@Test
+	void filledCauldronIsStillTheFarmsAndRefundsOneCauldron() {
+		BlockState empty = Blocks.CAULDRON.getDefaultState();
+		BlockState water = Blocks.WATER_CAULDRON.getDefaultState();
+		BlockState lava = Blocks.LAVA_CAULDRON.getDefaultState();
+		BlockState snow = Blocks.POWDER_SNOW_CAULDRON.getDefaultState();
+		assertTrue(BlockMatch.stillFarm(water, empty));
+		assertTrue(BlockMatch.stillFarm(lava, empty));
+		assertTrue(BlockMatch.stillFarm(snow, empty));
+		assertTrue(BlockMatch.stillFarm(empty, lava));
+		assertEquals(1, FarmDismantler.refundUnits(FarmStep.block(0, 0, 0, empty, Items.CAULDRON, null), lava));
 	}
 }

@@ -77,11 +77,7 @@ public final class FarmStorage {
 			containers++;
 			for (int slot = 0; slot < inventory.size(); slot++) {
 				ItemStack stack = inventory.getStack(slot);
-				//? if <1.21 {
-				/*int room = stack.isEmpty() ? inventory.getMaxCountPerStack() : Math.min(stack.getMaxCount(), inventory.getMaxCountPerStack());
-				*///?} else {
-				int room = stack.isEmpty() ? inventory.getMaxCountPerStack() : Math.min(stack.getMaxCount(), inventory.getMaxCount(stack));
-				//?}
+				int room = slotRoom(inventory, stack);
 				capacity += room;
 				if (stack.isEmpty() || stack.getCount() < room) {
 					full = false;
@@ -97,6 +93,16 @@ public final class FarmStorage {
 				.sorted(Map.Entry.<Item, Integer>comparingByValue().reversed())
 				.forEach(entry -> sorted.add(new ItemStack(entry.getKey(), entry.getValue())));
 		return new Reading(full && !steps.isEmpty() ? FULL : RUNNING, new Contents(stored, capacity, containers, sorted));
+	}
+
+	/** An empty slot holds at most a normal stack (64), even when the inventory allows 99, while keeping smaller limits. */
+	static int slotRoom(Inventory inventory, ItemStack stack) {
+		//? if <1.21 {
+		/*int limit = inventory.getMaxCountPerStack();
+		*///?} else {
+		int limit = stack.isEmpty() ? inventory.getMaxCountPerStack() : inventory.getMaxCount(stack);
+		//?}
+		return stack.isEmpty() ? Math.min(64, limit) : Math.min(stack.getMaxCount(), limit);
 	}
 
 	private static List<FarmStep> containers(FarmTemplate template) {

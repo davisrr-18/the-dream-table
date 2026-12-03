@@ -152,4 +152,19 @@ class BlockItemsRegistryTest {
 		assertEquals(4, BlockItems.units(Blocks.LEAF_LITTER.getDefaultState().with(Properties.SEGMENT_AMOUNT, 4)));
 		*///?}
 	}
+
+	@Test
+	void bubbleColumnNormalizesToWaterSourceAtImportAndCapture() {
+		StepCollector collector = new StepCollector(true);
+		collector.block(0, 0, 0, Blocks.BUBBLE_COLUMN.getDefaultState(), null);
+		assertEquals(1, collector.steps().size());
+		assertEquals(Blocks.WATER.getDefaultState(), collector.steps().get(0).state());
+		assertEquals(Items.WATER_BUCKET, collector.steps().get(0).item());
+
+		CaptureBox box = new CaptureBox(new BlockPos(0, 0, 0), new BlockPos(0, 0, 0));
+		CaptureScan.Result scan = CaptureScan.read(box, (cx, cz) -> pos -> Blocks.BUBBLE_COLUMN.getDefaultState());
+		assertNull(scan.problem());
+		assertEquals(1, scan.blocks().size());
+		assertEquals(Blocks.WATER.getDefaultState(), scan.blocks().get(0).state());
+	}
 }

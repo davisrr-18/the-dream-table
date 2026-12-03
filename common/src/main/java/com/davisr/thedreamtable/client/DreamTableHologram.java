@@ -431,7 +431,7 @@ public final class DreamTableHologram {
 		if (mapActive) {
 			updateMap(context);
 		}
-		BlockPos cursor = idle && !placingOff && !awaitingSession(tableEntity) ? aim(context) : null;
+		BlockPos cursor = showsAim(idle, placingOff, mapActive, awaitingSession(tableEntity)) ? aim(context) : null;
 		hover = cursor == null ? null : new Placement(cursor, aimFacing(), previewMirrored);
 		// In map mode the reach is drawn even when the crosshair points past it, so the limit is always in sight.
 		if (placement == null && cursor == null && !mapActive) {
@@ -589,6 +589,11 @@ public final class DreamTableHologram {
 	private static void updateMap(RenderFrame context) {
 		mapCursor = mapAim(context.world(), MinecraftClient.getInstance());
 		mapRing = MapTerrain.follow(mapRing, context.world(), tablePos);
+	}
+
+	/** Map mode aims with the map crosshair even when placing is toggled off, so left-click placement stays visible. */
+	static boolean showsAim(boolean idle, boolean placingOff, boolean mapActive, boolean awaitingSession) {
+		return idle && (mapActive || !placingOff) && !awaitingSession;
 	}
 
 	/** The anchor the crosshair's ray meets first, by the same rules as the crosshair aim; null when it meets no block in reach. */
