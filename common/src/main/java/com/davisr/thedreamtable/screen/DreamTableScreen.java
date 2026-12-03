@@ -578,9 +578,8 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private void layout() {
 		int current = this.handler.getPage();
 		laidOutPage = current;
-		boolean searches = current == DreamTableScreenHandler.PAGE_SWAP || current == DreamTableScreenHandler.PAGE_LOADED;
 		search.setHint(Text.translatable("gui.the_dream_table.search"));
-		if (search.sync(current, searches, PageRoutes::keepsSearch)
+		if (search.sync(current, PageRoutes.searches(current), PageRoutes::keepsSearch)
 				&& pendingFocusRestore == null) {
 			setFocused(search.widget());
 		} else if (!search.visible() && getFocused() == search.widget()) {
@@ -673,20 +672,8 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			close();
 			return true;
 		}
-		int button = CategoryPage.isCategoryPage(page) ? DreamTableScreenHandler.BUTTON_CATEGORY_BACK : switch (page) {
-			case DreamTableScreenHandler.PAGE_WORK -> DreamTableScreenHandler.BUTTON_MENU;
-			case DreamTableScreenHandler.PAGE_REQUIREMENTS -> DreamTableScreenHandler.BUTTON_BACK;
-			case DreamTableScreenHandler.PAGE_MATERIALS -> DreamTableScreenHandler.BUTTON_MATERIALS_BACK;
-			case DreamTableScreenHandler.PAGE_SWAP -> DreamTableScreenHandler.BUTTON_SWAP_BACK;
-			case DreamTableScreenHandler.PAGE_FARM_INFO -> DreamTableScreenHandler.BUTTON_FARM_INFO_BACK;
-			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> DreamTableScreenHandler.BUTTON_SCHEMES_HELP_BACK;
-			case DreamTableScreenHandler.PAGE_SPEED -> DreamTableScreenHandler.BUTTON_SPEED_BACK;
-			case DreamTableScreenHandler.PAGE_FARM -> DreamTableScreenHandler.BUTTON_FARM_BACK;
-			case DreamTableScreenHandler.PAGE_MY_FARM_INFO -> DreamTableScreenHandler.BUTTON_FARM_OPEN;
-			default -> throw new IllegalStateException("No back button for page " + page);
-		};
 		handler.preview(handler.getSelectedFarm(), parent);
-		press(button);
+		press(PageRoutes.backButton(page));
 		return true;
 	}
 
