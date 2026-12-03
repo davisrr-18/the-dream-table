@@ -5,6 +5,7 @@ import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.MaterialLedger;
 import com.davisr.thedreamtable.farm.alert.FarmAlerts;
+import com.davisr.thedreamtable.farm.schematic.BlockItems;
 import net.minecraft.block.BedBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -351,7 +352,7 @@ public final class FarmDismantler {
 				// Water, and lava or powder snow placed since they too hand back their empty bucket, refund nothing; see FarmSpawns.recordsAsPaid.
 				if (FarmSpawns.refundsOnTakeDown(step.item(), paid.get(index))) {
 					batch.refunds.computeIfAbsent(refundTo(), ignored -> new LinkedHashMap<>())
-							.merge(swaps.getOrDefault(step.item(), step.item()), 1, Integer::sum);
+							.merge(swaps.getOrDefault(step.item(), step.item()), refundUnits(step, current), Integer::sum);
 				}
 				if (first) {
 					world.spawnParticles(ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.25, 0.25, 0.25, 0.01);
@@ -399,6 +400,10 @@ public final class FarmDismantler {
 			batch.refunds.computeIfAbsent(refundTo(), ignored -> new LinkedHashMap<>()).merge(step.item(), 1, Integer::sum);
 		}
 		return true;
+	}
+
+	static int refundUnits(FarmStep step, BlockState current) {
+		return Math.min(step.units(), BlockItems.units(current));
 	}
 
 	/** Who gets the refund of a step: the owner of a finished farm, else the player discarding it. */

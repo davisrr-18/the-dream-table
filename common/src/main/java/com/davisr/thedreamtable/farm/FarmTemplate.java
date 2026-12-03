@@ -42,7 +42,7 @@ public record FarmTemplate(String id, List<FarmStep> steps, List<MaterialSpec> m
 			boolean growth = grows(step) && plants.contains(BlockPos.asLong(step.x(), step.y() - 1, step.z()));
 			// Water stays a material (water buckets): a nearby infinite source covers it instead of the delivered buckets, see FarmBuilder.supply.
 			if (step.item() != null && !growth) {
-				totals.merge(step.item(), 1, Integer::sum);
+				totals.merge(step.item(), step.units(), Integer::sum);
 			}
 		}
 		List<MaterialSpec> materials = new ArrayList<>();

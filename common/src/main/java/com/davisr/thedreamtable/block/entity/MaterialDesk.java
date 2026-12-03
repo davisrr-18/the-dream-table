@@ -137,14 +137,23 @@ final class MaterialDesk {
 	}
 
 	boolean has(Item item) {
+		return has(item, 1);
+	}
+
+	boolean has(Item item, int units) {
 		FarmTemplate farm = template.get();
-		return farm != null && ledger.has(farm, item);
+		return farm != null && ledger.has(farm, item, units);
 	}
 
 	/** Uses one delivered item and returns true when the player paid for it. */
 	boolean spend(Item item) {
+		return spend(item, 1);
+	}
+
+	/** Uses {@code units} delivered items and returns true when the player paid for all of them. */
+	boolean spend(Item item, int units) {
 		FarmTemplate farm = template.get();
-		return farm != null && ledger.consume(farm, item);
+		return farm != null && ledger.consume(farm, item, units);
 	}
 
 	/** Gives the unused delivered items and anything left in the slots back to the player, or drops them at the table when there is no player. */

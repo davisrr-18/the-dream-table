@@ -81,6 +81,9 @@ public final class FarmBuilder {
 		BlockState placed = placedState(table, site, step);
 		BlockState existing = placed == null ? null : world.getBlockState(target);
 		if (placed == null) {
+			if (skipUnpaidEntity(step, owner.isCreative())) {
+				return null;
+			}
 			FarmSpawns.Result entityStatus = FarmSpawns.status(world, target, step);
 			if (entityStatus == FarmSpawns.Result.BLOCKED) {
 				return BuildIssue.at(BuildIssue.Kind.ENTITY_BLOCKED, target);
@@ -118,6 +121,11 @@ public final class FarmBuilder {
 		return null;
 	}
 
+	/** True for an entity step with no item that is not a minecart pairing, when built in survival: it is skipped without spawning. */
+	static boolean skipUnpaidEntity(FarmStep step, boolean creative) {
+		return step.isEntity() && step.item() == null && !step.minecart() && !creative;
+	}
+
 	/** Where a step's item comes from: nothing (no item, Creative, or water with an infinite source near) or the delivered counts. */
 	enum Supply {
 		FREE, COUNTS
@@ -139,7 +147,7 @@ public final class FarmBuilder {
 	private static boolean supplied(TableSession table, ServerWorld world, ServerPlayerEntity owner, FarmStep step) {
 		return switch (supply(step, owner.isCreative(), isWater(step) && table.hasInfiniteWater(world))) {
 			case FREE -> true;
-			case COUNTS -> table.hasMaterial(step.item());
+			case COUNTS -> table.hasMaterial(step.item(), step.units());
 		};
 	}
 
@@ -177,6 +185,10 @@ public final class FarmBuilder {
 		}
 		FarmStep step = template.steps().get(table.getBuildIndex());
 		if (FarmGrowth.isGrowth(template, table.getBuildIndex())) {
+			advance(world, table, template, site(table));
+			return Outcome.SKIPPED;
+		}
+		if (skipUnpaidEntity(step, owner.isCreative())) {
 			advance(world, table, template, site(table));
 			return Outcome.SKIPPED;
 		}
@@ -242,7 +254,7 @@ public final class FarmBuilder {
 			}
 			return Outcome.STOPPED;
 		}
-		boolean paid = costs && table.spendMaterial(step.item());
+		boolean paid = costs && table.spendMaterial(step.item(), step.units());
 		// Entities are recorded too, so Take Down removes and refunds the minecarts the table placed.
 		table.build().recordPlaced(FarmSpawns.recordsAsPaid(step.item(), paid));
 		// Only a paid step hands back its bucket; a water step covered by a source is not paid, so no empty bucket is returned for it.

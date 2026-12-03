@@ -11,6 +11,7 @@ import com.davisr.thedreamtable.farm.FarmBuilder;
 import com.davisr.thedreamtable.farm.FarmDismantler;
 import com.davisr.thedreamtable.farm.FarmGeometry;
 import com.davisr.thedreamtable.farm.FarmSite;
+import com.davisr.thedreamtable.farm.FarmStep;
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.farm.ParkedProjects;
@@ -664,8 +665,8 @@ public final class TableSession {
 		if (template == null || progress.index() >= template.steps().size()) {
 			return false;
 		}
-		Item needed = template.steps().get(progress.index()).item();
-		return needed == null || desk.has(needed);
+		FarmStep step = template.steps().get(progress.index());
+		return step.item() == null || desk.has(step.item(), step.units());
 	}
 
 	public boolean hasAllMaterials() {
@@ -695,7 +696,11 @@ public final class TableSession {
 	}
 
 	public boolean hasMaterial(Item item) {
-		return desk.has(item);
+		return hasMaterial(item, 1);
+	}
+
+	public boolean hasMaterial(Item item, int units) {
+		return desk.has(item, units);
 	}
 
 	/** Water near the table, read at most once per world tick: a step asks several times, and each answer is a full scan. Not saved. */
@@ -713,7 +718,12 @@ public final class TableSession {
 
 	/** Uses one delivered item. Returns true when it was one the player paid for, so the step can be refunded later. */
 	public boolean spendMaterial(Item item) {
-		boolean paid = desk.spend(item);
+		return spendMaterial(item, 1);
+	}
+
+	/** Uses {@code units} delivered items. Returns true when all of them were paid for, so the step can be refunded later. */
+	public boolean spendMaterial(Item item, int units) {
+		boolean paid = desk.spend(item, units);
 		table.markDirty();
 		return paid;
 	}

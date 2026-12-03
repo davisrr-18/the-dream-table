@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.farm;
 
+import com.davisr.thedreamtable.farm.schematic.BlockItems;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
@@ -24,6 +25,10 @@ public record FarmStep(int x, int y, int z, BlockState state, Item item, EntityT
 
 	public boolean isEntity() {
 		return entity != null;
+	}
+
+	public int units() {
+		return isEntity() || state == null ? 1 : BlockItems.units(state);
 	}
 
 	public FarmStep withItem(Item item) {

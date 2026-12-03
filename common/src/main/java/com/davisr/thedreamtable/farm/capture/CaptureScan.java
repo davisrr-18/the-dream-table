@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.farm.capture;
 
 import com.davisr.thedreamtable.block.DreamTableBlock;
+import com.davisr.thedreamtable.farm.schematic.BlockItems;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.state.property.Properties;
@@ -61,6 +62,7 @@ public final class CaptureScan {
 					if (!kept(state)) {
 						continue;
 					}
+					state = BlockItems.normalize(state);
 					if (blocks.size() >= CaptureBox.MAX_BLOCKS) {
 						return new Result(new CaptureProblem(CaptureProblem.Kind.TOO_MANY_BLOCKS, blocks.size() + 1L, CaptureBox.MAX_BLOCKS), List.of());
 					}

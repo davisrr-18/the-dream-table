@@ -278,22 +278,87 @@ public final class MaterialLedger {
 	}
 
 	public boolean has(FarmTemplate template, Item original) {
-		return find(template, original) >= 0;
+		return has(template, original, 1);
+	}
+
+	public boolean has(FarmTemplate template, Item original, int units) {
+		if (units <= 0) {
+			return true;
+		}
+		int available = 0;
+		Item resolved = resolve(original);
+		for (int index = 0; index < template.materials().size(); index++) {
+			if (template.materials().get(index).item() == original && compatible(index, resolved)) {
+				available += deposited[index];
+				if (available >= units) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/** Uses one delivered item, Creative ones first. Returns true only when the item used was one the player paid for. */
 	public boolean consume(FarmTemplate template, Item original) {
-		int index = find(template, original);
-		if (index < 0) {
+		return consume(template, original, 1);
+	}
+
+	/**
+	 * Uses {@code units} delivered items, all or nothing. Returns true only when all units came from paid deliveries:
+	 * Creative units are used alone when they cover the step, paid units alone when they cover it, and a mix is not paid.
+	 */
+	public boolean consume(FarmTemplate template, Item original, int units) {
+		if (units <= 0 || !has(template, original, units)) {
 			return false;
 		}
-		deposited[index]--;
-		consumed[index]++;
-		if (free[index] > 0) {
-			free[index]--;
+		Item resolved = resolve(original);
+		int totalFree = 0;
+		int totalDeposited = 0;
+		for (int index = 0; index < template.materials().size(); index++) {
+			if (template.materials().get(index).item() == original && compatible(index, resolved)) {
+				totalFree += free[index];
+				totalDeposited += deposited[index];
+			}
+		}
+		if (totalFree >= units) {
+			consumeFree(template, original, resolved, units);
 			return false;
 		}
-		return true;
+		if (totalDeposited - totalFree >= units) {
+			consumePaid(template, original, resolved, units);
+			return true;
+		}
+		consumeFree(template, original, resolved, totalFree);
+		consumePaid(template, original, resolved, units - totalFree);
+		return false;
+	}
+
+	private void consumeFree(FarmTemplate template, Item original, Item resolved, int needed) {
+		int left = needed;
+		for (int index = 0; index < template.materials().size() && left > 0; index++) {
+			if (template.materials().get(index).item() == original && free[index] > 0 && compatible(index, resolved)) {
+				int take = Math.min(left, free[index]);
+				free[index] -= take;
+				deposited[index] -= take;
+				consumed[index] += take;
+				left -= take;
+			}
+		}
+	}
+
+	private void consumePaid(FarmTemplate template, Item original, Item resolved, int needed) {
+		int left = needed;
+		for (int index = 0; index < template.materials().size() && left > 0; index++) {
+			if (template.materials().get(index).item() == original && compatible(index, resolved)) {
+				int paidHere = deposited[index] - free[index];
+				if (paidHere > 0) {
+					int take = Math.min(left, paidHere);
+					deposited[index] -= take;
+					consumed[index] += take;
+					left -= take;
+				}
+			}
+		}
 	}
 
 	/**
@@ -474,15 +539,6 @@ public final class MaterialLedger {
 	/** False when this index holds items delivered as something else, which happens when the design changed under it. */
 	private boolean compatible(int index, Item item) {
 		return delivered[index] == null || delivered[index] == item || deposited[index] == 0 && consumed[index] == 0;
-	}
-
-	private int find(FarmTemplate template, Item original) {
-		for (int index = 0; index < template.materials().size(); index++) {
-			if (template.materials().get(index).item() == original && deposited[index] > 0 && compatible(index, resolve(original))) {
-				return index;
-			}
-		}
-		return -1;
 	}
 
 	private boolean valid(int index) {

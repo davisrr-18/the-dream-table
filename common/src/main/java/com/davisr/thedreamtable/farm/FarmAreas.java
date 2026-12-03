@@ -707,7 +707,7 @@ public final class FarmAreas extends PersistentState {
 				case MISSING -> {
 					missing++;
 					if (step.item() != null) {
-						needs.merge(swaps.getOrDefault(step.item(), step.item()), 1, Integer::sum);
+						needs.merge(swaps.getOrDefault(step.item(), step.item()), step.units(), Integer::sum);
 					}
 				}
 				case CHANGED -> {

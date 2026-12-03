@@ -209,6 +209,7 @@ final class StepCollector {
 		if (liquid && state.contains(Properties.LEVEL_15) && state.get(Properties.LEVEL_15) != 0) {
 			return;
 		}
+		state = BlockItems.normalize(state);
 		if (CREATIVE_ONLY.contains(state.getBlock()) || state.getBlock() instanceof InfestedBlock) {
 			creativeNames.add(Registries.BLOCK.getId(state.getBlock()).toString());
 		}
