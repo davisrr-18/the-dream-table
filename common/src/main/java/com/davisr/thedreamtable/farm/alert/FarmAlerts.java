@@ -23,7 +23,7 @@ public final class FarmAlerts {
 	private static final String TIME = "Time";
 
 	public enum Transition {
-		NEW, UPDATED, RESOLVED, UNCHANGED, UNKNOWN
+		NEW, UPDATED, RESOLVED, UNCHANGED
 	}
 
 	public record Event(long eventId, FarmAlertType type, int quantity, long time) {
@@ -51,11 +51,6 @@ public final class FarmAlerts {
 		}
 		active.put(type, new Event(current.eventId(), type, quantity, time));
 		return Transition.UPDATED;
-	}
-
-	/** An unloaded or otherwise unavailable observation never clears a known problem. */
-	public Transition unknown(FarmAlertType type) {
-		return active.containsKey(type) ? Transition.UNKNOWN : Transition.UNCHANGED;
 	}
 
 	public Transition resolve(FarmAlertType type, long time) {

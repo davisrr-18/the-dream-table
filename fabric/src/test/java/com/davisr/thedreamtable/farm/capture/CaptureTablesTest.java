@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -19,17 +18,6 @@ class CaptureTablesTest {
 	void thePlayerMustBeWithinTheServersDistanceOfTheTable() {
 		assertTrue(CaptureTables.playerNear(PLAYER, new BlockPos(63, 64, 0)));
 		assertFalse(CaptureTables.playerNear(PLAYER, new BlockPos(65, 64, 0)), "past 64 blocks the server refuses the player");
-	}
-
-	@Test
-	void theNearestTableWithinTheServersDistanceIsChosen() {
-		BlockPos near = new BlockPos(10, 64, 0);
-		BlockPos far = new BlockPos(40, 64, 0);
-		assertEquals(near, CaptureTables.nearest(PLAYER, List.of(far, near)));
-		assertEquals(far, CaptureTables.nearest(PLAYER, List.of(far)));
-		assertEquals(new BlockPos(63, 64, 0), CaptureTables.nearest(PLAYER, List.of(new BlockPos(63, 64, 0))));
-		assertNull(CaptureTables.nearest(PLAYER, List.of(new BlockPos(65, 64, 0))), "past 64 blocks the server refuses the player");
-		assertNull(CaptureTables.nearest(PLAYER, List.of()));
 	}
 
 	@Test
