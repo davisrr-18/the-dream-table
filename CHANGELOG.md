@@ -2,6 +2,6 @@
 
 In development for Minecraft 1.20.1.
 
-## Changes
+## Fixes
 
-No player-facing change yet.
+- **My Builds search.** The text you typed in the search is kept when you open one of your builds and come back with Back, so the list still shows the builds you were looking at.

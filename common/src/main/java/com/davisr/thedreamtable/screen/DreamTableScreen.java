@@ -445,7 +445,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		laidOutPage = current;
 		boolean searches = current == DreamTableScreenHandler.PAGE_SWAP || current == DreamTableScreenHandler.PAGE_LOADED;
 		search.setHint(Text.translatable("gui.the_dream_table.search"));
-		if (search.sync(current, searches, (from, to) -> false)
+		if (search.sync(current, searches, PageRoutes::keepsSearch)
 				&& pendingFocusRestore == null) {
 			setFocused(search.widget());
 		} else if (!search.visible() && getFocused() == search.widget()) {
