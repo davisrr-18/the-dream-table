@@ -140,7 +140,7 @@ class FarmPageLayoutTest {
 		FarmLoader.Entry farm = new FarmLoader.Entry("overworld|farm", "farm", "", "", "minecraft:overworld", new BlockPos(10, 64, 20),
 				false, false, true, false, FarmStorage.RUNNING, 0, true, 25);
 
-		Text summary = FarmPage.summaryText(farm, new FarmListing.Viewer("minecraft:overworld", new BlockPos(10, 64, 0)));
+		Text summary = FarmTexts.summaryText(farm, new FarmListing.Viewer("minecraft:overworld", new BlockPos(10, 64, 0)));
 
 		assertFalse(keys(summary).stream().anyMatch(key -> key.startsWith("gui.the_dream_table.role.")));
 		assertTrue(keys(summary).contains("gui.the_dream_table.status_running_storage"));
@@ -150,12 +150,12 @@ class FarmPageLayoutTest {
 
 	@Test
 	void productionLineSaysMeasuringNothingOrHeadsTheList() {
-		assertEquals(List.of("gui.the_dream_table.production_measuring"), keys(FarmPage.productionText(details(true, 1, 3, List.of()))));
-		assertEquals(List.of("gui.the_dream_table.production_none"), keys(FarmPage.productionText(details(true, 1, 30, List.of()))));
-		assertEquals(List.of("gui.the_dream_table.production_title"), keys(FarmPage.productionText(details(true, 1, 30, List.of("minecraft:wheat")))));
-		assertEquals(null, FarmPage.productionText(details(false, 0, 30, List.of())));
-		assertEquals(null, FarmPage.productionText(details(true, 0, 30, List.of())));
-		assertEquals(null, FarmPage.productionText(null));
+		assertEquals(List.of("gui.the_dream_table.production_measuring"), keys(FarmTexts.productionText(details(true, 1, 3, List.of()))));
+		assertEquals(List.of("gui.the_dream_table.production_none"), keys(FarmTexts.productionText(details(true, 1, 30, List.of()))));
+		assertEquals(List.of("gui.the_dream_table.production_title"), keys(FarmTexts.productionText(details(true, 1, 30, List.of("minecraft:wheat")))));
+		assertEquals(null, FarmTexts.productionText(details(false, 0, 30, List.of())));
+		assertEquals(null, FarmTexts.productionText(details(true, 0, 30, List.of())));
+		assertEquals(null, FarmTexts.productionText(null));
 	}
 
 	private static FarmDetailsPayload details(boolean loaded, int containers, int minutes, List<String> production) {

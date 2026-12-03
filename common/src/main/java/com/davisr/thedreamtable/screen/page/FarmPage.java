@@ -2,7 +2,6 @@ package com.davisr.thedreamtable.screen.page;
 
 import com.davisr.thedreamtable.client.LoadedFarmsView;
 import com.davisr.thedreamtable.farm.FarmInfo;
-import com.davisr.thedreamtable.farm.FarmListing;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.network.FarmAlertsPayload;
@@ -23,6 +22,7 @@ import net.minecraft.util.Util;
 import java.util.List;
 import java.util.Locale;
 
+import static com.davisr.thedreamtable.screen.page.FarmTexts.*;
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /**
@@ -47,8 +47,6 @@ public final class FarmPage implements TablePage {
 	private static final int LINE_HEIGHT = 10;
 	/** Room under the condition line for the items a repair takes, or the four lines of the Take Down warning. */
 	private static final int NEEDS_HEIGHT = 40;
-	/** Observed minutes before the production line shows a rate instead of "measuring". */
-	static final int PRODUCTION_MINUTES = 10;
 
 	private final PageContext ui;
 	/** The farm whose Take Down waits for its confirming click, and when it started waiting; empty when none does. */
@@ -83,13 +81,13 @@ public final class FarmPage implements TablePage {
 		Text where = Text.translatable("gui.the_dream_table.farm_at", farm.where().getX(), farm.where().getY(), farm.where().getZ(),
 				LoadedFarmsPage.dimension(farm.dimension()));
 		LoadedFarmsPage.card(ui, context, farm, where, flowX(), ui.view().cardY(0), ui.view().flowWidth(), mouseX, mouseY);
-		drawWrapped(context, summaryText(farm), statusY(), Integer.MAX_VALUE, HINT);
+		drawWrapped(context, summaryText(farm, LoadedFarmsView.viewer()), statusY(), Integer.MAX_VALUE, HINT);
 		drawStorage(context, mouseX, mouseY);
 		drawCondition(context, farm, mouseX, mouseY);
 		drawAlerts(context, farm);
 		drawInfo(context, farm, mouseX, mouseY);
 		Text loadedReason = keepLoadedReason(LoadedFarmsView.limit(), farm.loaded(), farm.ownerQuotaFull());
-		reasonButton("keep_loaded", context, loadedLabel(farm), loadedReason, LOADED, mouseX, mouseY, farm.loaded());
+		reasonButton("keep_loaded", context, loadedLabel(farm, LoadedFarmsView.limit(), canLoad(farm)), loadedReason, LOADED, mouseX, mouseY, farm.loaded());
 		if (farm.available()) {
 			boolean busy = ProjectState.locked(ui.handler());
 			reasonButton("repair", context, busy ? Text.translatable("gui.the_dream_table.repair_table_busy") : repairLabel(farm),
@@ -207,57 +205,6 @@ public final class FarmPage implements TablePage {
 		}
 	}
 
-	/** Null when the farm has no readable storage to measure; otherwise says it is still measuring, found nothing, or heads the list. */
-	static Text productionText(FarmDetailsPayload details) {
-		if (details == null || !details.loaded() || details.containers() == 0) {
-			return null;
-		}
-		if (details.productionMinutes() < PRODUCTION_MINUTES) {
-			return Text.translatable("gui.the_dream_table.production_measuring", details.productionMinutes(), PRODUCTION_MINUTES);
-		}
-		return Text.translatable(details.production().isEmpty() ? "gui.the_dream_table.production_none" : "gui.the_dream_table.production_title");
-	}
-
-	/** The items to draw under the production line: none while it is measuring. */
-	private static List<String> productionItems(FarmDetailsPayload details) {
-		return details == null || details.productionMinutes() < PRODUCTION_MINUTES || productionText(details) == null ? List.of() : details.production();
-	}
-
-	/** Operating state, Keep Loaded state, and distance or dimension for the selected farm. */
-	private static Text summaryText(FarmLoader.Entry farm) {
-		return summaryText(farm, LoadedFarmsView.viewer());
-	}
-
-	static Text summaryText(FarmLoader.Entry farm, FarmListing.Viewer viewer) {
-		Text state = farm.available() ? LoadedFarmsPage.state(farm) : Text.translatable(FarmTemplates.isImported(farm.farmId())
-				? "gui.the_dream_table.farm_file_missing" : "gui.the_dream_table.farm_removed");
-		Text loadedState = Text.translatable(farm.loaded() ? "gui.the_dream_table.kept_loaded" : "gui.the_dream_table.not_kept_loaded");
-		int away = FarmListing.blocksAway(farm, viewer);
-		Text location = away >= 0 ? Text.translatable("gui.the_dream_table.blocks_away", away) : LoadedFarmsPage.dimension(farm.dimension());
-		Text operating = Text.translatable("gui.the_dream_table.joined", loadedState, location);
-		return Text.translatable("gui.the_dream_table.joined", state, operating);
-	}
-
-	private static Text storageText(FarmDetailsPayload details) {
-		if (details == null) {
-			return Text.translatable("gui.the_dream_table.loaded_waiting");
-		}
-		if (!details.loaded()) {
-			return Text.translatable("gui.the_dream_table.storage_unloaded");
-		}
-		if (details.containers() == 0) {
-			return Text.translatable("gui.the_dream_table.storage_none");
-		}
-		int percent = details.capacity() == 0 ? 0 : details.stored() * 100 / details.capacity();
-		return Text.translatable("gui.the_dream_table.storage_use", details.stored(), details.capacity(), percent);
-	}
-
-	private static Text infoText(FarmDetailsPayload details) {
-		return details.containers() > 0
-				? Text.translatable("gui.the_dream_table.farm_info", details.blocks(), details.containers())
-				: Text.translatable("gui.the_dream_table.farm_size", details.blocks());
-	}
-
 	/** Lines the text takes when wrapped to the page, at least one so an empty spot keeps its room. */
 	private int lines(Text text) {
 		return text == null ? 1 : Math.max(1, ui.painter().text().wrapLines(text, ui.view().flowWidth()).size());
@@ -307,22 +254,6 @@ public final class FarmPage implements TablePage {
 		}
 	}
 
-	private static Text condition(FarmDetailsPayload details) {
-		if (details.missing() == FarmLoader.UNKNOWN) {
-			return Text.translatable("gui.the_dream_table.condition_unloaded");
-		}
-		if (details.missing() > 0 && details.changed() > 0) {
-			return Text.translatable("gui.the_dream_table.condition_both", details.missing(), details.changed());
-		}
-		if (details.missing() > 0) {
-			return Text.translatable("gui.the_dream_table.condition_missing", details.missing());
-		}
-		if (details.changed() > 0) {
-			return Text.translatable("gui.the_dream_table.condition_changed", details.changed());
-		}
-		return Text.translatable("gui.the_dream_table.condition_whole");
-	}
-
 	/** Draws the text wrapped from y, stopping before bottom, and returns where the next line goes. */
 	private int drawWrapped(DrawContext context, Text text, int y, int bottom, int color) {
 		for (OrderedText line : ui.painter().text().wrapLines(text, ui.view().flowWidth())) {
@@ -333,11 +264,6 @@ public final class FarmPage implements TablePage {
 			y += LINE_HEIGHT;
 		}
 		return y;
-	}
-
-	/** Names the farm and where it is, so the second click can't hit the wrong one. */
-	private static Text takeDownWarning(FarmLoader.Entry farm) {
-		return Text.translatable("gui.the_dream_table.take_down_warning", LoadedFarmsPage.name(farm), farm.where().getX(), farm.where().getY(), farm.where().getZ());
 	}
 
 	/** Draws the icons with their short counts; hovering one shows the item's name and the exact count under {@code countKey}. */
@@ -377,11 +303,6 @@ public final class FarmPage implements TablePage {
 		return Math.max(ITEM_ROW_HEIGHT, itemRows(items.size()) * ITEM_ROW_HEIGHT);
 	}
 
-	/** "64", "1.2k": short enough to sit under a 16 pixel icon. */
-	private static String shortCount(int count) {
-		return count < 1000 ? Integer.toString(count) : count < 10000 ? String.format(Locale.ROOT, "%.1fk", count / 1000.0) : count / 1000 + "k";
-	}
-
 	/** Off when the server turned keeping farms loaded off, or when the limit is reached and this farm isn't one of them. */
 	private static boolean canLoad(FarmLoader.Entry farm) {
 		return LoadedFarmsView.limit() > 0 && (farm.loaded() || !farm.ownerQuotaFull());
@@ -397,43 +318,6 @@ public final class FarmPage implements TablePage {
 		} else {
 			ui.buttonAt(key, context, label, reason, buttonX(row), rowY(row), buttonWidth(row), mouseX, mouseY, false, active);
 		}
-	}
-
-	/** Why Keep Loaded can't be changed, or null when it can. */
-	static Text keepLoadedReason(int limit, boolean loaded, boolean ownerQuotaFull) {
-		if (limit <= 0) {
-			return Text.translatable("gui.the_dream_table.reason_keep_loaded_server");
-		}
-		return !loaded && ownerQuotaFull ? Text.translatable("gui.the_dream_table.loaded_full", limit) : null;
-	}
-
-	/** Why Repair is off, or null when it can be used: not while the table is busy, not for a whole farm. */
-	static Text repairReason(boolean tableBusy, int missing) {
-		if (tableBusy) {
-			return Text.translatable("gui.the_dream_table.repair_busy");
-		}
-		return missing == 0 ? Text.translatable("gui.the_dream_table.reason_repair_whole") : null;
-	}
-
-	private static Text loadedLabel(FarmLoader.Entry farm) {
-		if (farm.loaded()) {
-			return Text.translatable("gui.the_dream_table.keep_loaded_on");
-		}
-		if (LoadedFarmsView.limit() <= 0) {
-			return Text.translatable("gui.the_dream_table.keep_loaded_disabled");
-		}
-		return Text.translatable(canLoad(farm) ? "gui.the_dream_table.keep_loaded_off" : "gui.the_dream_table.keep_loaded_limit");
-	}
-
-	/** "Repair · 12 missing", "Nothing To Repair" when the farm is whole, or just "Repair" while part of it is unloaded. */
-	private static Text repairLabel(FarmLoader.Entry farm) {
-		if (farm.missing() == 0) {
-			return Text.translatable("gui.the_dream_table.repair_none");
-		}
-		if (farm.missing() == FarmLoader.UNKNOWN) {
-			return Text.translatable("gui.the_dream_table.repair");
-		}
-		return Text.translatable("gui.the_dream_table.repair_missing", farm.missing());
 	}
 
 	private boolean confirming(FarmLoader.Entry farm) {
@@ -547,7 +431,7 @@ public final class FarmPage implements TablePage {
 		FarmLoader.Entry farm = farm();
 		FarmDetailsPayload details = LoadedFarmsView.details();
 		FarmAlertsPayload alertPage = LoadedFarmsView.alerts();
-		String summary = farm == null ? "" : summaryText(farm).getString();
+		String summary = farm == null ? "" : summaryText(farm, LoadedFarmsView.viewer()).getString();
 		int width = ui.view().flowWidth();
 		Layout current = layout;
 		if (current == null || current.width != width || current.farm != farm || current.details != details || current.alertPage != alertPage || !current.summary.equals(summary)) {
@@ -582,7 +466,7 @@ public final class FarmPage implements TablePage {
 			this.summary = summary;
 			this.width = width;
 			status = CARD_HEIGHT + 8;
-			storage = status + (farm == null ? 1 : lines(summaryText(farm))) * LINE_HEIGHT + 3;
+			storage = status + (farm == null ? 1 : lines(summaryText(farm, LoadedFarmsView.viewer()))) * LINE_HEIGHT + 3;
 			items = storage + lines(storageText(details)) * LINE_HEIGHT + 2;
 			blocks = items + itemHeight(details == null ? List.of() : details.items());
 			production = blocks + (details == null ? 1 : lines(infoText(details))) * LINE_HEIGHT + 2;

@@ -24,18 +24,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FarmPageReasonTest {
 	@Test
 	void keepLoadedNamesWhyItIsOff() {
-		assertEquals("gui.the_dream_table.reason_keep_loaded_server", key(FarmPage.keepLoadedReason(0, false, false)));
-		assertEquals("gui.the_dream_table.loaded_full", key(FarmPage.keepLoadedReason(4, false, true)));
-		assertNull(FarmPage.keepLoadedReason(4, false, false), "usable");
-		assertNull(FarmPage.keepLoadedReason(4, true, true), "a farm already kept loaded can be switched off");
+		assertEquals("gui.the_dream_table.reason_keep_loaded_server", key(FarmTexts.keepLoadedReason(0, false, false)));
+		assertEquals("gui.the_dream_table.loaded_full", key(FarmTexts.keepLoadedReason(4, false, true)));
+		assertNull(FarmTexts.keepLoadedReason(4, false, false), "usable");
+		assertNull(FarmTexts.keepLoadedReason(4, true, true), "a farm already kept loaded can be switched off");
 	}
 
 	@Test
 	void repairNamesWhyItIsOffInItsOrder() {
-		assertEquals("gui.the_dream_table.repair_busy", key(FarmPage.repairReason(true, 3)));
-		assertEquals("gui.the_dream_table.reason_repair_whole", key(FarmPage.repairReason(false, 0)));
-		assertNull(FarmPage.repairReason(false, 3));
-		assertNull(FarmPage.repairReason(false, FarmLoader.UNKNOWN), "an unloaded part of the farm still allows Repair");
+		assertEquals("gui.the_dream_table.repair_busy", key(FarmTexts.repairReason(true, 3)));
+		assertEquals("gui.the_dream_table.reason_repair_whole", key(FarmTexts.repairReason(false, 0)));
+		assertNull(FarmTexts.repairReason(false, 3));
+		assertNull(FarmTexts.repairReason(false, FarmLoader.UNKNOWN), "an unloaded part of the farm still allows Repair");
 	}
 
 	@Test
