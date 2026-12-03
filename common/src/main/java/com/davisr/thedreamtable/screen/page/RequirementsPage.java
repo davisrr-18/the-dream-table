@@ -16,6 +16,8 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
+import java.util.function.IntBinaryOperator;
+
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /**
@@ -37,10 +39,13 @@ public final class RequirementsPage implements TablePage {
 		int count = ui.materialCount();
 		boolean creative = ui.actions().creative();
 		FarmTemplate template = ui.template();
+		int[] have = new int[count];
 		boolean[] done = new boolean[count];
 		for (int index = 0; index < count; index++) {
 			MaterialSpec spec = template.materials().get(index);
-			done[index] = WaterRow.covers(handler.getTablePos(), template, spec.item()) || handler.supplied(index) >= spec.count();
+			// A water source nearby covers the buckets, so they count as delivered.
+			have[index] = WaterRow.covers(handler.getTablePos(), template, spec.item()) ? spec.count() : handler.supplied(index);
+			done[index] = have[index] >= spec.count();
 		}
 		handler.alignSlots(columns, RequirementsLayout.order(done));
 		int left = ui.view().slotOriginX();
@@ -48,13 +53,11 @@ public final class RequirementsPage implements TablePage {
 		for (int index = 0; index < count; index++) {
 			MaterialSpec spec = template.materials().get(index);
 			Slot slot = handler.getSlot(index);
-			int have = WaterRow.covers(handler.getTablePos(), template, spec.item()) ? spec.count() : handler.supplied(index);
-			boolean complete = have >= spec.count();
 			Item shown = handler.materialItem(index);
 			ItemStack required = new ItemStack(shown == null ? spec.item() : shown);
-			Text amount = Text.translatable("gui.the_dream_table.count", have, spec.count());
+			Text amount = Text.translatable("gui.the_dream_table.count", have[index], spec.count());
 			ui.painter().card(context, required, required.getName(), amount, left + RequirementsLayout.cardX(handler.cardPosition(index), columns),
-					top + RequirementsLayout.cardY(handler.cardPosition(index), columns), CARD_WIDTH, false, complete, true);
+					top + RequirementsLayout.cardY(handler.cardPosition(index), columns), CARD_WIDTH, false, done[index], true);
 			// An empty slot shows only the faded icon of what it wants, with no name; a filled one has the vanilla slot tip.
 			if (slot.getStack().isEmpty() && handler.getCursorStack().isEmpty()) {
 				ui.hoverItem(required, Text.translatable("gui.the_dream_table.item_supplied", amount).formatted(Formatting.GRAY),
@@ -79,14 +82,13 @@ public final class RequirementsPage implements TablePage {
 				ui.painter().slotFrame(context, left + slot.x, top + slot.y);
 			}
 		}
-		drawDelivery(context, deliverAllY(), "deliver_all", "gui.the_dream_table.deliver_all", "gui.the_dream_table.deliver_all_hint",
+		drawDelivery(context, rowY(RequirementsLayout::deliverAllY), "deliver_all", "gui.the_dream_table.deliver_all", "gui.the_dream_table.deliver_all_hint",
 				creative ? "gui.the_dream_table.deliver_creative" : null, mouseX, mouseY);
-		drawDelivery(context, deliverNearbyY(), "deliver_nearby", "gui.the_dream_table.deliver_nearby", "gui.the_dream_table.deliver_nearby_tip",
+		drawDelivery(context, rowY(RequirementsLayout::deliverNearbyY), "deliver_nearby", "gui.the_dream_table.deliver_nearby", "gui.the_dream_table.deliver_nearby_tip",
 				nearbyBlocker(creative), mouseX, mouseY);
-		boolean holds = handler.holdsDelivered();
-		ui.button("return_all", context, Text.translatable("gui.the_dream_table.return_all"),
-				Text.translatable(holds ? "gui.the_dream_table.return_all_hint" : "gui.the_dream_table.return_all_none"), returnAllY(), mouseX, mouseY, holds, false);
-		ui.button(context, Text.translatable("gui.the_dream_table.back"), backY(), mouseX, mouseY, true, false);
+		drawDelivery(context, rowY(RequirementsLayout::returnAllY), "return_all", "gui.the_dream_table.return_all", "gui.the_dream_table.return_all_hint",
+				handler.holdsDelivered() ? null : "gui.the_dream_table.return_all_none", mouseX, mouseY);
+		ui.button(context, Text.translatable("gui.the_dream_table.back"), rowY(RequirementsLayout::backY), mouseX, mouseY, true, false);
 	}
 
 	private static boolean waterBucketsDelivered(FarmTemplate template, DreamTableScreenHandler handler) {
@@ -101,29 +103,24 @@ public final class RequirementsPage implements TablePage {
 
 	@Override
 	public boolean click(double mouseX, double mouseY) {
-		if (ui.buttonHit(mouseX, mouseY, backY())) {
+		if (ui.buttonHit(mouseX, mouseY, rowY(RequirementsLayout::backY))) {
 			ui.go(DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_BACK);
 			return true;
 		}
-		if (ui.buttonHit(mouseX, mouseY, returnAllY())) {
-			if (ui.handler().holdsDelivered()) {
-				ui.actions().press(DreamTableScreenHandler.BUTTON_RETURN_ALL);
-			}
-			return true;
+		return pressIfHit(mouseX, mouseY, RequirementsLayout::returnAllY, ui.handler().holdsDelivered(), DreamTableScreenHandler.BUTTON_RETURN_ALL)
+				|| pressIfHit(mouseX, mouseY, RequirementsLayout::deliverAllY, !ui.actions().creative(), DreamTableScreenHandler.BUTTON_DELIVER_ALL)
+				|| pressIfHit(mouseX, mouseY, RequirementsLayout::deliverNearbyY, nearbyBlocker(ui.actions().creative()) == null, DreamTableScreenHandler.BUTTON_DELIVER_NEARBY);
+	}
+
+	/** A click on the button takes it, and sends {@code button} only while the button is on. */
+	private boolean pressIfHit(double mouseX, double mouseY, IntBinaryOperator layoutY, boolean enabled, int button) {
+		if (!ui.buttonHit(mouseX, mouseY, rowY(layoutY))) {
+			return false;
 		}
-		if (ui.buttonHit(mouseX, mouseY, deliverAllY())) {
-			if (!ui.actions().creative()) {
-				ui.actions().press(DreamTableScreenHandler.BUTTON_DELIVER_ALL);
-			}
-			return true;
+		if (enabled) {
+			ui.actions().press(button);
 		}
-		if (ui.buttonHit(mouseX, mouseY, deliverNearbyY())) {
-			if (nearbyBlocker(ui.actions().creative()) == null) {
-				ui.actions().press(DreamTableScreenHandler.BUTTON_DELIVER_NEARBY);
-			}
-			return true;
-		}
-		return false;
+		return true;
 	}
 
 	/** Why Deliver From Nearby is off, or null: the server setting wins over this player's own switch. */
@@ -150,20 +147,9 @@ public final class RequirementsPage implements TablePage {
 		return ui.view().columnCount();
 	}
 
-	private int deliverAllY() {
-		return ui.view().slotOriginY() + RequirementsLayout.deliverAllY(ui.materialCount(), columns());
-	}
-
-	private int deliverNearbyY() {
-		return ui.view().slotOriginY() + RequirementsLayout.deliverNearbyY(ui.materialCount(), columns());
-	}
-
-	private int returnAllY() {
-		return ui.view().slotOriginY() + RequirementsLayout.returnAllY(ui.materialCount(), columns());
-	}
-
-	private int backY() {
-		return ui.view().slotOriginY() + RequirementsLayout.backY(ui.materialCount(), columns());
+	/** The screen y of a button, from the layout's y for this many materials and columns. */
+	private int rowY(IntBinaryOperator layoutY) {
+		return ui.view().slotOriginY() + layoutY.applyAsInt(ui.materialCount(), columns());
 	}
 
 	@Override
