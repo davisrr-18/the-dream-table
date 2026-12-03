@@ -110,7 +110,7 @@ Worlds, finished farms and builds in progress from 1.0.0 carry over to 1.6.2. A 
 
 ## Build
 
-From the project root, with Java 21:
+The `main` branch holds no mod code. From the root of a Minecraft line's branch (`mc/1.21.1`, `mc/1.20.1` or `mc/1.21.11`), with Java 21:
 
 ```
 ./gradlew build
