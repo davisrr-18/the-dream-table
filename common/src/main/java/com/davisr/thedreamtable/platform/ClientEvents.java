@@ -3,12 +3,10 @@ package com.davisr.thedreamtable.platform;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.world.World;
 
@@ -28,9 +26,6 @@ public interface ClientEvents {
 	/** Before a block is used; {@link ActionResult#PASS} lets vanilla continue, any other result ends the interaction. */
 	void onUseBlock(UseBlockListener listener);
 
-	/** Before an item is used; a pass result lets vanilla continue, any other result ends the interaction. */
-	void onUseItem(UseItemListener listener);
-
 	/** Adds the key to the controls screen and returns it. */
 	KeyBinding registerKeyBinding(KeyBinding key);
 
@@ -40,10 +35,5 @@ public interface ClientEvents {
 	@FunctionalInterface
 	interface UseBlockListener {
 		ActionResult use(PlayerEntity player, World world, Hand hand, BlockHitResult hit);
-	}
-
-	@FunctionalInterface
-	interface UseItemListener {
-		TypedActionResult<ItemStack> use(PlayerEntity player, World world, Hand hand);
 	}
 }
