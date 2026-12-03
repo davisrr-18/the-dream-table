@@ -18,8 +18,6 @@ public final class Viewport {
 	private int dragGrab;
 	private int originX;
 	private int originY;
-	private int screenHeight;
-	private int searchSpace;
 	private int contentHeight;
 	private boolean clipped;
 	private ScreenGeometry geometry;
@@ -45,8 +43,6 @@ public final class Viewport {
 			dragging = false;
 		}
 		this.geometry = geometry;
-		this.screenHeight = geometry.panel().height() + ScreenGeometry.SCREEN_MARGIN * 2;
-		this.searchSpace = geometry.toolbar().height();
 		this.originX = geometry.panel().x();
 		this.originY = geometry.panel().y();
 	}
@@ -102,18 +98,8 @@ public final class Viewport {
 		return originY;
 	}
 
-	public int visibleHeight() {
-		return geometry == null
-				? Math.min(HEADER + DESIGN_VIEW, Math.max(1, screenHeight - 8))
-				: geometry.panel().height();
-	}
-
-	public int panelY() {
-		return geometry == null ? originY - scroll : originY;
-	}
-
 	public int cardX() {
-		return geometry == null ? originX + CARD_X : geometry.contentOrigin().x();
+		return geometry.contentOrigin().x();
 	}
 
 	/** Left edge of the collection area: one card in compact mode and both grid columns in wide mode. */
@@ -124,9 +110,9 @@ public final class Viewport {
 	/** Width available to a collection toolbar without entering the scrollbar gutter. */
 	public int collectionWidth() {
 		//? if <1.21 {
-		/*return geometry == null ? CARD_WIDTH : geometry.columns().get(geometry.columns().size() - 1).right() - collectionX();
+		/*return geometry.columns().get(geometry.columns().size() - 1).right() - collectionX();
 		*///?} else {
-		return geometry == null ? CARD_WIDTH : geometry.columns().getLast().right() - collectionX();
+		return geometry.columns().getLast().right() - collectionX();
 		//?}
 	}
 
@@ -141,11 +127,11 @@ public final class Viewport {
 	}
 
 	public int slotOriginX() {
-		return geometry == null ? originX : geometry.slotOrigin().x();
+		return geometry.slotOrigin().x();
 	}
 
 	public int slotOriginY() {
-		return geometry == null ? panelY() : geometry.slotOrigin().y() - scroll;
+		return geometry.slotOrigin().y() - scroll;
 	}
 
 	public int cardY(int index) {
@@ -154,44 +140,40 @@ public final class Viewport {
 
 	/** Cards per row: one on compact screens, two on wide ones. */
 	public int columnCount() {
-		return geometry == null ? 1 : geometry.columns().size();
+		return geometry.columns().size();
 	}
 
 	public int gridCardX(int index) {
-		if (geometry == null) {
-			return cardX();
-		}
 		return geometry.columns().get(Math.floorMod(index, geometry.columns().size())).x();
 	}
 
 	public int gridCardY(int index) {
-		int columns = geometry == null ? 1 : geometry.columns().size();
-		return cardY(index / columns);
+		return cardY(index / geometry.columns().size());
 	}
 
 	public int gridContentHeight(int count) {
-		int columns = geometry == null ? 1 : geometry.columns().size();
+		int columns = geometry.columns().size();
 		int rows = (Math.max(0, count) + columns - 1) / columns;
 		return PAD + listHeight(rows) + 6;
 	}
 
 	public int contentLeft() {
-		return geometry == null ? originX + 2 : geometry.viewport().x();
+		return geometry.viewport().x();
 	}
 
 	public int contentRight() {
-		return geometry == null ? originX + PANEL_WIDTH - 17 : geometry.viewport().right() - 12;
+		return geometry.viewport().right() - 12;
 	}
 
 	public int contentTop() {
-		return geometry == null ? originY + HEADER + searchSpace : geometry.viewport().y();
+		return geometry.viewport().y();
 	}
 
 	/** Content stops above the panel's inner border so nothing paints over the bottom edge. */
 	public static final int BOTTOM_INSET = 6;
 
 	public int contentBottom() {
-		return geometry == null ? originY + visibleHeight() - 2 : geometry.viewport().bottom() - BOTTOM_INSET;
+		return geometry.viewport().bottom() - BOTTOM_INSET;
 	}
 
 	public int scroll() {
@@ -216,7 +198,7 @@ public final class Viewport {
 
 	/** Slots are safe only when the full 16x16 bounds are both visible and in the fixed slot region. */
 	public boolean fullyVisible(UiRect bounds) {
-		return visible(bounds) && (geometry == null || geometry.slotRegion().contains(bounds));
+		return visible(bounds) && geometry.slotRegion().contains(bounds);
 	}
 
 	public boolean visible(UiRect bounds) {
@@ -233,8 +215,7 @@ public final class Viewport {
 	}
 
 	public boolean outsidePanel(double mouseX, double mouseY) {
-		int width = geometry == null ? PANEL_WIDTH : geometry.panel().width();
-		return mouseX < originX || mouseY < originY || mouseX >= originX + width || mouseY >= originY + visibleHeight();
+		return mouseX < originX || mouseY < originY || mouseX >= originX + geometry.panel().width() || mouseY >= originY + geometry.panel().height();
 	}
 
 	/** Whether the content area has any size; when it has none, nothing may be drawn into it. */
@@ -311,7 +292,7 @@ public final class Viewport {
 
 	/** The track starts under the tabs on every page, also alongside a toolbar, which never reaches the gutter. */
 	private int trackY() {
-		return (geometry == null ? contentTop() : geometry.toolbar().y()) + PAD;
+		return geometry.toolbar().y() + PAD;
 	}
 
 	private int trackHeight() {
