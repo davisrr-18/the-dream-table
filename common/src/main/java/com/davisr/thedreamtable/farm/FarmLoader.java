@@ -31,7 +31,6 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -350,16 +349,6 @@ public final class FarmLoader extends PersistentState {
 					: FarmOptions.byId(farm.farm().farmId()).map(FarmOptions.FarmOption::title).orElse(Text.literal(farm.farm().farmId()));
 			owner.sendMessage(Text.translatable("gui.the_dream_table.storage_full", name, where.getX(), where.getY(), where.getZ()), false);
 		}
-	}
-
-	/** The player's finished farm with this My Farms key. */
-	public Optional<Located> byKey(MinecraftServer server, UUID player, String key) {
-		return findByKey(located(server, player), key);
-	}
-
-	/** Selects a listed farm by its stable world key, independent of the list's current order. */
-	static Optional<Located> findByKey(List<Located> farms, String key) {
-		return farms.stream().filter(farm -> farm.key().equals(key)).findFirst();
 	}
 
 	private static List<Located> located(MinecraftServer server, UUID player) {

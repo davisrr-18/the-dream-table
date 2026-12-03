@@ -8,20 +8,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class FarmLoaderSelectionTest {
-	@Test
-	void aStableKeyStillTargetsTheSameFarmAfterTheListChanges() {
-		FarmLoader.Located selected = new FarmLoader.Located("overworld|selected", null, null);
-		FarmLoader.Located addedLater = new FarmLoader.Located("overworld|newer", null, null);
-
-		assertSame(selected, FarmLoader.findByKey(List.of(addedLater, selected), selected.key()).orElseThrow());
-	}
-
 	@Test
 	void legacySelectionsMigrateWithoutDroppingExistingPublicKeys() {
 		String existing = "minecraft:overworld|12345678-1234-5678-9abc-123456789abc";
