@@ -6,7 +6,7 @@ alwaysApply: true
 # Project workflow
 
 ## Planning
-- Before starting work, read the active record in `docs/tasks/` and use it as the planning source for scope, priorities and acceptance criteria. Earlier records are history: consult them only for evidence the active record asks for.
+- Before starting work, read the active record in `docs/tasks/` (only on `main`; `../docs/tasks/` from a line worktree) and use it as the planning source for scope, priorities and acceptance criteria. Earlier records are history: consult them only for evidence the active record asks for.
 
 ## Stack and build
 - Minecraft 1.21.1, Fabric Loader + Fabric API and NeoForge `21.1.265` and Forge `1.21.1-52.1.21`, Yarn `1.21.1+build.3`, Java 21. Gradle modules `common`, `fabric`, `neoforge`, `forge` (see "Loader boundary" in `architecture.mdc`).
