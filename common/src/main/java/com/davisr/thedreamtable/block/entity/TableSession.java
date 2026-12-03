@@ -223,9 +223,14 @@ public final class TableSession {
 		if (desk.holdsItems() && table.getWorld() != null) {
 			desk.returnAll(table.getWorld(), getPos(), receiver);
 		}
-		selectedFarm = farm == null ? "" : farm;
+		clearProject(farm == null ? "" : farm, false);
+	}
+
+	/** Forgets the project once its items went back: the farm becomes {@code farm}, with no deliveries, build, spot or hold. */
+	private void clearProject(String farm, boolean forgetOwner) {
+		selectedFarm = farm;
 		desk.reset();
-		progress.reset(false);
+		progress.reset(forgetOwner);
 		swapMaterial = -1;
 		placement.clear();
 		releaseHold();
@@ -818,10 +823,7 @@ public final class TableSession {
 	 */
 	void cancelRepair(ServerWorld world, String messageKey) {
 		ServerPlayerEntity actor = onlineOwner(world);
-		RepairContext context = progress.repairContext();
-		if (context != null) {
-			FarmAreas.of(world).mergePlacement(context.farmKey().instanceId(), progress.placedSteps(), progress.paidSteps());
-		}
+		mergeRepair(world);
 		if (actor != null) {
 			actor.sendMessage(Text.translatable(messageKey), false);
 			discard(world, actor, false);
@@ -892,26 +894,23 @@ public final class TableSession {
 		}
 		releaseArea();
 		desk.returnAll(world, getPos(), discarder);
-		progress.reset(true);
 		page = 0;
-		selectedFarm = "";
-		desk.reset();
-		swapMaterial = -1;
-		placement.clear();
-		releaseHold();
-		movedBuildDimension = null;
-		aim = null;
-		sync();
+		clearProject("", true);
 	}
 
 	/** For a project the broken table can't keep: what a repair placed is merged into the farm's record, as {@link #park} does. */
 	void dropMaterials(World world) {
+		mergeRepair(world);
+		desk.returnAll(world, getPos(), null);
+		releaseArea();
+	}
+
+	/** What a repair placed stays in the farm: it is added to the farm's record, when that still exists. Nothing outside a repair. */
+	private void mergeRepair(World world) {
 		RepairContext repair = progress.repairContext();
 		if (repair != null && world instanceof ServerWorld serverWorld) {
 			FarmAreas.of(serverWorld).mergePlacement(repair.farmKey().instanceId(), progress.placedSteps(), progress.paidSteps());
 		}
-		desk.returnAll(world, getPos(), null);
-		releaseArea();
 	}
 
 	/**
@@ -922,15 +921,12 @@ public final class TableSession {
 	 * The area is freed and the live session emptied of its items, so nothing is handed out twice.
 	 */
 	@Nullable NbtCompound park(ServerWorld world, RegistryWrapper.WrapperLookup registries) {
-		RepairContext repair = progress.repairContext();
 		ParkKind kind = parkKind();
 		if (kind == ParkKind.NOTHING) {
 			releaseArea();
 			return null;
 		}
-		if (repair != null) {
-			FarmAreas.of(world).mergePlacement(repair.farmKey().instanceId(), progress.placedSteps(), progress.paidSteps());
-		}
+		mergeRepair(world);
 		releaseArea();
 		if (kind == ParkKind.BUILD) {
 			if (progress.is(PHASE_BUILDING)) {
