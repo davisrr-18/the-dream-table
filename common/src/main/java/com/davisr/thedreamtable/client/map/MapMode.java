@@ -13,11 +13,6 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-//? if <1.21.11 {
-import org.joml.Vector3f;
-//?} else {
-/*import org.joml.Vector3fc;
-*///?}
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -350,12 +345,7 @@ public final class MapMode {
 		if (!active) {
 			return null;
 		}
-		//? if <1.21.11 {
-		Vector3f look = client.gameRenderer.getCamera().getHorizontalPlane();
-		//?} else {
-		/*Vector3fc look = client.gameRenderer.getCamera().getHorizontalPlane();
-		*///?}
-		return new Vec3d(look.x(), look.y(), look.z()).normalize();
+		return Cameras.forward(client.gameRenderer.getCamera()).normalize();
 	}
 
 	/**
