@@ -1,9 +1,9 @@
 package com.davisr.thedreamtable.farm.schematic;
 
+import com.davisr.thedreamtable.Nbts;
 //? if <1.21.11 {
 //?} else {
 /*import com.davisr.thedreamtable.DataFixes;
-import com.davisr.thedreamtable.Nbts;
 *///?}
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmStep;
@@ -13,10 +13,6 @@ import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.PlantBlock;
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-//?}
 import net.minecraft.nbt.NbtIo;
 //? if <1.21 {
 /*import net.minecraft.nbt.NbtTagSizeTracker;
@@ -154,13 +150,8 @@ public final class SchematicReader {
 
 	/** @param stripContents drops the items held by block entities, true for a player's file and false for bundled farms. */
 	public static Result fromRoot(String id, NbtCompound root, boolean stripContents) {
-		//? if <1.21.11 {
-		if (root.contains("Schematic", NbtElement.COMPOUND_TYPE)) {
-			root = root.getCompound("Schematic");
-		//?} else {
-		/*if (Nbts.hasCompound(root, "Schematic")) {
-			root = root.getCompoundOrEmpty("Schematic");
-		*///?}
+		if (Nbts.hasCompound(root, "Schematic")) {
+			root = Nbts.getCompound(root, "Schematic");
 		}
 		StepCollector collector = new StepCollector(stripContents);
 		//? if <1.21.11 {

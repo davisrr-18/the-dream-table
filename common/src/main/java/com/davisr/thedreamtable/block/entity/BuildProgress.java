@@ -1,21 +1,10 @@
 package com.davisr.thedreamtable.block.entity;
 
-//? if <1.21.11 {
-//?} else {
-/*import com.davisr.thedreamtable.Nbts;
-*///?}
+import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.farm.BuildPace;
 import com.davisr.thedreamtable.farm.FarmNames;
 import com.davisr.thedreamtable.farm.schematic.SchematicReader;
-//? if <1.21.11 {
-//?} else {
-/*import net.minecraft.nbt.NbtByte;
-*///?}
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-//?}
 import org.jetbrains.annotations.Nullable;
 
 import java.util.BitSet;
@@ -315,11 +304,7 @@ final class BuildProgress {
 		nbt.putFloat("Credit", credit);
 		nbt.putInt("BlocksPerSecond", pace);
 		if (owner != null) {
-			//? if <1.21.11 {
-			nbt.putUuid("Owner", owner);
-			//?} else {
-			/*Nbts.putUuid(nbt, "Owner", owner);
-			*///?}
+			Nbts.putUuid(nbt, "Owner", owner);
 		}
 		nbt.putLong("FarmSignature", signature);
 		nbt.putLongArray("PlacedSteps", placed.toLongArray());
@@ -332,11 +317,7 @@ final class BuildProgress {
 			repairContext.write(nbt);
 		}
 		if (repairInstanceId != null) {
-			//? if <1.21.11 {
-			nbt.putUuid("RepairInstanceId", repairInstanceId);
-			//?} else {
-			/*Nbts.putUuid(nbt, "RepairInstanceId", repairInstanceId);
-			*///?}
+			Nbts.putUuid(nbt, "RepairInstanceId", repairInstanceId);
 		}
 		if (repairCustomName != null) {
 			nbt.putString("RepairCustomName", repairCustomName);
@@ -364,63 +345,32 @@ final class BuildProgress {
 	}
 
 	void read(NbtCompound nbt) {
-		//? if <1.21.11 {
-		String stored = nbt.getString("Phase");
-		//?} else {
-		/*String stored = nbt.getString("Phase", "");
-		*///?}
+		String stored = Nbts.getString(nbt, "Phase");
 		phase = stored.isEmpty() ? PHASE_IDLE : stored;
-		//? if <1.21.11 {
-		index = clampIndex(nbt.getInt("BuildIndex"));
-		credit = Math.max(0, Math.min(1, nbt.getFloat("Credit")));
-		pace = BuildPace.valid(nbt.getInt("BlocksPerSecond"));
-		owner = nbt.containsUuid("Owner") ? nbt.getUuid("Owner") : null;
-		signature = nbt.getLong("FarmSignature");
-		//?} else {
-		/*index = clampIndex(nbt.getInt("BuildIndex", 0));
-		credit = Math.max(0, Math.min(1, nbt.getFloat("Credit", 0f)));
-		pace = BuildPace.valid(nbt.getInt("BlocksPerSecond", 0));
+		index = clampIndex(Nbts.getInt(nbt, "BuildIndex"));
+		credit = Math.max(0, Math.min(1, Nbts.getFloat(nbt, "Credit")));
+		pace = BuildPace.valid(Nbts.getInt(nbt, "BlocksPerSecond"));
 		owner = Nbts.containsUuid(nbt, "Owner") ? Nbts.getUuid(nbt, "Owner") : null;
-		signature = nbt.getLong("FarmSignature", 0L);
-		*///?}
+		signature = Nbts.getLong(nbt, "FarmSignature");
 		placed.clear();
-		//? if <1.21.11 {
-		placed.or(BitSet.valueOf(nbt.getLongArray("PlacedSteps")));
-		//?} else {
-		/*placed.or(BitSet.valueOf(Nbts.longs(nbt, "PlacedSteps")));
-		*///?}
+		placed.or(BitSet.valueOf(Nbts.longs(nbt, "PlacedSteps")));
 		paid.clear();
-		//? if <1.21.11 {
-		paid.or(BitSet.valueOf(nbt.getLongArray("PaidSteps")));
-		clearedLayers = nbt.contains("ClearedLayers", NbtElement.LONG_ARRAY_TYPE) ? BitSet.valueOf(nbt.getLongArray("ClearedLayers")) : null;
-		if (is(PHASE_DONE) && !nbt.contains("PlacedSteps", NbtElement.LONG_ARRAY_TYPE)) {
-		//?} else {
-		/*paid.or(BitSet.valueOf(Nbts.longs(nbt, "PaidSteps")));
+		paid.or(BitSet.valueOf(Nbts.longs(nbt, "PaidSteps")));
 		clearedLayers = Nbts.hasLongArray(nbt, "ClearedLayers") ? BitSet.valueOf(Nbts.longs(nbt, "ClearedLayers")) : null;
 		if (is(PHASE_DONE) && !Nbts.hasLongArray(nbt, "PlacedSteps")) {
-		*///?}
 			// Finished by a version that didn't record steps: its farm is taken down as a whole, like before.
 			placed.set(0, index);
 			paid.set(0, index);
 		}
-		//? if <1.21.11 {
-		repair = nbt.getBoolean("Repair");
-		//?} else {
-		/*repair = nbt.getBoolean("Repair", false);
-		*///?}
+		repair = Nbts.getBoolean(nbt, "Repair");
 		endedUnreadableRepair = false;
 		boolean unreadableRepair = false;
 		if (repair) {
 			repairContext = RepairContext.read(nbt);
 			unreadableRepair = repairContext == null && RepairContext.hasSavedKeys(nbt);
 			repairInstanceId = repairContext != null ? repairContext.farmKey().instanceId()
-					//? if <1.21.11 {
-					: nbt.containsUuid("RepairInstanceId") ? nbt.getUuid("RepairInstanceId") : UUID.randomUUID();
-			FarmNames.Validation name = FarmNames.validate(nbt.getString("RepairCustomName"));
-					//?} else {
-					/*: Nbts.containsUuid(nbt, "RepairInstanceId") ? Nbts.getUuid(nbt, "RepairInstanceId") : UUID.randomUUID();
-			FarmNames.Validation name = FarmNames.validate(nbt.getString("RepairCustomName", ""));
-					*///?}
+					: Nbts.containsUuid(nbt, "RepairInstanceId") ? Nbts.getUuid(nbt, "RepairInstanceId") : UUID.randomUUID();
+			FarmNames.Validation name = FarmNames.validate(Nbts.getString(nbt, "RepairCustomName"));
 			repairCustomName = name.result() == FarmNames.Result.VALID ? name.name() : null;
 		} else {
 			repairContext = null;
@@ -428,27 +378,14 @@ final class BuildProgress {
 			repairCustomName = null;
 		}
 		// "RepairGrants" and "RepairInvites" from earlier versions are not read and are dropped on the next save.
-		//? if <1.21.11 {
-		kept = nbt.getInt("Kept");
-		//?} else {
-		/*kept = nbt.getInt("Kept", 0);
-		*///?}
+		kept = Nbts.getInt(nbt, "Kept");
 		// A DONE session saved without the flag counts as recorded, so a farm taken down or forgotten since can't come back by
 		// itself. Versions before 1.1.4-beta never recorded, though, so its first tick decides whether the farm still stands and
 		// has no record ({@link SessionBuild#legacyDecision}).
-		//? if <1.21.11 {
-		boolean flagged = nbt.contains("FinishedRecorded", NbtElement.BYTE_TYPE);
-		finishedRecorded = flagged ? nbt.getBoolean("FinishedRecorded") : is(PHASE_DONE);
-		//?} else {
-		/*boolean flagged = nbt.get("FinishedRecorded") instanceof NbtByte;
-		finishedRecorded = flagged ? nbt.getBoolean("FinishedRecorded", false) : is(PHASE_DONE);
-		*///?}
+		boolean flagged = Nbts.hasByte(nbt, "FinishedRecorded");
+		finishedRecorded = flagged ? Nbts.getBoolean(nbt, "FinishedRecorded") : is(PHASE_DONE);
 		legacyDone = !flagged && is(PHASE_DONE);
-		//? if <1.21.11 {
-		returnNotice = nbt.getString("ReturnNotice");
-		//?} else {
-		/*returnNotice = nbt.getString("ReturnNotice", "");
-		*///?}
+		returnNotice = Nbts.getString(nbt, "ReturnNotice");
 		issue = BuildIssue.read(nbt);
 		// A save from before the step was kept has its issue at the saved step, since an advance always cleared it.
 		//? if <1.21.11 {

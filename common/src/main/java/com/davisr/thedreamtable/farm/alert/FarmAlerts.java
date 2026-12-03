@@ -1,14 +1,7 @@
 package com.davisr.thedreamtable.farm.alert;
 
-//? if <1.21.11 {
-//?} else {
-/*import com.davisr.thedreamtable.Nbts;
-*///?}
+import com.davisr.thedreamtable.Nbts;
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-//?}
 import net.minecraft.nbt.NbtList;
 
 import java.util.ArrayList;
@@ -100,26 +93,16 @@ public final class FarmAlerts {
 
 	public static FarmAlerts read(NbtCompound nbt) {
 		FarmAlerts alerts = new FarmAlerts();
-		//? if <1.21.11 {
-		read(nbt.getList(ACTIVE, NbtElement.COMPOUND_TYPE), alerts.active, alerts, true);
-		read(nbt.getList(HISTORY, NbtElement.COMPOUND_TYPE), null, alerts, false);
-		alerts.nextEventId = Math.max(nbt.getLong(NEXT), alerts.nextEventId);
-		//?} else {
-		/*read(Nbts.list(nbt, ACTIVE, NbtCompound.class), alerts.active, alerts, true);
+		read(Nbts.list(nbt, ACTIVE, NbtCompound.class), alerts.active, alerts, true);
 		read(Nbts.list(nbt, HISTORY, NbtCompound.class), null, alerts, false);
-		alerts.nextEventId = Math.max(nbt.getLong(NEXT, 0L), alerts.nextEventId);
-		*///?}
+		alerts.nextEventId = Math.max(Nbts.getLong(nbt, NEXT), alerts.nextEventId);
 		alerts.trimHistory();
 		return alerts;
 	}
 
 	private static void read(NbtList saved, Map<FarmAlertType, Event> destination, FarmAlerts alerts, boolean active) {
 		for (int index = 0; index < saved.size() && index < MAX_HISTORY; index++) {
-			//? if <1.21.11 {
-			Event event = readEvent(saved.getCompound(index));
-			//?} else {
-			/*Event event = readEvent(saved.getCompoundOrEmpty(index));
-			*///?}
+			Event event = readEvent(Nbts.getCompound(saved, index));
 			if (event == null) {
 				continue;
 			}
@@ -147,21 +130,12 @@ public final class FarmAlerts {
 
 	private static Event readEvent(NbtCompound saved) {
 		try {
-			//? if <1.21.11 {
-			long event = saved.getLong(EVENT);
-			int quantity = saved.getInt(QUANTITY);
-			//?} else {
-			/*long event = saved.getLong(EVENT, 0L);
-			int quantity = saved.getInt(QUANTITY, 0);
-			*///?}
+			long event = Nbts.getLong(saved, EVENT);
+			int quantity = Nbts.getInt(saved, QUANTITY);
 			if (event <= 0 || quantity <= 0) {
 				return null;
 			}
-			//? if <1.21.11 {
-			return new Event(event, FarmAlertType.valueOf(saved.getString(TYPE)), quantity, saved.getLong(TIME));
-			//?} else {
-			/*return new Event(event, FarmAlertType.valueOf(saved.getString(TYPE, "")), quantity, saved.getLong(TIME, 0L));
-			*///?}
+			return new Event(event, FarmAlertType.valueOf(Nbts.getString(saved, TYPE)), quantity, Nbts.getLong(saved, TIME));
 		} catch (IllegalArgumentException malformed) {
 			return null;
 		}

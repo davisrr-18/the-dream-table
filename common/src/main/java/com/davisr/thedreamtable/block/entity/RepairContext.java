@@ -1,9 +1,6 @@
 package com.davisr.thedreamtable.block.entity;
 
-//? if <1.21.11 {
-//?} else {
-/*import com.davisr.thedreamtable.Nbts;
-*///?}
+import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.farm.FarmKey;
 import net.minecraft.nbt.NbtCompound;
 import org.jetbrains.annotations.Nullable;
@@ -22,15 +19,9 @@ public record RepairContext(FarmKey farmKey, UUID farmOwnerUuid, UUID actorUuid,
 
 	void write(NbtCompound nbt) {
 		nbt.putString("RepairFarmKey", farmKey.externalForm());
-		//? if <1.21.11 {
-		nbt.putUuid("RepairFarmOwner", farmOwnerUuid);
-		nbt.putUuid("RepairActor", actorUuid);
-		nbt.putUuid("RepairOperationId", operationId);
-		//?} else {
-		/*Nbts.putUuid(nbt, "RepairFarmOwner", farmOwnerUuid);
+		Nbts.putUuid(nbt, "RepairFarmOwner", farmOwnerUuid);
 		Nbts.putUuid(nbt, "RepairActor", actorUuid);
 		Nbts.putUuid(nbt, "RepairOperationId", operationId);
-		*///?}
 	}
 
 	/** Whether a save carries any of the context's keys. A save that does but can't be read is a repair that lost its identity, not a legacy one. */
@@ -39,21 +30,12 @@ public record RepairContext(FarmKey farmKey, UUID farmOwnerUuid, UUID actorUuid,
 	}
 
 	static @Nullable RepairContext read(NbtCompound nbt) {
-		//? if <1.21.11 {
-		if (!nbt.containsUuid("RepairFarmOwner") || !nbt.containsUuid("RepairActor") || !nbt.containsUuid("RepairOperationId")) {
-		//?} else {
-		/*if (!Nbts.containsUuid(nbt, "RepairFarmOwner") || !Nbts.containsUuid(nbt, "RepairActor") || !Nbts.containsUuid(nbt, "RepairOperationId")) {
-		*///?}
+		if (!Nbts.containsUuid(nbt, "RepairFarmOwner") || !Nbts.containsUuid(nbt, "RepairActor") || !Nbts.containsUuid(nbt, "RepairOperationId")) {
 			return null;
 		}
 		try {
-			//? if <1.21.11 {
-			return new RepairContext(FarmKey.parse(nbt.getString("RepairFarmKey")), nbt.getUuid("RepairFarmOwner"),
-					nbt.getUuid("RepairActor"), nbt.getUuid("RepairOperationId"));
-			//?} else {
-			/*return new RepairContext(FarmKey.parse(nbt.getString("RepairFarmKey", "")), Nbts.getUuid(nbt, "RepairFarmOwner"),
+			return new RepairContext(FarmKey.parse(Nbts.getString(nbt, "RepairFarmKey")), Nbts.getUuid(nbt, "RepairFarmOwner"),
 					Nbts.getUuid(nbt, "RepairActor"), Nbts.getUuid(nbt, "RepairOperationId"));
-			*///?}
 		} catch (IllegalArgumentException malformed) {
 			return null;
 		}

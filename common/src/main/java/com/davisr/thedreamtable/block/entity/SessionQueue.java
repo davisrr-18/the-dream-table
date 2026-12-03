@@ -1,9 +1,6 @@
 package com.davisr.thedreamtable.block.entity;
 
-//? if <1.21.11 {
-//?} else {
-/*import com.davisr.thedreamtable.Nbts;
-*///?}
+import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.farm.FarmOptions;
 import com.davisr.thedreamtable.farm.FarmSite;
 import com.davisr.thedreamtable.farm.FarmTemplate;
@@ -11,7 +8,6 @@ import com.davisr.thedreamtable.farm.FarmTemplates;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
 //? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
 //?} else {
 /*import net.minecraft.nbt.NbtIntArray;
 *///?}
@@ -76,11 +72,7 @@ public final class SessionQueue {
 
 	/** The farm ids in line order; an entry that names none shows as an empty id. */
 	List<String> farms() {
-		//? if <1.21.11 {
-		return entries.stream().map(entry -> entry.getString("SelectedFarm")).toList();
-		//?} else {
-		/*return entries.stream().map(entry -> entry.getString("SelectedFarm", "")).toList();
-		*///?}
+		return entries.stream().map(entry -> Nbts.getString(entry, "SelectedFarm")).toList();
 	}
 
 	/** The farm's title, or its id for an imported schematic. */
@@ -114,11 +106,7 @@ public final class SessionQueue {
 			if (full()) {
 				return;
 			}
-			//? if <1.21.11 {
-			Area area = area(entry, FarmTemplates.get(entry.getString("SelectedFarm")));
-			//?} else {
-			/*Area area = area(entry, FarmTemplates.get(entry.getString("SelectedFarm", "")));
-			*///?}
+			Area area = area(entry, FarmTemplates.get(Nbts.getString(entry, "SelectedFarm")));
 			if (area != null && overlaps(area.dimension(), area.box())) {
 				continue;
 			}
@@ -138,11 +126,7 @@ public final class SessionQueue {
 
 	/** The box a queued farm would occupy in this world, or null when it is for another world, its spot is unreadable or its farm is unknown. */
 	static @Nullable Box footprint(NbtCompound entry, Identifier world) {
-		//? if <1.21.11 {
-		Area area = area(entry, FarmTemplates.get(entry.getString("SelectedFarm")));
-		//?} else {
-		/*Area area = area(entry, FarmTemplates.get(entry.getString("SelectedFarm", "")));
-		*///?}
+		Area area = area(entry, FarmTemplates.get(Nbts.getString(entry, "SelectedFarm")));
 		return area != null && area.dimension().equals(world) ? area.box() : null;
 	}
 
@@ -154,11 +138,7 @@ public final class SessionQueue {
 	}
 
 	private static @Nullable Area area(NbtCompound entry, @Nullable FarmTemplate template) {
-		//? if <1.21.11 {
-		AimedSpot spot = entry.contains("Aim", NbtElement.COMPOUND_TYPE) ? AimedSpot.fromNbt(entry.getCompound("Aim")) : null;
-		//?} else {
-		/*AimedSpot spot = Nbts.hasCompound(entry, "Aim") ? AimedSpot.fromNbt(entry.getCompoundOrEmpty("Aim")) : null;
-		*///?}
+		AimedSpot spot = Nbts.hasCompound(entry, "Aim") ? AimedSpot.fromNbt(Nbts.getCompound(entry, "Aim")) : null;
 		if (spot == null || template == null || template.steps().isEmpty()) {
 			return null;
 		}
@@ -175,11 +155,7 @@ public final class SessionQueue {
 		List<Area> areas = new ArrayList<>();
 		Map<NbtCompound, Resolved> kept = new IdentityHashMap<>();
 		for (NbtCompound entry : entries) {
-			//? if <1.21.11 {
-			FarmTemplate template = FarmTemplates.get(entry.getString("SelectedFarm"));
-			//?} else {
-			/*FarmTemplate template = FarmTemplates.get(entry.getString("SelectedFarm", ""));
-			*///?}
+			FarmTemplate template = FarmTemplates.get(Nbts.getString(entry, "SelectedFarm"));
 			Resolved known = resolved.get(entry);
 			if (known == null || known.template() != template) {
 				known = new Resolved(template, area(entry, template));
@@ -219,11 +195,7 @@ public final class SessionQueue {
 		List<Area> areas = areas();
 		for (int index = 0; index < entries.size(); index++) {
 			NbtCompound entry = new NbtCompound();
-			//? if <1.21.11 {
-			entry.putString("SelectedFarm", entries.get(index).getString("SelectedFarm"));
-			//?} else {
-			/*entry.putString("SelectedFarm", entries.get(index).getString("SelectedFarm", ""));
-			*///?}
+			entry.putString("SelectedFarm", Nbts.getString(entries.get(index), "SelectedFarm"));
 			Area area = areas.get(index);
 			if (area != null) {
 				Box box = area.box();
@@ -243,43 +215,26 @@ public final class SessionQueue {
 		entries.clear();
 		resolved.clear();
 		received.clear();
-		//? if <1.21.11 {
-		NbtList list = nbt.getList(KEY, NbtElement.COMPOUND_TYPE);
-		//?} else {
-		/*NbtList list = Nbts.list(nbt, KEY, NbtCompound.class);
-		*///?}
+		NbtList list = Nbts.list(nbt, KEY, NbtCompound.class);
 		for (int index = 0; index < list.size() && entries.size() < MAX; index++) {
+			NbtCompound saved = Nbts.getCompound(list, index);
+			Identifier dimension = Identifier.tryParse(Nbts.getString(saved, "Dimension"));
 			//? if <1.21.11 {
-			NbtCompound saved = list.getCompound(index);
-			Identifier dimension = Identifier.tryParse(saved.getString("Dimension"));
-			if (dimension != null && saved.contains("Box", NbtElement.INT_ARRAY_TYPE) && saved.getIntArray("Box").length == 6) {
-				int[] box = saved.getIntArray("Box");
+			if (dimension != null && Nbts.hasIntArray(saved, "Box") && Nbts.ints(saved, "Box").length == 6) {
+				int[] box = Nbts.ints(saved, "Box");
 			//?} else {
-			/*NbtCompound saved = list.getCompoundOrEmpty(index);
-			Identifier dimension = Identifier.tryParse(saved.getString("Dimension", ""));
-			int[] box = saved.get("Box") instanceof NbtIntArray array ? array.getIntArray() : null;
+			/*int[] box = saved.get("Box") instanceof NbtIntArray array ? array.getIntArray() : null;
 			if (dimension != null && box != null && box.length == 6) {
 			*///?}
 				received.add(new Area(dimension, new Box(box[0], box[1], box[2], box[3], box[4], box[5])));
 			}
 			NbtCompound entry = new NbtCompound();
-			//? if <1.21.11 {
-			entry.putString("SelectedFarm", saved.getString("SelectedFarm"));
-			if (saved.contains("Aim", NbtElement.COMPOUND_TYPE)) {
-				entry.put("Aim", saved.getCompound("Aim").copy());
-			//?} else {
-			/*entry.putString("SelectedFarm", saved.getString("SelectedFarm", ""));
+			entry.putString("SelectedFarm", Nbts.getString(saved, "SelectedFarm"));
 			if (Nbts.hasCompound(saved, "Aim")) {
-				entry.put("Aim", saved.getCompoundOrEmpty("Aim").copy());
-			*///?}
+				entry.put("Aim", Nbts.getCompound(saved, "Aim").copy());
 			}
-			//? if <1.21.11 {
-			if (saved.contains("Swaps", NbtElement.LIST_TYPE)) {
-				entry.put("Swaps", saved.getList("Swaps", NbtElement.COMPOUND_TYPE).copy());
-			//?} else {
-			/*if (Nbts.hasList(saved, "Swaps")) {
+			if (Nbts.hasList(saved, "Swaps")) {
 				entry.put("Swaps", Nbts.list(saved, "Swaps", NbtCompound.class).copy());
-			*///?}
 			}
 			entries.add(entry);
 		}

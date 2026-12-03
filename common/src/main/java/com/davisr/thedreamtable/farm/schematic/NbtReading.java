@@ -1,19 +1,15 @@
 package com.davisr.thedreamtable.farm.schematic;
 
+import com.davisr.thedreamtable.Nbts;
 //? if <1.21.11 {
 //?} else {
 /*import com.davisr.thedreamtable.DataFixes;
-import com.davisr.thedreamtable.Nbts;
 *///?}
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.nbt.AbstractNbtNumber;
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-/*import net.minecraft.nbt.NbtInt;
-*///?}
+import net.minecraft.nbt.NbtInt;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.registry.Registries;
 import net.minecraft.state.property.Property;
@@ -29,7 +25,6 @@ final class NbtReading {
 	//? if <1.21.11 {
 	/** Reads a vanilla or Litematica palette entry: {@code {Name: "...", Properties: {...}}}. Null when the block isn't in this game. */
 	static BlockState state(NbtCompound entry) {
-		Block block = block(entry.getString("Name"));
 	//?} else {
 	/*/^*
 	 * Reads a vanilla or Litematica palette entry: {@code {Name: "...", Properties: {...}}} written at data version
@@ -37,30 +32,18 @@ final class NbtReading {
 	 ^/
 	static BlockState state(NbtCompound saved, int from) {
 		NbtCompound entry = DataFixes.blockState(saved, from);
-		Block block = block(entry.getString("Name", ""));
 	*///?}
+		Block block = block(Nbts.getString(entry, "Name"));
 		if (block == null) {
 			return null;
 		}
 		BlockState state = block.getDefaultState();
-		//? if <1.21.11 {
-		if (!entry.contains("Properties", NbtElement.COMPOUND_TYPE)) {
-		//?} else {
-		/*if (!Nbts.hasCompound(entry, "Properties")) {
-		*///?}
+		if (!Nbts.hasCompound(entry, "Properties")) {
 			return state;
 		}
-		//? if <1.21.11 {
-		NbtCompound properties = entry.getCompound("Properties");
-		//?} else {
-		/*NbtCompound properties = entry.getCompoundOrEmpty("Properties");
-		*///?}
+		NbtCompound properties = Nbts.getCompound(entry, "Properties");
 		for (String key : properties.getKeys()) {
-			//? if <1.21.11 {
-			state = with(state, block, key, properties.getString(key));
-			//?} else {
-			/*state = with(state, block, key, properties.getString(key, ""));
-			*///?}
+			state = with(state, block, key, Nbts.getString(properties, key));
 		}
 		return state;
 	}
@@ -132,30 +115,15 @@ final class NbtReading {
 
 	/** One coordinate of a position or size stored as an int array, an int list, or Litematica's {@code {x, y, z}} compound. */
 	static int numberAt(NbtCompound compound, String key, int index) {
-		//? if <1.21.11 {
-		if (compound.contains(key, NbtElement.COMPOUND_TYPE)) {
-			return index < 3 ? number(compound.getCompound(key), AXES[index]) : 0;
-		//?} else {
-		/*if (Nbts.hasCompound(compound, key)) {
-			return index < 3 ? number(compound.getCompoundOrEmpty(key), AXES[index]) : 0;
-		*///?}
+		if (Nbts.hasCompound(compound, key)) {
+			return index < 3 ? number(Nbts.getCompound(compound, key), AXES[index]) : 0;
 		}
-		//? if <1.21.11 {
-		if (compound.contains(key, NbtElement.INT_ARRAY_TYPE)) {
-			int[] values = compound.getIntArray(key);
-		//?} else {
-		/*if (Nbts.hasIntArray(compound, key)) {
+		if (Nbts.hasIntArray(compound, key)) {
 			int[] values = Nbts.ints(compound, key);
-		*///?}
 			return index < values.length ? values[index] : 0;
 		}
-		//? if <1.21.11 {
-		NbtList list = compound.getList(key, NbtElement.INT_TYPE);
-		return index < list.size() ? list.getInt(index) : 0;
-		//?} else {
-		/*NbtList list = Nbts.list(compound, key, NbtInt.class);
-		return index < list.size() ? list.getInt(index, 0) : 0;
-		*///?}
+		NbtList list = Nbts.list(compound, key, NbtInt.class);
+		return index < list.size() ? Nbts.getInt(list, index) : 0;
 	}
 
 	private static BlockState with(BlockState state, Block block, String key, String value) {

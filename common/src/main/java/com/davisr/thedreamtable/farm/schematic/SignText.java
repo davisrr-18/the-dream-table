@@ -1,9 +1,9 @@
 package com.davisr.thedreamtable.farm.schematic;
 
+import com.davisr.thedreamtable.Nbts;
 //? if <1.21.11 {
 //?} else {
 /*import com.davisr.thedreamtable.DataFixes;
-import com.davisr.thedreamtable.Nbts;
 *///?}
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -56,29 +56,20 @@ public final class SignText {
 	public static void strip(NbtCompound data, int from) {
 	*///?}
 		for (String face : FACES) {
-			//? if <1.21.11 {
-			if (!data.contains(face, NbtElement.COMPOUND_TYPE)) {
-			//?} else {
-			/*if (!Nbts.hasCompound(data, face)) {
-			*///?}
+			if (!Nbts.hasCompound(data, face)) {
 				continue;
 			}
-			//? if <1.21.11 {
-			NbtCompound text = data.getCompound(face);
-			//?} else {
-			/*NbtCompound text = data.getCompoundOrEmpty(face);
-			*///?}
+			NbtCompound text = Nbts.getCompound(data, face);
 			for (String lines : LINES) {
+				if (Nbts.hasList(text, lines)) {
 				//? if <1.21.11 {
-				if (text.contains(lines, NbtElement.LIST_TYPE)) {
 					NbtList list = (NbtList) text.get(lines);
 					for (int index = 0; index < list.size(); index++) {
 						// A line that is not a string is not a shape the game reads, so it can only be there to hide something.
 						String line = list.get(index) instanceof NbtString string ? string.asString() : null;
 						list.set(index, NbtString.of(line == null ? EMPTY : clean(line)));
 				//?} else {
-				/*if (Nbts.hasList(text, lines)) {
-					NbtList converted = new NbtList();
+					/*NbtList converted = new NbtList();
 					for (NbtElement line : (NbtList) text.get(lines)) {
 						converted.add(line(line, from));
 				*///?}

@@ -1,9 +1,9 @@
 package com.davisr.thedreamtable.block.entity;
 
+import com.davisr.thedreamtable.Nbts;
 //? if <1.21.11 {
 //?} else {
 /*import com.davisr.thedreamtable.DataFixes;
-import com.davisr.thedreamtable.Nbts;
 *///?}
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.Handover;
@@ -13,10 +13,6 @@ import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-//?}
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.ItemScatterer;
 import net.minecraft.util.math.BlockPos;
@@ -273,15 +269,13 @@ final class MaterialDesk {
 		adjusting = true;
 		try {
 			slots.clear();
+			if (Nbts.hasList(nbt, "Materials")) {
 			//? if <1.21 {
-			/*if (nbt.contains("Materials", NbtElement.LIST_TYPE)) {
-				slots.readNbtList(nbt.getList("Materials", NbtElement.COMPOUND_TYPE));
+				/*slots.readNbtList(Nbts.list(nbt, "Materials", NbtCompound.class));
 			*///?} elif 1.21.1 {
-			if (nbt.contains("Materials", NbtElement.LIST_TYPE)) {
-				slots.readNbtList(nbt.getList("Materials", NbtElement.COMPOUND_TYPE), registries);
+				slots.readNbtList(Nbts.list(nbt, "Materials", NbtCompound.class), registries);
 			//?} else {
-			/*if (Nbts.hasList(nbt, "Materials")) {
-				int from = nbt.getInt("DataVersion", DataFixes.ASSUMED);
+				/*int from = nbt.getInt("DataVersion", DataFixes.ASSUMED);
 				for (ItemStack stack : Nbts.readItems(nbt.getListOrEmpty("Materials"), registries, from)) {
 					slots.addStack(stack);
 				}

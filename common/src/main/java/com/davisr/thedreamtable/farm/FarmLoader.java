@@ -1,10 +1,7 @@
 package com.davisr.thedreamtable.farm;
 
 import com.davisr.thedreamtable.DreamTableConfig;
-//? if <1.21.11 {
-//?} else {
-/*import com.davisr.thedreamtable.Nbts;
-*///?}
+import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.platform.Platform;
 //? if <1.21.11 {
@@ -12,10 +9,6 @@ import com.davisr.thedreamtable.platform.Platform;
 /*import com.davisr.thedreamtable.registry.ModTicketTypes;
 *///?}
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-//?}
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.registry.RegistryWrapper;
@@ -490,11 +483,7 @@ public final class FarmLoader extends PersistentState {
 	/** Reads at most the server's hard limit of picked farms per player, so a corrupt list stays bounded. */
 	static FarmLoader read(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
 		FarmLoader loader = new FarmLoader();
-		//? if <1.21.11 {
-		NbtCompound players = nbt.getCompound("Players");
-		//?} else {
-		/*NbtCompound players = nbt.getCompoundOrEmpty("Players");
-		*///?}
+		NbtCompound players = Nbts.getCompound(nbt, "Players");
 		for (String player : players.getKeys()) {
 			UUID id;
 			try {
@@ -503,11 +492,7 @@ public final class FarmLoader extends PersistentState {
 				continue;
 			}
 			Set<String> keys = new LinkedHashSet<>();
-			//? if <1.21.11 {
-			NbtList list = players.getList(player, NbtElement.STRING_TYPE);
-			//?} else {
-			/*NbtList list = Nbts.list(players, player, NbtString.class);
-			*///?}
+			NbtList list = Nbts.list(players, player, NbtString.class);
 			for (int index = 0; index < Math.min(list.size(), DreamTableConfig.MAX_LOADED_LIMIT); index++) {
 				//? if <1.21.11 {
 				keys.add(list.getString(index));

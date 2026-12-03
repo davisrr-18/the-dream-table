@@ -1,9 +1,6 @@
 package com.davisr.thedreamtable.farm.schematic;
 
-//? if <1.21.11 {
-//?} else {
-/*import com.davisr.thedreamtable.Nbts;
-*///?}
+import com.davisr.thedreamtable.Nbts;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.nbt.NbtCompound;
@@ -20,19 +17,11 @@ final class SpongeReader {
 	}
 
 	static boolean accepts(NbtCompound root) {
-		//? if <1.21.11 {
-		return root.contains("BlockData", NbtElement.BYTE_ARRAY_TYPE) || nested(root);
-		//?} else {
-		/*return root.getByteArray("BlockData").isPresent() || nested(root);
-		*///?}
+		return Nbts.hasByteArray(root, "BlockData") || nested(root);
 	}
 
 	static void read(NbtCompound root, StepCollector steps) {
-		//? if <1.21.11 {
-		NbtCompound blocks = nested(root) ? root.getCompound("Blocks") : root;
-		//?} else {
-		/*NbtCompound blocks = nested(root) ? root.getCompoundOrEmpty("Blocks") : root;
-		*///?}
+		NbtCompound blocks = nested(root) ? Nbts.getCompound(root, "Blocks") : root;
 		int width = NbtReading.number(root, "Width");
 		int height = NbtReading.number(root, "Height");
 		int length = NbtReading.number(root, "Length");
@@ -43,11 +32,7 @@ final class SpongeReader {
 		if (!(steps.side(width) & steps.side(height) & steps.side(length)) || !steps.reserve(width, height, length)) {
 			return;
 		}
-		//? if <1.21.11 {
-		NbtCompound paletteNbt = blocks.contains("Palette", NbtElement.COMPOUND_TYPE) ? blocks.getCompound("Palette") : root.getCompound("Palette");
-		//?} else {
-		/*NbtCompound paletteNbt = Nbts.hasCompound(blocks, "Palette") ? blocks.getCompoundOrEmpty("Palette") : root.getCompoundOrEmpty("Palette");
-		*///?}
+		NbtCompound paletteNbt = Nbts.hasCompound(blocks, "Palette") ? Nbts.getCompound(blocks, "Palette") : Nbts.getCompound(root, "Palette");
 		String[] names = names(paletteNbt);
 		if (names == null) {
 			steps.overflow();
@@ -69,11 +54,7 @@ final class SpongeReader {
 		int[] cursor = {0};
 		readCells(steps, palette, names, data, cursor, width, height, length);
 		steps.blockEntities(blockEntities(root, blocks));
-		//? if <1.21.11 {
-		steps.entities(root.getList("Entities", NbtElement.COMPOUND_TYPE));
-		//?} else {
-		/*steps.entities(Nbts.list(root, "Entities", NbtCompound.class));
-		*///?}
+		steps.entities(Nbts.list(root, "Entities", NbtCompound.class));
 	}
 
 	/** Cells are stored y, then z, then x, each as a palette varint. A null palette state is a block this game doesn't have. */
@@ -98,35 +79,17 @@ final class SpongeReader {
 	}
 
 	private static boolean nested(NbtCompound root) {
-		//? if <1.21.11 {
-		return root.contains("Blocks", NbtElement.COMPOUND_TYPE) && root.getCompound("Blocks").contains("Data", NbtElement.BYTE_ARRAY_TYPE);
-		//?} else {
-		/*return Nbts.hasCompound(root, "Blocks") && root.getCompoundOrEmpty("Blocks").getByteArray("Data").isPresent();
-		*///?}
+		return Nbts.hasCompound(root, "Blocks") && Nbts.hasByteArray(Nbts.getCompound(root, "Blocks"), "Data");
 	}
 
 	private static NbtList blockEntities(NbtCompound root, NbtCompound blocks) {
-		//? if <1.21.11 {
-		if (blocks.contains("BlockEntities", NbtElement.LIST_TYPE)) {
-			return blocks.getList("BlockEntities", NbtElement.COMPOUND_TYPE);
-		//?} else {
-		/*if (Nbts.hasList(blocks, "BlockEntities")) {
+		if (Nbts.hasList(blocks, "BlockEntities")) {
 			return Nbts.list(blocks, "BlockEntities", NbtCompound.class);
-		*///?}
 		}
-		//? if <1.21.11 {
-		if (root.contains("BlockEntities", NbtElement.LIST_TYPE)) {
-			return root.getList("BlockEntities", NbtElement.COMPOUND_TYPE);
-		//?} else {
-		/*if (Nbts.hasList(root, "BlockEntities")) {
+		if (Nbts.hasList(root, "BlockEntities")) {
 			return Nbts.list(root, "BlockEntities", NbtCompound.class);
-		*///?}
 		}
-		//? if <1.21.11 {
-		return root.getList("TileEntities", NbtElement.COMPOUND_TYPE);
-		//?} else {
-		/*return Nbts.list(root, "TileEntities", NbtCompound.class);
-		*///?}
+		return Nbts.list(root, "TileEntities", NbtCompound.class);
 	}
 
 	/** The palette key for each id; ids nothing uses stay null and read as air. Null when an id passes {@link SchematicReader#MAX_PALETTE}. */

@@ -1,35 +1,48 @@
+package com.davisr.thedreamtable;
+
 //? if <1.21.11 {
 //?} else {
-/*package com.davisr.thedreamtable;
-
-import com.mojang.serialization.Codec;
+/*import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.AbstractNbtNumber;
+*///?}
+import net.minecraft.nbt.NbtByte;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtDouble;
 import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtInt;
 import net.minecraft.nbt.NbtIntArray;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtLong;
 import net.minecraft.nbt.NbtLongArray;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.AbstractNbtNumber;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.nbt.NbtOps;
+*///?}
 import net.minecraft.nbt.NbtString;
-import net.minecraft.registry.RegistryWrapper;
+//? if <1.21.11 {
+//?} else {
+/*import net.minecraft.registry.RegistryWrapper;
 
 import java.util.ArrayList;
 import java.util.List;
+*///?}
 import java.util.UUID;
 
-/^*
- * The 1.21.1 NBT helpers that 1.21.11 removed, with the same semantics, so saved data keeps its format: UUIDs as an
- * int array of four, typed {@code contains} checks, and item stacks as plain {id, count, components} compounds.
- * Plain scalar getters need no helper: {@code getInt(key, 0)}, {@code getString(key, "")} and
- * {@code getCompoundOrEmpty(key)} read like the old ones. A typed list does not: 1.21.1's {@code getList(key, TYPE)}
- * returned an empty list when the elements had another type, and {@code getListOrEmpty} keeps them, so read a list
- * through {@link #list} wherever the element type matters.
- ^/
+/**
+ * NBT reads and writes written once for every Minecraft version. Below 1.21.11 each helper is the 1.21.1 call it
+ * replaces, unchanged. On 1.21.11, which removed those calls, each one keeps the 1.21.1 semantics, so saved data keeps
+ * its format: UUIDs as an int array of four, typed {@code has*} checks, missing scalars read as zero or empty, and
+ * item stacks as plain {id, count, components} compounds. A typed list is the one subtle case: 1.21.1's
+ * {@code getList(key, TYPE)} returned an empty list when the elements had another type, and 1.21.11's
+ * {@code getListOrEmpty} keeps them, so read a list through {@link #list} wherever the element type matters.
+ */
 public final class Nbts {
-	/^* Any NBT element, untouched. Lets a view hand back a saved list exactly as it was written, even a malformed one. ^/
+	//? if <1.21.11 {
+	//?} else {
+	/*/^* Any NBT element, untouched. Lets a view hand back a saved list exactly as it was written, even a malformed one. ^/
 	public static final Codec<NbtElement> ELEMENT = Codec.PASSTHROUGH.xmap(
 			dynamic -> dynamic.convert(NbtOps.INSTANCE).getValue(),
 			element -> new Dynamic<>(NbtOps.INSTANCE, element)
@@ -41,10 +54,140 @@ public final class Nbts {
 	 ^/
 	public static final MapCodec<NbtCompound> ROOT = MapCodec.assumeMapUnsafe(NbtCompound.CODEC);
 
+	*///?}
 	private Nbts() {
 	}
 
-	/^* Writes a UUID as an int array of four (the 1.21.1 {@code putUuid} format; never the string form). ^/
+	//? if <1.21.11 {
+	public static void putUuid(NbtCompound nbt, String key, UUID uuid) {
+		nbt.putUuid(key, uuid);
+	}
+
+	public static boolean containsUuid(NbtCompound nbt, String key) {
+		return nbt.containsUuid(key);
+	}
+
+	public static UUID getUuid(NbtCompound nbt, String key) {
+		return nbt.getUuid(key);
+	}
+
+	public static boolean hasList(NbtCompound nbt, String key) {
+		return nbt.contains(key, NbtElement.LIST_TYPE);
+	}
+
+	public static boolean hasCompound(NbtCompound nbt, String key) {
+		return nbt.contains(key, NbtElement.COMPOUND_TYPE);
+	}
+
+	public static boolean hasString(NbtCompound nbt, String key) {
+		return nbt.contains(key, NbtElement.STRING_TYPE);
+	}
+
+	public static boolean hasNumber(NbtCompound nbt, String key) {
+		return nbt.contains(key, NbtElement.NUMBER_TYPE);
+	}
+
+	public static boolean hasInt(NbtCompound nbt, String key) {
+		return nbt.contains(key, NbtElement.INT_TYPE);
+	}
+
+	public static boolean hasLong(NbtCompound nbt, String key) {
+		return nbt.contains(key, NbtElement.LONG_TYPE);
+	}
+
+	public static boolean hasByte(NbtCompound nbt, String key) {
+		return nbt.contains(key, NbtElement.BYTE_TYPE);
+	}
+
+	public static boolean hasIntArray(NbtCompound nbt, String key) {
+		return nbt.contains(key, NbtElement.INT_ARRAY_TYPE);
+	}
+
+	public static boolean hasLongArray(NbtCompound nbt, String key) {
+		return nbt.contains(key, NbtElement.LONG_ARRAY_TYPE);
+	}
+
+	public static boolean hasByteArray(NbtCompound nbt, String key) {
+		return nbt.contains(key, NbtElement.BYTE_ARRAY_TYPE);
+	}
+
+	/** The key's list when its elements are {@code type}, else an empty list: {@code getList(key, TYPE)}. */
+	public static NbtList list(NbtCompound nbt, String key, Class<? extends NbtElement> type) {
+		return nbt.getList(key, typeId(type));
+	}
+
+	private static byte typeId(Class<? extends NbtElement> type) {
+		if (type == NbtCompound.class) {
+			return NbtElement.COMPOUND_TYPE;
+		}
+		if (type == NbtString.class) {
+			return NbtElement.STRING_TYPE;
+		}
+		if (type == NbtList.class) {
+			return NbtElement.LIST_TYPE;
+		}
+		if (type == NbtInt.class) {
+			return NbtElement.INT_TYPE;
+		}
+		if (type == NbtDouble.class) {
+			return NbtElement.DOUBLE_TYPE;
+		}
+		throw new IllegalArgumentException("No NBT list type for " + type);
+	}
+
+	public static NbtCompound getCompound(NbtCompound nbt, String key) {
+		return nbt.getCompound(key);
+	}
+
+	public static NbtCompound getCompound(NbtList list, int index) {
+		return list.getCompound(index);
+	}
+
+	public static int getInt(NbtCompound nbt, String key) {
+		return nbt.getInt(key);
+	}
+
+	public static int getInt(NbtList list, int index) {
+		return list.getInt(index);
+	}
+
+	public static long getLong(NbtCompound nbt, String key) {
+		return nbt.getLong(key);
+	}
+
+	public static String getString(NbtCompound nbt, String key) {
+		return nbt.getString(key);
+	}
+
+	public static String getString(NbtList list, int index) {
+		return list.getString(index);
+	}
+
+	public static boolean getBoolean(NbtCompound nbt, String key) {
+		return nbt.getBoolean(key);
+	}
+
+	public static float getFloat(NbtCompound nbt, String key) {
+		return nbt.getFloat(key);
+	}
+
+	public static double getDouble(NbtCompound nbt, String key) {
+		return nbt.getDouble(key);
+	}
+
+	public static double getDouble(NbtList list, int index) {
+		return list.getDouble(index);
+	}
+
+	public static int[] ints(NbtCompound nbt, String key) {
+		return nbt.getIntArray(key);
+	}
+
+	public static long[] longs(NbtCompound nbt, String key) {
+		return nbt.getLongArray(key);
+	}
+	//?} else {
+	/*/^* Writes a UUID as an int array of four (the 1.21.1 {@code putUuid} format; never the string form). ^/
 	public static void putUuid(NbtCompound nbt, String key, UUID uuid) {
 		long most = uuid.getMostSignificantBits();
 		long least = uuid.getLeastSignificantBits();
@@ -82,12 +225,28 @@ public final class Nbts {
 		return nbt.get(key) instanceof AbstractNbtNumber;
 	}
 
+	public static boolean hasInt(NbtCompound nbt, String key) {
+		return nbt.get(key) instanceof NbtInt;
+	}
+
+	public static boolean hasLong(NbtCompound nbt, String key) {
+		return nbt.get(key) instanceof NbtLong;
+	}
+
+	public static boolean hasByte(NbtCompound nbt, String key) {
+		return nbt.get(key) instanceof NbtByte;
+	}
+
 	public static boolean hasIntArray(NbtCompound nbt, String key) {
 		return nbt.get(key) instanceof NbtIntArray;
 	}
 
 	public static boolean hasLongArray(NbtCompound nbt, String key) {
 		return nbt.get(key) instanceof NbtLongArray;
+	}
+
+	public static boolean hasByteArray(NbtCompound nbt, String key) {
+		return nbt.getByteArray(key).isPresent();
 	}
 
 	/^*
@@ -103,6 +262,60 @@ public final class Nbts {
 			}
 		}
 		return list;
+	}
+
+	public static NbtCompound getCompound(NbtCompound nbt, String key) {
+		return nbt.getCompoundOrEmpty(key);
+	}
+
+	public static NbtCompound getCompound(NbtList list, int index) {
+		return list.getCompoundOrEmpty(index);
+	}
+
+	public static int getInt(NbtCompound nbt, String key) {
+		return nbt.getInt(key, 0);
+	}
+
+	public static int getInt(NbtList list, int index) {
+		return list.getInt(index, 0);
+	}
+
+	public static long getLong(NbtCompound nbt, String key) {
+		return nbt.getLong(key, 0L);
+	}
+
+	public static String getString(NbtCompound nbt, String key) {
+		return nbt.getString(key, "");
+	}
+
+	public static String getString(NbtList list, int index) {
+		return list.getString(index, "");
+	}
+
+	public static boolean getBoolean(NbtCompound nbt, String key) {
+		return nbt.getBoolean(key, false);
+	}
+
+	public static float getFloat(NbtCompound nbt, String key) {
+		return nbt.getFloat(key, 0.0F);
+	}
+
+	public static double getDouble(NbtCompound nbt, String key) {
+		return nbt.getDouble(key, 0.0);
+	}
+
+	public static double getDouble(NbtList list, int index) {
+		return list.getDouble(index, 0.0);
+	}
+
+	/^* The key's int array, or an empty one. ^/
+	public static int[] ints(NbtCompound nbt, String key) {
+		return nbt.getIntArray(key).orElseGet(() -> new int[0]);
+	}
+
+	/^* The key's long array, or an empty one: what the old {@code getLongArray} returned when it was missing. ^/
+	public static long[] longs(NbtCompound nbt, String key) {
+		return nbt.getLongArray(key).orElseGet(() -> new long[0]);
 	}
 
 	/^*
@@ -126,16 +339,6 @@ public final class Nbts {
 			strings.add(list.getString(index).orElseThrow(() -> new IllegalArgumentException("'" + key + "' holds a non-string entry")));
 		}
 		return strings;
-	}
-
-	/^* The key's long array, or an empty one: what the old {@code getLongArray} returned when it was missing. ^/
-	public static long[] longs(NbtCompound nbt, String key) {
-		return nbt.getLongArray(key).orElseGet(() -> new long[0]);
-	}
-
-	/^* The key's int array, or an empty one. ^/
-	public static int[] ints(NbtCompound nbt, String key) {
-		return nbt.getIntArray(key).orElseGet(() -> new int[0]);
 	}
 
 	/^* Encodes non-empty item stacks as a list of {id, count, components} compounds, the 1.21.1 inventory list format. ^/
@@ -164,5 +367,5 @@ public final class Nbts {
 		}
 		return stacks;
 	}
+	*///?}
 }
-*///?}

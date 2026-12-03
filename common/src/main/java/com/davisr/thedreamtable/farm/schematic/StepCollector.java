@@ -1,9 +1,9 @@
 package com.davisr.thedreamtable.farm.schematic;
 
+import com.davisr.thedreamtable.Nbts;
 //? if <1.21.11 {
 //?} else {
 /*import com.davisr.thedreamtable.DataFixes;
-import com.davisr.thedreamtable.Nbts;
 *///?}
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.DreamTableBlock;
@@ -15,12 +15,12 @@ import net.minecraft.block.Blocks;
 import net.minecraft.block.InfestedBlock;
 import net.minecraft.entity.EntityType;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtDouble;
+import net.minecraft.nbt.NbtInt;
 //? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
 //?} else {
-/*import net.minecraft.nbt.NbtDouble;
-import net.minecraft.nbt.NbtInt;
-*///?}
+//?}
 import net.minecraft.nbt.NbtList;
 import net.minecraft.registry.Registries;
 import net.minecraft.state.property.Properties;
@@ -238,13 +238,8 @@ final class StepCollector {
 	/** Block entity lists keep the position either in {@code Pos} or in separate x, y and z keys. */
 	void blockEntities(NbtList blockEntities) {
 		for (int index = 0; index < blockEntities.size(); index++) {
-			//? if <1.21.11 {
-			NbtCompound data = blockEntities.getCompound(index);
-			int[] pos = data.contains("Pos", NbtElement.INT_ARRAY_TYPE) ? data.getIntArray("Pos") : new int[]{data.getInt("x"), data.getInt("y"), data.getInt("z")};
-			//?} else {
-			/*NbtCompound data = blockEntities.getCompoundOrEmpty(index);
-			int[] pos = Nbts.hasIntArray(data, "Pos") ? Nbts.ints(data, "Pos") : new int[]{data.getInt("x", 0), data.getInt("y", 0), data.getInt("z", 0)};
-			*///?}
+			NbtCompound data = Nbts.getCompound(blockEntities, index);
+			int[] pos = Nbts.hasIntArray(data, "Pos") ? Nbts.ints(data, "Pos") : new int[]{Nbts.getInt(data, "x"), Nbts.getInt(data, "y"), Nbts.getInt(data, "z")};
 			if (pos.length >= 3) {
 				blockData(pos[0], pos[1], pos[2], data);
 			}
@@ -258,11 +253,7 @@ final class StepCollector {
 	/** Entities whose positions are relative to a corner that sits at this offset in the farm. */
 	void entities(NbtList entities, int offsetX, int offsetY, int offsetZ) {
 		for (int index = 0; index < entities.size(); index++) {
-			//? if <1.21.11 {
-			FarmStep step = entity(entities.getCompound(index), offsetX, offsetY, offsetZ);
-			//?} else {
-			/*FarmStep step = entity(entities.getCompoundOrEmpty(index), offsetX, offsetY, offsetZ);
-			*///?}
+			FarmStep step = entity(Nbts.getCompound(entities, index), offsetX, offsetY, offsetZ);
 			if (step != null) {
 				store(step);
 			}
@@ -287,25 +278,13 @@ final class StepCollector {
 	}
 
 	private static int[] entityPos(NbtCompound entry) {
-		//? if <1.21.11 {
-		if (entry.contains("blockPos", NbtElement.LIST_TYPE)) {
-			NbtList pos = entry.getList("blockPos", NbtElement.INT_TYPE);
-			return pos.size() < 3 ? null : new int[]{pos.getInt(0), pos.getInt(1), pos.getInt(2)};
-		//?} else {
-		/*if (Nbts.hasList(entry, "blockPos")) {
+		if (Nbts.hasList(entry, "blockPos")) {
 			NbtList pos = Nbts.list(entry, "blockPos", NbtInt.class);
-			return pos.size() < 3 ? null : new int[]{pos.getInt(0, 0), pos.getInt(1, 0), pos.getInt(2, 0)};
-		*///?}
+			return pos.size() < 3 ? null : new int[]{Nbts.getInt(pos, 0), Nbts.getInt(pos, 1), Nbts.getInt(pos, 2)};
 		}
-		//? if <1.21.11 {
-		if (entry.contains("Pos", NbtElement.LIST_TYPE)) {
-			NbtList pos = entry.getList("Pos", NbtElement.DOUBLE_TYPE);
-			return pos.size() < 3 ? null : new int[]{(int) Math.floor(pos.getDouble(0)), (int) Math.floor(pos.getDouble(1)), (int) Math.floor(pos.getDouble(2))};
-		//?} else {
-		/*if (Nbts.hasList(entry, "Pos")) {
+		if (Nbts.hasList(entry, "Pos")) {
 			NbtList pos = Nbts.list(entry, "Pos", NbtDouble.class);
-			return pos.size() < 3 ? null : new int[]{(int) Math.floor(pos.getDouble(0, 0.0)), (int) Math.floor(pos.getDouble(1, 0.0)), (int) Math.floor(pos.getDouble(2, 0.0))};
-		*///?}
+			return pos.size() < 3 ? null : new int[]{(int) Math.floor(Nbts.getDouble(pos, 0)), (int) Math.floor(Nbts.getDouble(pos, 1)), (int) Math.floor(Nbts.getDouble(pos, 2))};
 		}
 		return null;
 	}

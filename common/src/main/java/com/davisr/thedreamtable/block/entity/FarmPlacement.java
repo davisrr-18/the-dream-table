@@ -1,11 +1,7 @@
 package com.davisr.thedreamtable.block.entity;
 
+import com.davisr.thedreamtable.Nbts;
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-/*import net.minecraft.nbt.NbtInt;
-*///?}
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
@@ -57,14 +53,12 @@ final class FarmPlacement {
 
 	void read(NbtCompound nbt) {
 		//? if <1.21.11 {
-		facing = horizontal(Direction.byName(nbt.getString("FarmFacing")));
-		mirrored = nbt.getBoolean("FarmMirror");
-		anchor = nbt.contains("AnchorX", NbtElement.INT_TYPE) ? new BlockPos(nbt.getInt("AnchorX"), nbt.getInt("AnchorY"), nbt.getInt("AnchorZ")) : null;
+		facing = horizontal(Direction.byName(Nbts.getString(nbt, "FarmFacing")));
 		//?} else {
-		/*facing = horizontal(Direction.byId(nbt.getString("FarmFacing", "")));
-		mirrored = nbt.getBoolean("FarmMirror", false);
-		anchor = nbt.get("AnchorX") instanceof NbtInt ? new BlockPos(nbt.getInt("AnchorX", 0), nbt.getInt("AnchorY", 0), nbt.getInt("AnchorZ", 0)) : null;
+		/*facing = horizontal(Direction.byId(Nbts.getString(nbt, "FarmFacing")));
 		*///?}
+		mirrored = Nbts.getBoolean(nbt, "FarmMirror");
+		anchor = Nbts.hasInt(nbt, "AnchorX") ? new BlockPos(Nbts.getInt(nbt, "AnchorX"), Nbts.getInt(nbt, "AnchorY"), Nbts.getInt(nbt, "AnchorZ")) : null;
 	}
 
 	private static Direction horizontal(Direction facing) {

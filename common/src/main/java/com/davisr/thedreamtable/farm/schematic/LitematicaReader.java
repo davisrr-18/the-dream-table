@@ -1,15 +1,8 @@
 package com.davisr.thedreamtable.farm.schematic;
 
-//? if <1.21.11 {
-//?} else {
-/*import com.davisr.thedreamtable.Nbts;
-*///?}
+import com.davisr.thedreamtable.Nbts;
 import net.minecraft.block.BlockState;
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-//?}
 import net.minecraft.nbt.NbtList;
 
 import java.util.ArrayList;
@@ -24,19 +17,11 @@ final class LitematicaReader {
 	}
 
 	static boolean accepts(NbtCompound root) {
-		//? if <1.21.11 {
-		return root.contains("Regions", NbtElement.COMPOUND_TYPE);
-		//?} else {
-		/*return Nbts.hasCompound(root, "Regions");
-		*///?}
+		return Nbts.hasCompound(root, "Regions");
 	}
 
 	static void read(NbtCompound root, StepCollector steps) {
-		//? if <1.21.11 {
-		NbtCompound regions = root.getCompound("Regions");
-		//?} else {
-		/*NbtCompound regions = root.getCompoundOrEmpty("Regions");
-		*///?}
+		NbtCompound regions = Nbts.getCompound(root, "Regions");
 		if (regions.getKeys().size() > MAX_REGIONS) {
 			steps.overflow();
 			return;
@@ -45,11 +30,7 @@ final class LitematicaReader {
 		long[] origin = {Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE};
 		long[] far = {Long.MIN_VALUE, Long.MIN_VALUE, Long.MIN_VALUE};
 		for (String name : regions.getKeys()) {
-			//? if <1.21.11 {
-			NbtCompound region = regions.getCompound(name);
-			//?} else {
-			/*NbtCompound region = regions.getCompoundOrEmpty(name);
-			*///?}
+			NbtCompound region = Nbts.getCompound(regions, name);
 			long[] min = minimumCorner(region);
 			for (int axis = 0; axis < 3; axis++) {
 				origin[axis] = Math.min(origin[axis], min[axis]);
@@ -70,25 +51,12 @@ final class LitematicaReader {
 			if (steps.oversized()) {
 				return;
 			}
-			//? if <1.21.11 {
-			if (region.contains("TileEntities", NbtElement.LIST_TYPE)) {
-				attachTiles(steps, region, origin, region.getList("TileEntities", NbtElement.COMPOUND_TYPE));
-			//?} else {
-			/*if (Nbts.hasList(region, "TileEntities")) {
+			if (Nbts.hasList(region, "TileEntities")) {
 				attachTiles(steps, region, origin, Nbts.list(region, "TileEntities", NbtCompound.class));
-			*///?}
 			}
-			//? if <1.21.11 {
-			if (region.contains("Entities", NbtElement.LIST_TYPE)) {
-			//?} else {
-			/*if (Nbts.hasList(region, "Entities")) {
-			*///?}
+			if (Nbts.hasList(region, "Entities")) {
 				// Entity positions are relative to the region's Position, which is not its lowest corner when a size is negative.
-				//? if <1.21.11 {
-				steps.entities(region.getList("Entities", NbtElement.COMPOUND_TYPE), (int) (position(region, 0) - origin[0]),
-				//?} else {
-				/*steps.entities(Nbts.list(region, "Entities", NbtCompound.class), (int) (position(region, 0) - origin[0]),
-				*///?}
+				steps.entities(Nbts.list(region, "Entities", NbtCompound.class), (int) (position(region, 0) - origin[0]),
 						(int) (position(region, 1) - origin[1]), (int) (position(region, 2) - origin[2]));
 			}
 		}
@@ -96,11 +64,7 @@ final class LitematicaReader {
 
 	/** The palette is read once; each cell then only looks its id up. */
 	private static void readRegion(NbtCompound region, long[] origin, StepCollector steps) {
-		//? if <1.21.11 {
-		NbtList palette = region.getList("BlockStatePalette", NbtElement.COMPOUND_TYPE);
-		//?} else {
-		/*NbtList palette = Nbts.list(region, "BlockStatePalette", NbtCompound.class);
-		*///?}
+		NbtList palette = Nbts.list(region, "BlockStatePalette", NbtCompound.class);
 		if (palette.size() > SchematicReader.MAX_PALETTE) {
 			steps.overflow();
 			return;
@@ -116,11 +80,7 @@ final class LitematicaReader {
 		if (sizeX == 0 || sizeY == 0 || sizeZ == 0) {
 			return;
 		}
-		//? if <1.21.11 {
-		long[] packed = region.getLongArray("BlockStates");
-		//?} else {
-		/*long[] packed = Nbts.longs(region, "BlockStates");
-		*///?}
+		long[] packed = Nbts.longs(region, "BlockStates");
 		int bits = Math.max(2, 32 - Integer.numberOfLeadingZeros(Math.max(1, palette.size()) - 1));
 		long mask = (1L << bits) - 1L;
 		long stored = packed.length * 64L / bits;
@@ -144,11 +104,7 @@ final class LitematicaReader {
 						continue;
 					}
 					if (states[id] == null) {
-						//? if <1.21.11 {
-						steps.unknown(palette.getCompound(id).getString("Name"));
-						//?} else {
-						/*steps.unknown(palette.getCompoundOrEmpty(id).getString("Name", ""));
-						*///?}
+						steps.unknown(Nbts.getString(Nbts.getCompound(palette, id), "Name"));
 					} else {
 						steps.block((int) (min[0] + x - origin[0]), (int) (min[1] + y - origin[1]), (int) (min[2] + z - origin[2]), states[id], null);
 					}
@@ -165,17 +121,10 @@ final class LitematicaReader {
 	private static void attachTiles(StepCollector steps, NbtCompound region, long[] origin, NbtList tiles) {
 		long[] min = minimumCorner(region);
 		for (int index = 0; index < tiles.size(); index++) {
-			//? if <1.21.11 {
-			NbtCompound data = tiles.getCompound(index);
-			int x = data.getInt("x");
-			int y = data.getInt("y");
-			int z = data.getInt("z");
-			//?} else {
-			/*NbtCompound data = tiles.getCompoundOrEmpty(index);
-			int x = data.getInt("x", 0);
-			int y = data.getInt("y", 0);
-			int z = data.getInt("z", 0);
-			*///?}
+			NbtCompound data = Nbts.getCompound(tiles, index);
+			int x = Nbts.getInt(data, "x");
+			int y = Nbts.getInt(data, "y");
+			int z = Nbts.getInt(data, "z");
 			if (x >= 0 && x < size(region, 0) && y >= 0 && y < size(region, 1) && z >= 0 && z < size(region, 2)) {
 				steps.blockData((int) (min[0] + x - origin[0]), (int) (min[1] + y - origin[1]), (int) (min[2] + z - origin[2]), data);
 			} else if (!steps.blockData(x, y, z, data)) {

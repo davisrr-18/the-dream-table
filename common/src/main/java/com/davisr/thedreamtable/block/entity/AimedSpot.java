@@ -1,11 +1,7 @@
 package com.davisr.thedreamtable.block.entity;
 
+import com.davisr.thedreamtable.Nbts;
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-/*import net.minecraft.nbt.NbtInt;
-*///?}
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -38,27 +34,18 @@ public record AimedSpot(BlockPos anchor, Direction facing, boolean mirrored, Ide
 
 	/** The spot {@link #toNbt} wrote, or null when the entry lacks any part of it. */
 	public static @Nullable AimedSpot fromNbt(NbtCompound nbt) {
-		//? if <1.21.11 {
-		if (!nbt.contains("X", NbtElement.INT_TYPE) || !nbt.contains("Y", NbtElement.INT_TYPE) || !nbt.contains("Z", NbtElement.INT_TYPE)) {
-		//?} else {
-		/*if (!(nbt.get("X") instanceof NbtInt) || !(nbt.get("Y") instanceof NbtInt) || !(nbt.get("Z") instanceof NbtInt)) {
-		*///?}
+		if (!Nbts.hasInt(nbt, "X") || !Nbts.hasInt(nbt, "Y") || !Nbts.hasInt(nbt, "Z")) {
 			return null;
 		}
-		//? if <1.21.11 {
-		Identifier dimension = Identifier.tryParse(nbt.getString("Dimension"));
-		//?} else {
-		/*Identifier dimension = Identifier.tryParse(nbt.getString("Dimension", ""));
-		*///?}
+		Identifier dimension = Identifier.tryParse(Nbts.getString(nbt, "Dimension"));
 		if (dimension == null) {
 			return null;
 		}
+		BlockPos anchor = new BlockPos(Nbts.getInt(nbt, "X"), Nbts.getInt(nbt, "Y"), Nbts.getInt(nbt, "Z"));
 		//? if <1.21.11 {
-		BlockPos anchor = new BlockPos(nbt.getInt("X"), nbt.getInt("Y"), nbt.getInt("Z"));
-		return new AimedSpot(anchor, Direction.byName(nbt.getString("Facing")), nbt.getBoolean("Mirror"), dimension);
+		return new AimedSpot(anchor, Direction.byName(Nbts.getString(nbt, "Facing")), Nbts.getBoolean(nbt, "Mirror"), dimension);
 		//?} else {
-		/*BlockPos anchor = new BlockPos(nbt.getInt("X", 0), nbt.getInt("Y", 0), nbt.getInt("Z", 0));
-		return new AimedSpot(anchor, Direction.byId(nbt.getString("Facing", "")), nbt.getBoolean("Mirror", false), dimension);
+		/*return new AimedSpot(anchor, Direction.byId(Nbts.getString(nbt, "Facing")), Nbts.getBoolean(nbt, "Mirror"), dimension);
 		*///?}
 	}
 }

@@ -1,9 +1,6 @@
 package com.davisr.thedreamtable.farm;
 
-//? if <1.21.11 {
-//?} else {
-/*import com.davisr.thedreamtable.Nbts;
-*///?}
+import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.MaterialLedger;
@@ -19,11 +16,6 @@ import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-/*import net.minecraft.nbt.NbtLong;
-*///?}
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -480,11 +472,7 @@ public final class FarmDismantler {
 	}
 
 	public void write(NbtCompound nbt) {
-		//? if <1.21.11 {
-		nbt.putUuid("Player", player);
-		//?} else {
-		/*Nbts.putUuid(nbt, "Player", player);
-		*///?}
+		Nbts.putUuid(nbt, "Player", player);
 		nbt.putString("Farm", farmId);
 		nbt.putLong("FarmSignature", signature);
 		NbtCompound where = new NbtCompound();
@@ -502,13 +490,8 @@ public final class FarmDismantler {
 		}
 		nbt.putLongArray("Standing", standing.toLongArray());
 		if (identity != null) {
-			//? if <1.21.11 {
-			nbt.putUuid("Instance", identity.instanceId());
-			nbt.putUuid("Owner", identity.owner());
-			//?} else {
-			/*Nbts.putUuid(nbt, "Instance", identity.instanceId());
+			Nbts.putUuid(nbt, "Instance", identity.instanceId());
 			Nbts.putUuid(nbt, "Owner", identity.owner());
-			*///?}
 			if (identity.customName() != null) {
 				nbt.putString("CustomName", identity.customName());
 			}
@@ -534,90 +517,43 @@ public final class FarmDismantler {
 	/** The area claim a saved job holds, read without its layout, so the claim of a job that can't be read is still freed. Null when even that is unreadable. */
 	public static FarmAreas.@Nullable Key claimOf(NbtCompound nbt) {
 		try {
-			//? if <1.21.11 {
-			if (!nbt.containsUuid("Player")) {
-			//?} else {
-			/*if (!Nbts.containsUuid(nbt, "Player")) {
-			*///?}
+			if (!Nbts.containsUuid(nbt, "Player")) {
 				return null;
 			}
-			//? if <1.21.11 {
-			long areaSpot = nbt.contains("AreaSpot", NbtElement.LONG_TYPE) ? nbt.getLong("AreaSpot") : 0L;
-			BlockPos host = nbt.contains("Host", NbtElement.LONG_TYPE) ? BlockPos.fromLong(nbt.getLong("Host")) : FarmSite.read(nbt.getCompound("Site")).table();
-			return FarmAreas.Key.dismantle(host, nbt.getUuid("Player"), areaSpot);
-			//?} else {
-			/*long areaSpot = nbt.get("AreaSpot") instanceof NbtLong ? nbt.getLong("AreaSpot", 0L) : 0L;
-			BlockPos host = nbt.get("Host") instanceof NbtLong ? BlockPos.fromLong(nbt.getLong("Host", 0L)) : FarmSite.read(nbt.getCompoundOrEmpty("Site")).table();
+			long areaSpot = Nbts.hasLong(nbt, "AreaSpot") ? Nbts.getLong(nbt, "AreaSpot") : 0L;
+			BlockPos host = Nbts.hasLong(nbt, "Host") ? BlockPos.fromLong(Nbts.getLong(nbt, "Host")) : FarmSite.read(Nbts.getCompound(nbt, "Site")).table();
 			return FarmAreas.Key.dismantle(host, Nbts.getUuid(nbt, "Player"), areaSpot);
-			*///?}
 		} catch (RuntimeException unreadable) {
 			return null;
 		}
 	}
 
 	private static @Nullable FarmDismantler readJob(NbtCompound nbt) {
-		//? if <1.21.11 {
-		if (!nbt.containsUuid("Player")) {
-		//?} else {
-		/*if (!Nbts.containsUuid(nbt, "Player")) {
-		*///?}
+		if (!Nbts.containsUuid(nbt, "Player")) {
 			return null;
 		}
-		//? if <1.21.11 {
-		long areaSpot = nbt.contains("AreaSpot", NbtElement.LONG_TYPE) ? nbt.getLong("AreaSpot") : 0L;
-		String farmId = nbt.getString("Farm");
-		FarmSite site = FarmSite.read(nbt.getCompound("Site"));
-		//?} else {
-		/*long areaSpot = nbt.get("AreaSpot") instanceof NbtLong ? nbt.getLong("AreaSpot", 0L) : 0L;
-		String farmId = nbt.getString("Farm", "");
-		FarmSite site = FarmSite.read(nbt.getCompoundOrEmpty("Site"));
-		*///?}
+		long areaSpot = Nbts.hasLong(nbt, "AreaSpot") ? Nbts.getLong(nbt, "AreaSpot") : 0L;
+		String farmId = Nbts.getString(nbt, "Farm");
+		FarmSite site = FarmSite.read(Nbts.getCompound(nbt, "Site"));
 		FarmTemplate layout = null;
-		//? if <1.21.11 {
-		if (nbt.contains("Layout", NbtElement.COMPOUND_TYPE)) {
-			layout = TemplateCodec.decode(farmId, nbt.getCompound("Layout"));
-		//?} else {
-		/*if (Nbts.hasCompound(nbt, "Layout")) {
-			layout = TemplateCodec.decode(farmId, nbt.getCompoundOrEmpty("Layout"));
-		*///?}
+		if (Nbts.hasCompound(nbt, "Layout")) {
+			layout = TemplateCodec.decode(farmId, Nbts.getCompound(nbt, "Layout"));
 			FarmTemplates.keepSaved(layout);
 		}
-		//? if <1.21.11 {
-		BlockPos host = nbt.contains("Host", NbtElement.LONG_TYPE) ? BlockPos.fromLong(nbt.getLong("Host")) : site.table();
-		//?} else {
-		/*BlockPos host = nbt.get("Host") instanceof NbtLong ? BlockPos.fromLong(nbt.getLong("Host", 0L)) : site.table();
-		*///?}
+		BlockPos host = Nbts.hasLong(nbt, "Host") ? BlockPos.fromLong(Nbts.getLong(nbt, "Host")) : site.table();
 		Identity identity = null;
-		//? if <1.21.11 {
-		if (nbt.containsUuid("Instance") && nbt.containsUuid("Owner")) {
-			String name = nbt.contains("CustomName", NbtElement.STRING_TYPE) ? nbt.getString("CustomName") : null;
-			identity = new Identity(nbt.getUuid("Instance"), nbt.getUuid("Owner"), name,
-					nbt.contains("Alerts", NbtElement.COMPOUND_TYPE) ? nbt.getCompound("Alerts") : null,
-					nbt.contains("Production", NbtElement.COMPOUND_TYPE) ? nbt.getCompound("Production") : null);
-		//?} else {
-		/*if (Nbts.containsUuid(nbt, "Instance") && Nbts.containsUuid(nbt, "Owner")) {
-			String name = Nbts.hasString(nbt, "CustomName") ? nbt.getString("CustomName", "") : null;
+		if (Nbts.containsUuid(nbt, "Instance") && Nbts.containsUuid(nbt, "Owner")) {
+			String name = Nbts.hasString(nbt, "CustomName") ? Nbts.getString(nbt, "CustomName") : null;
 			identity = new Identity(Nbts.getUuid(nbt, "Instance"), Nbts.getUuid(nbt, "Owner"), name,
-					Nbts.hasCompound(nbt, "Alerts") ? nbt.getCompoundOrEmpty("Alerts") : null,
-					Nbts.hasCompound(nbt, "Production") ? nbt.getCompoundOrEmpty("Production") : null);
-		*///?}
+					Nbts.hasCompound(nbt, "Alerts") ? Nbts.getCompound(nbt, "Alerts") : null,
+					Nbts.hasCompound(nbt, "Production") ? Nbts.getCompound(nbt, "Production") : null);
 		}
 		// Collaborator, invite and payer data saved by earlier versions is not read and is dropped on the next save.
-		//? if <1.21.11 {
-		FarmDismantler job = new FarmDismantler(nbt.getUuid("Player"), farmId, nbt.getLong("FarmSignature"), site, MaterialLedger.readSwaps(nbt),
-				BitSet.valueOf(nbt.getLongArray("PlacedSteps")), BitSet.valueOf(nbt.getLongArray("PaidSteps")), nbt.getInt("Next") + 1, areaSpot, host, layout,
-		//?} else {
-		/*FarmDismantler job = new FarmDismantler(Nbts.getUuid(nbt, "Player"), farmId, nbt.getLong("FarmSignature", 0L), site, MaterialLedger.readSwaps(nbt),
-				BitSet.valueOf(Nbts.longs(nbt, "PlacedSteps")), BitSet.valueOf(Nbts.longs(nbt, "PaidSteps")), nbt.getInt("Next", 0) + 1, areaSpot, host, layout,
-		*///?}
+		FarmDismantler job = new FarmDismantler(Nbts.getUuid(nbt, "Player"), farmId, Nbts.getLong(nbt, "FarmSignature"), site, MaterialLedger.readSwaps(nbt),
+				BitSet.valueOf(Nbts.longs(nbt, "PlacedSteps")), BitSet.valueOf(Nbts.longs(nbt, "PaidSteps")), Nbts.getInt(nbt, "Next") + 1, areaSpot, host, layout,
 				identity);
-		//? if <1.21.11 {
-		job.removed = nbt.getInt("Removed");
-		job.standing.or(BitSet.valueOf(nbt.getLongArray("Standing")));
-		//?} else {
-		/*job.removed = nbt.getInt("Removed", 0);
+		job.removed = Nbts.getInt(nbt, "Removed");
 		job.standing.or(BitSet.valueOf(Nbts.longs(nbt, "Standing")));
-		*///?}
 		return job;
 	}
 }

@@ -1,9 +1,6 @@
 package com.davisr.thedreamtable.block.entity;
 
-//? if <1.21.11 {
-//?} else {
-/*import com.davisr.thedreamtable.Nbts;
-*///?}
+import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAreas;
@@ -25,10 +22,6 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-//?}
 import net.minecraft.nbt.NbtList;
 //? if <1.21.11 {
 //?} else {
@@ -308,11 +301,10 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 
 	/** The player a saved entry names, or null when it names none. */
 	private static @Nullable UUID namedPlayer(NbtCompound raw) {
+		return Nbts.containsUuid(raw, "Player") ? Nbts.getUuid(raw, "Player") : null;
 		//? if <1.21.11 {
-		return raw.containsUuid("Player") ? raw.getUuid("Player") : null;
 		//?} else {
-		/*return Nbts.containsUuid(raw, "Player") ? Nbts.getUuid(raw, "Player") : null;
-	}
+	/*}
 
 	/^*
 	 * The break hook for a block replaced by a player, an explosion or a plain {@code setBlockState}: vanilla calls it on the
@@ -533,11 +525,7 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 		for (TableSession session : sessions.values()) {
 			if (!session.isEmpty()) {
 				NbtCompound entry = new NbtCompound();
-				//? if <1.21.11 {
-				entry.putUuid("Player", session.player());
-				//?} else {
-				/*Nbts.putUuid(entry, "Player", session.player());
-				*///?}
+				Nbts.putUuid(entry, "Player", session.player());
 				session.write(entry, registries);
 				list.add(entry);
 				written.add(session.player());
@@ -566,75 +554,44 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 	/*public void readNbt(NbtCompound nbt) {
 		super.readNbt(nbt);
 		RegistryWrapper.WrapperLookup registries = null;
-		if (nbt.getBoolean(CLIENT_VIEW)) {
 	*///?} elif 1.21.1 {
 	protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
 		super.readNbt(nbt, registries);
-		if (nbt.getBoolean(CLIENT_VIEW)) {
 	//?} else {
 	/*protected void readData(ReadView view) {
 		super.readData(view);
 		NbtCompound nbt = view.read(Nbts.ROOT).orElseGet(NbtCompound::new);
 		RegistryWrapper.WrapperLookup registries = view.getRegistries();
-		if (nbt.getBoolean(CLIENT_VIEW, false)) {
 	*///?}
+		if (Nbts.getBoolean(nbt, CLIENT_VIEW)) {
 			return;
 		}
 		sessions.clear();
 		unreadableSessions.clear();
 		unreadableJobs.clear();
-		//? if <1.21.11 {
-		NbtList list = nbt.getList("Sessions", NbtElement.COMPOUND_TYPE);
-		//?} else {
-		/*NbtList list = Nbts.list(nbt, "Sessions", NbtCompound.class);
-		*///?}
+		NbtList list = Nbts.list(nbt, "Sessions", NbtCompound.class);
 		unreadableSessions.addAll(GuardedRead.forEach(list, "session at " + pos, entry -> {
-			//? if <1.21.11 {
-			if (!entry.containsUuid("Player")) {
-			//?} else {
-			/*if (!Nbts.containsUuid(entry, "Player")) {
-			*///?}
+			if (!Nbts.containsUuid(entry, "Player")) {
 				throw new IllegalArgumentException("saved session names no player");
 			}
-			//? if <1.21.11 {
-			TableSession session = new TableSession(this, entry.getUuid("Player"));
-			//?} else {
-			/*TableSession session = new TableSession(this, Nbts.getUuid(entry, "Player"));
-			*///?}
+			TableSession session = new TableSession(this, Nbts.getUuid(entry, "Player"));
 			session.read(entry, registries);
 			sessions.put(session.player(), session);
 		}));
 		GuardedRead.dropSuperseded(unreadableSessions, sessions.keySet());
-		//? if <1.21.11 {
-		if (!nbt.contains("Sessions", NbtElement.LIST_TYPE)) {
-		//?} else {
-		/*if (!Nbts.hasList(nbt, "Sessions")) {
-		*///?}
+		if (!Nbts.hasList(nbt, "Sessions")) {
 			readSharedState(nbt, registries);
 		}
 		dismantling.clear();
 		staleClaims.clear();
-		//? if <1.21.11 {
-		NbtList jobs = nbt.getList("Dismantling", NbtElement.COMPOUND_TYPE);
-		//?} else {
-		/*NbtList jobs = Nbts.list(nbt, "Dismantling", NbtCompound.class);
-		*///?}
+		NbtList jobs = Nbts.list(nbt, "Dismantling", NbtCompound.class);
 		for (int index = 0; index < jobs.size(); index++) {
-			//? if <1.21.11 {
-			FarmDismantler job = FarmDismantler.read(jobs.getCompound(index));
-			//?} else {
-			/*FarmDismantler job = FarmDismantler.read(jobs.getCompoundOrEmpty(index));
-			*///?}
+			FarmDismantler job = FarmDismantler.read(Nbts.getCompound(jobs, index));
 			if (job != null) {
 				dismantling.add(job);
 			} else {
-				//? if <1.21.11 {
-				unreadableJobs.add(jobs.getCompound(index).copy());
-				FarmAreas.Key claim = FarmDismantler.claimOf(jobs.getCompound(index));
-				//?} else {
-				/*unreadableJobs.add(jobs.getCompoundOrEmpty(index).copy());
-				FarmAreas.Key claim = FarmDismantler.claimOf(jobs.getCompoundOrEmpty(index));
-				*///?}
+				unreadableJobs.add(Nbts.getCompound(jobs, index).copy());
+				FarmAreas.Key claim = FarmDismantler.claimOf(Nbts.getCompound(jobs, index));
 				if (claim != null) {
 					staleClaims.add(claim);
 				}

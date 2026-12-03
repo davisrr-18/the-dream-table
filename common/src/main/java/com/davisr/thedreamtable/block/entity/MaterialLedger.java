@@ -1,9 +1,9 @@
 package com.davisr.thedreamtable.block.entity;
 
+import com.davisr.thedreamtable.Nbts;
 //? if <1.21.11 {
 //?} else {
 /*import com.davisr.thedreamtable.DataFixes;
-import com.davisr.thedreamtable.Nbts;
 *///?}
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.MaterialSpec;
@@ -14,10 +14,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
-//? if <1.21.11 {
-import net.minecraft.nbt.NbtElement;
-//?} else {
-//?}
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.registry.Registries;
@@ -380,15 +376,9 @@ public final class MaterialLedger {
 	}
 
 	public void read(NbtCompound nbt) {
-		//? if <1.21.11 {
-		copy(nbt.getIntArray("Deposited"), deposited);
-		copy(nbt.getIntArray("Consumed"), consumed);
-		copy(nbt.getIntArray("FreeDeposited"), free);
-		//?} else {
-		/*copy(Nbts.ints(nbt, "Deposited"), deposited);
+		copy(Nbts.ints(nbt, "Deposited"), deposited);
 		copy(Nbts.ints(nbt, "Consumed"), consumed);
 		copy(Nbts.ints(nbt, "FreeDeposited"), free);
-		*///?}
 		for (int index = 0; index < deposited.length; index++) {
 			deposited[index] = Math.max(0, Math.min(deposited[index], MAX_COUNT));
 			consumed[index] = Math.max(0, Math.min(consumed[index], MAX_COUNT));
@@ -414,11 +404,7 @@ public final class MaterialLedger {
 
 	private void readDelivered(NbtCompound nbt) {
 		Arrays.fill(delivered, null);
-		//? if <1.21.11 {
-		NbtList list = nbt.getList(DELIVERED_KEY, NbtElement.STRING_TYPE);
-		//?} else {
-		/*NbtList list = Nbts.list(nbt, DELIVERED_KEY, NbtString.class);
-		*///?}
+		NbtList list = Nbts.list(nbt, DELIVERED_KEY, NbtString.class);
 		for (int index = 0; index < list.size() && index < delivered.length; index++) {
 			//? if <1.21.11 {
 			Identifier id = Identifier.tryParse(list.getString(index));
@@ -445,11 +431,7 @@ public final class MaterialLedger {
 
 	public static Map<Item, Item> readSwaps(NbtCompound nbt) {
 		Map<Item, Item> swaps = new LinkedHashMap<>();
-		//? if <1.21.11 {
-		NbtList list = nbt.getList("Swaps", NbtElement.COMPOUND_TYPE);
-		//?} else {
-		/*NbtList list = Nbts.list(nbt, "Swaps", NbtCompound.class);
-		*///?}
+		NbtList list = Nbts.list(nbt, "Swaps", NbtCompound.class);
 		for (int index = 0; index < list.size(); index++) {
 			//? if <1.21.11 {
 			Identifier from = Identifier.tryParse(list.getCompound(index).getString("From"));

@@ -4,6 +4,7 @@ package com.davisr.thedreamtable.farm;
 //?} else {
 /*import com.davisr.thedreamtable.DataFixes;
 *///?}
+import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.platform.Platform;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
@@ -173,11 +174,7 @@ public final class PendingRefunds extends PersistentState {
 	/** Reads at most the limits of players and item kinds, so a corrupt file stays bounded; malformed entries are skipped. */
 	static PendingRefunds read(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
 		PendingRefunds refunds = new PendingRefunds();
-		//? if <1.21.11 {
-		NbtCompound players = nbt.getCompound("Players");
-		//?} else {
-		/*NbtCompound players = nbt.getCompoundOrEmpty("Players");
-		*///?}
+		NbtCompound players = Nbts.getCompound(nbt, "Players");
 		for (String player : players.getKeys()) {
 			UUID id;
 			try {
@@ -185,11 +182,7 @@ public final class PendingRefunds extends PersistentState {
 			} catch (IllegalArgumentException malformed) {
 				continue;
 			}
-			//? if <1.21.11 {
-			NbtCompound saved = players.getCompound(player);
-			//?} else {
-			/*NbtCompound saved = players.getCompoundOrEmpty(player);
-			*///?}
+			NbtCompound saved = Nbts.getCompound(players, player);
 			Map<String, Integer> items = new HashMap<>();
 			for (String item : saved.getKeys()) {
 				//? if <1.21.11 {

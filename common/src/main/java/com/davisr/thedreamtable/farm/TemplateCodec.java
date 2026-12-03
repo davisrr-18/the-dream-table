@@ -1,9 +1,9 @@
 package com.davisr.thedreamtable.farm;
 
+import com.davisr.thedreamtable.Nbts;
 //? if <1.21.11 {
 //?} else {
 /*import com.davisr.thedreamtable.DataFixes;
-import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.farm.schematic.SignText;
 *///?}
 import net.minecraft.block.BlockState;
@@ -144,20 +144,15 @@ public final class TemplateCodec {
 		*///?}
 		}
 		//? if <1.21.11 {
-		NbtList entities = nbt.getList("Entities", NbtElement.COMPOUND_TYPE);
-		int[] x = nbt.getIntArray("X");
-		int[] y = nbt.getIntArray("Y");
-		int[] z = nbt.getIntArray("Z");
-		int[] state = nbt.getIntArray("State");
-		int[] item = nbt.getIntArray("Item");
+		NbtList entities = Nbts.list(nbt, "Entities", NbtCompound.class);
 		//?} else {
 		/*List<NbtCompound> entities = Nbts.compounds(nbt, "Entities");
+		*///?}
 		int[] x = Nbts.ints(nbt, "X");
 		int[] y = Nbts.ints(nbt, "Y");
 		int[] z = Nbts.ints(nbt, "Z");
 		int[] state = Nbts.ints(nbt, "State");
 		int[] item = Nbts.ints(nbt, "Item");
-		*///?}
 		Map<Integer, NbtCompound> blockData = new HashMap<>();
 		//? if <1.21.11 {
 		NbtList dataList = nbt.getList("BlockData", NbtElement.COMPOUND_TYPE);
@@ -189,11 +184,7 @@ public final class TemplateCodec {
 				if (type == null) {
 					continue;
 				}
-				//? if <1.21.11 {
-				int flags = data.getInt("Flags");
-				//?} else {
-				/*int flags = data.getInt("Flags", 0);
-				*///?}
+				int flags = Nbts.getInt(data, "Flags");
 				FarmStep step = (flags & MINECART) != 0
 						? FarmStep.minecart(x[index], y[index], z[index], type)
 						: FarmStep.entity(x[index], y[index], z[index], type, (flags & NO_AI) != 0);

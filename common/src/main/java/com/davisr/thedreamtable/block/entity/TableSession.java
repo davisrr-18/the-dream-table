@@ -1,9 +1,6 @@
 package com.davisr.thedreamtable.block.entity;
 
-//? if <1.21.11 {
-//?} else {
-/*import com.davisr.thedreamtable.Nbts;
-*///?}
+import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.DreamTableConfig;
@@ -330,17 +327,9 @@ public final class TableSession {
 		boolean started = false;
 		NbtCompound entry;
 		while ((entry = queue.pop()) != null) {
-			//? if <1.21.11 {
-			String farm = entry.getString("SelectedFarm");
-			//?} else {
-			/*String farm = entry.getString("SelectedFarm", "");
-			*///?}
+			String farm = Nbts.getString(entry, "SelectedFarm");
 			FarmTemplate template = FarmTemplates.get(farm);
-			//? if <1.21.11 {
-			AimedSpot spot = entry.contains("Aim", NbtElement.COMPOUND_TYPE) ? AimedSpot.fromNbt(entry.getCompound("Aim")) : null;
-			//?} else {
-			/*AimedSpot spot = Nbts.hasCompound(entry, "Aim") ? AimedSpot.fromNbt(entry.getCompoundOrEmpty("Aim")) : null;
-			*///?}
+			AimedSpot spot = Nbts.hasCompound(entry, "Aim") ? AimedSpot.fromNbt(Nbts.getCompound(entry, "Aim")) : null;
 			if (template == null || spot == null) {
 				tellRefused(owner, Text.translatable("gui.the_dream_table.queue_skipped"));
 				continue;
@@ -1007,17 +996,10 @@ public final class TableSession {
 	 * world. Null for a project without a spot, or whose farm this server does not know.
 	 */
 	public static @Nullable ParkedProjects.Reservation keptReservation(NbtCompound project) {
-		//? if <1.21.11 {
-		boolean build = project.contains("MovedBuildDimension", NbtElement.STRING_TYPE);
-		Identifier world = build ? Identifier.tryParse(project.getString("MovedBuildDimension")) : null;
-		FarmTemplate template = !build || !project.contains("AnchorX", NbtElement.INT_TYPE)
-				? null : FarmTemplates.get(project.getString("SelectedFarm"));
-		//?} else {
-		/*boolean build = Nbts.hasString(project, "MovedBuildDimension");
-		Identifier world = build ? Identifier.tryParse(project.getString("MovedBuildDimension", "")) : null;
-		FarmTemplate template = !build || !(project.get("AnchorX") instanceof NbtInt)
-				? null : FarmTemplates.get(project.getString("SelectedFarm", ""));
-		*///?}
+		boolean build = Nbts.hasString(project, "MovedBuildDimension");
+		Identifier world = build ? Identifier.tryParse(Nbts.getString(project, "MovedBuildDimension")) : null;
+		FarmTemplate template = !build || !Nbts.hasInt(project, "AnchorX")
+				? null : FarmTemplates.get(Nbts.getString(project, "SelectedFarm"));
 		if (template == null) {
 			return null;
 		}
@@ -1134,13 +1116,8 @@ public final class TableSession {
 	}
 
 	void read(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
-		//? if <1.21.11 {
-		selectedFarm = nbt.getString("SelectedFarm");
-		page = nbt.getInt("Page");
-		//?} else {
-		/*selectedFarm = nbt.getString("SelectedFarm", "");
-		page = nbt.getInt("Page", 0);
-		*///?}
+		selectedFarm = Nbts.getString(nbt, "SelectedFarm");
+		page = Nbts.getInt(nbt, "Page");
 		// The farm page needs a farm chosen in My Farms on the client, which a reload doesn't have.
 		if (page == REMOVED_INVITES_PAGE || page == REMOVED_ALERTS_PAGE) {
 			page = DreamTableScreenHandler.PAGE_LOADED;
@@ -1158,28 +1135,15 @@ public final class TableSession {
 		}
 		desk.read(nbt, registries);
 		// A present but unparsable dimension is damage, not "never moved": it throws, so the session is kept unreadable and unchanged (GuardedRead).
-		//? if <1.21.11 {
-		if (nbt.contains("MovedBuildDimension", NbtElement.STRING_TYPE)) {
-			movedBuildDimension = Identifier.tryParse(nbt.getString("MovedBuildDimension"));
-		//?} else {
-		/*if (Nbts.hasString(nbt, "MovedBuildDimension")) {
-			movedBuildDimension = Identifier.tryParse(nbt.getString("MovedBuildDimension", ""));
-		*///?}
+		if (Nbts.hasString(nbt, "MovedBuildDimension")) {
+			movedBuildDimension = Identifier.tryParse(Nbts.getString(nbt, "MovedBuildDimension"));
 			if (movedBuildDimension == null) {
-				//? if <1.21.11 {
-				throw new IllegalArgumentException("unparsable MovedBuildDimension: " + nbt.getString("MovedBuildDimension"));
-				//?} else {
-				/*throw new IllegalArgumentException("unparsable MovedBuildDimension: " + nbt.getString("MovedBuildDimension", ""));
-				*///?}
+				throw new IllegalArgumentException("unparsable MovedBuildDimension: " + Nbts.getString(nbt, "MovedBuildDimension"));
 			}
 		} else {
 			movedBuildDimension = null;
 		}
-		//? if <1.21.11 {
-		aim = nbt.contains("Aim", NbtElement.COMPOUND_TYPE) ? AimedSpot.fromNbt(nbt.getCompound("Aim")) : null;
-		//?} else {
-		/*aim = Nbts.hasCompound(nbt, "Aim") ? AimedSpot.fromNbt(nbt.getCompoundOrEmpty("Aim")) : null;
-		*///?}
+		aim = Nbts.hasCompound(nbt, "Aim") ? AimedSpot.fromNbt(Nbts.getCompound(nbt, "Aim")) : null;
 		queue.read(nbt);
 	}
 

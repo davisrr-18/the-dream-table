@@ -1,17 +1,10 @@
 package com.davisr.thedreamtable.farm;
 
-//? if <1.21.11 {
-//?} else {
-/*import com.davisr.thedreamtable.Nbts;
-*///?}
+import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.block.entity.TableSession;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
-//? if <1.21.11 {
-//?} else {
-/*import net.minecraft.nbt.NbtLong;
-*///?}
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
@@ -247,11 +240,7 @@ public final class ParkedProjects extends PersistentState {
 			found.add(new Found(seat, reservation));
 			return false;
 		}
-		//? if <1.21.11 {
-		return project.contains("MovedBuildDimension", NbtElement.STRING_TYPE) && FarmTemplates.get(project.getString("SelectedFarm")) == null;
-		//?} else {
-		/*return Nbts.hasString(project, "MovedBuildDimension") && FarmTemplates.get(project.getString("SelectedFarm", "")) == null;
-		*///?}
+		return Nbts.hasString(project, "MovedBuildDimension") && FarmTemplates.get(Nbts.getString(project, "SelectedFarm")) == null;
 	}
 
 	//? if <1.21.11 {
@@ -314,11 +303,7 @@ public final class ParkedProjects extends PersistentState {
 		NbtList holds = new NbtList();
 		for (Hold hold : held) {
 			NbtCompound entry = new NbtCompound();
-			//? if <1.21.11 {
-			entry.putUuid("Player", hold.seat().player());
-			//?} else {
-			/*Nbts.putUuid(entry, "Player", hold.seat().player());
-			*///?}
+			Nbts.putUuid(entry, "Player", hold.seat().player());
 			entry.putString("World", hold.seat().world().toString());
 			entry.putLong("Table", hold.seat().table());
 			entry.put("Project", hold.project().copy());
@@ -336,11 +321,7 @@ public final class ParkedProjects extends PersistentState {
 	 */
 	static ParkedProjects read(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
 		ParkedProjects state = new ParkedProjects();
-		//? if <1.21.11 {
-		NbtCompound players = nbt.getCompound("Players");
-		//?} else {
-		/*NbtCompound players = nbt.getCompoundOrEmpty("Players");
-		*///?}
+		NbtCompound players = Nbts.getCompound(nbt, "Players");
 		for (String player : players.getKeys()) {
 			NbtElement value = players.get(player);
 			UUID id;
@@ -372,17 +353,14 @@ public final class ParkedProjects extends PersistentState {
 			for (NbtElement saved : holds) {
 				NbtCompound entry = saved instanceof NbtCompound compound ? compound : null;
 				//? if <1.21.11 {
-				Identifier world = entry == null ? null : Identifier.tryParse(entry.getString("World"));
-				if (state.held.size() < MAX_PLAYERS && world != null && entry.containsUuid("Player") && entry.contains("Table", NbtElement.LONG_TYPE)
-						&& entry.contains("Project", NbtElement.COMPOUND_TYPE)) {
-					state.held.add(new Hold(new Seat(entry.getUuid("Player"), world, entry.getLong("Table")), entry.getCompound("Project").copy()));
+				Identifier world = entry == null ? null : Identifier.tryParse(Nbts.getString(entry, "World"));
 				//?} else {
 				/*// Table must be a real long, as before; Project a compound.
-				Identifier world = entry == null ? null : Identifier.tryParse(entry.getString("World", ""));
-				if (state.held.size() < MAX_PLAYERS && world != null && Nbts.containsUuid(entry, "Player") && entry.get("Table") instanceof NbtLong
-						&& Nbts.hasCompound(entry, "Project")) {
-					state.held.add(new Hold(new Seat(Nbts.getUuid(entry, "Player"), world, entry.getLong("Table", 0L)), entry.getCompoundOrEmpty("Project").copy()));
+				Identifier world = entry == null ? null : Identifier.tryParse(Nbts.getString(entry, "World"));
 				*///?}
+				if (state.held.size() < MAX_PLAYERS && world != null && Nbts.containsUuid(entry, "Player") && Nbts.hasLong(entry, "Table")
+						&& Nbts.hasCompound(entry, "Project")) {
+					state.held.add(new Hold(new Seat(Nbts.getUuid(entry, "Player"), world, Nbts.getLong(entry, "Table")), Nbts.getCompound(entry, "Project").copy()));
 				} else if (state.roomForRaw()) {
 					state.rawHeld.add(saved.copy());
 				}

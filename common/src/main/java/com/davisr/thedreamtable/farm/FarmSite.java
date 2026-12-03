@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.farm;
 
+import com.davisr.thedreamtable.Nbts;
 import net.minecraft.block.BlockState;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockPos;
@@ -72,18 +73,9 @@ public record FarmSite(BlockPos table, @Nullable BlockPos anchor, Direction faci
 		/*Direction facing = Direction.byId(nbt.getString("Facing", ""));
 		*///?}
 		return new FarmSite(
-				//? if <1.21.11 {
-				BlockPos.fromLong(nbt.getLong("Table")),
-				nbt.contains("Anchor") ? BlockPos.fromLong(nbt.getLong("Anchor")) : null,
-				//?} else {
-				/*BlockPos.fromLong(nbt.getLong("Table", 0L)),
-				nbt.contains("Anchor") ? BlockPos.fromLong(nbt.getLong("Anchor", 0L)) : null,
-				*///?}
+				BlockPos.fromLong(Nbts.getLong(nbt, "Table")),
+				nbt.contains("Anchor") ? BlockPos.fromLong(Nbts.getLong(nbt, "Anchor")) : null,
 				facing != null && facing.getAxis().isHorizontal() ? facing : Direction.SOUTH,
-				//? if <1.21.11 {
-				nbt.getBoolean("Mirrored"));
-				//?} else {
-				/*nbt.getBoolean("Mirrored", false));
-				*///?}
+				Nbts.getBoolean(nbt, "Mirrored"));
 	}
 }
