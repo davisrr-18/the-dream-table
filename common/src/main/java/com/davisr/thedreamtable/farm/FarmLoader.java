@@ -253,7 +253,7 @@ public final class FarmLoader extends PersistentState {
 			FarmAreas.Finished finished = located.farm();
 			String key = located.key().externalForm();
 			FarmTemplate layout = finished.layout();
-			int status = FarmStorage.status(located.world(), layout, finished.site());
+			FarmStorage.Reading storage = FarmStorage.read(located.world(), layout, finished.site());
 			Set<String> ownerSelections = picked.getOrDefault(finished.ownerUuid(), Set.of());
 			boolean loaded = ownerSelections.contains(key);
 			Located farm = new Located(key, located.world(), finished);
@@ -261,19 +261,15 @@ public final class FarmLoader extends PersistentState {
 			entries.add(new Entry(key, finished.farmId(), layout == null ? "" : layout.id(), finished.customName() == null ? "" : finished.customName(),
 					located.key().dimension().toString(), finished.where(), preferences.isFavorite(player, located.key()),
 					preferences.tracked(player).filter(located.key()::equals).isPresent(), loaded,
-					!loaded && ownerSelections.size() >= DreamTableConfig.maxLoadedFarms(), status, missing(farm, layout), layout != null,
-					storagePercent(farm, layout, status),
+					!loaded && ownerSelections.size() >= DreamTableConfig.maxLoadedFarms(), storage.status(), missing(farm, layout), layout != null,
+					storagePercent(storage.contents()),
 					FarmAreas.of(located.world()).alerts(finished.instanceId()).map(alerts -> alerts.active().size()).orElse(0)));
 		}
 		entries.sort(Comparator.comparingLong((Entry entry) -> finishedAt.getOrDefault(entry.key(), 0L)).reversed());
 		return entries;
 	}
 
-	private static int storagePercent(Located farm, FarmTemplate layout, int status) {
-		if (layout == null || status == FarmStorage.UNLOADED) {
-			return UNKNOWN;
-		}
-		FarmStorage.Contents contents = FarmStorage.contents(farm.world(), layout, farm.farm().site());
+	private static int storagePercent(FarmStorage.Contents contents) {
 		return contents == null || contents.capacity() == 0 ? UNKNOWN : contents.stored() * 100 / contents.capacity();
 	}
 

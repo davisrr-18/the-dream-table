@@ -8,6 +8,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,66 +24,68 @@ public final class FarmStorage {
 	private FarmStorage() {
 	}
 
-	public static int status(ServerWorld world, FarmTemplate template, FarmSite site) {
-		BlockPos middle = site.anchor() != null ? site.anchor() : site.table();
-		//? if <1.21.11 {
-		if (!world.isChunkLoaded(middle) || !world.shouldTickEntity(middle)) {
-		//?} else {
-		/*if (!world.isChunkLoaded(middle) || !world.shouldTickEntityAt(middle)) {
-		*///?}
-			return UNLOADED;
-		}
-		return template != null && full(world, template, site) ? FULL : RUNNING;
-	}
+	/** The chests and barrels of each layout, in step order. */
+	private static final IdentityCache<FarmTemplate, List<FarmStep>> CONTAINERS = new IdentityCache<>();
 
-	/** True when the farm has storage and all of it is full. A part in an unloaded chunk counts as not full. */
-	private static boolean full(ServerWorld world, FarmTemplate template, FarmSite site) {
-		boolean any = false;
-		for (FarmStep step : template.steps()) {
-			if (step.isEntity() || step.state() == null || !storage(step.state().getBlock())) {
-				continue;
-			}
-			BlockPos pos = site.target(template, step);
-			if (!world.isChunkLoaded(pos) || !(world.getBlockEntity(pos) instanceof Inventory inventory)) {
-				return false;
-			}
-			if (!full(inventory)) {
-				return false;
-			}
-			any = true;
-		}
-		return any;
+	public static int status(ServerWorld world, FarmTemplate template, FarmSite site) {
+		return read(world, template, site).status();
 	}
 
 	/** What a farm's chests and barrels hold: items stored, room in total, containers, and the items, most first. */
 	public record Contents(int stored, int capacity, int containers, List<ItemStack> items) {
 	}
 
+	/** The farm's status and its storage, from one pass over its chests and barrels; contents is null while the farm or any of them is unloaded. */
+	public record Reading(int status, @Nullable Contents contents) {
+	}
+
+	/** The cheap chunk check comes first, so an unloaded farm costs no scan of its blocks; nothing here loads a chunk. */
+	public static Reading read(ServerWorld world, FarmTemplate template, FarmSite site) {
+		BlockPos middle = site.anchor() != null ? site.anchor() : site.table();
+		//? if <1.21.11 {
+		if (!world.isChunkLoaded(middle) || !world.shouldTickEntity(middle)) {
+		//?} else {
+		/*if (!world.isChunkLoaded(middle) || !world.shouldTickEntityAt(middle)) {
+		*///?}
+			return new Reading(UNLOADED, null);
+		}
+		return template == null ? new Reading(RUNNING, null) : scan(world, template, site);
+	}
+
 	/** The farm's storage, or null while any part of it is unloaded. */
 	public static Contents contents(ServerWorld world, FarmTemplate template, FarmSite site) {
+		return scan(world, template, site).contents();
+	}
+
+	/** FULL when the farm has storage and all of it is full; a part that is unloaded or holds no inventory counts as not full. */
+	private static Reading scan(ServerWorld world, FarmTemplate template, FarmSite site) {
 		int stored = 0;
 		int capacity = 0;
 		int containers = 0;
+		boolean full = true;
 		Map<Item, Integer> items = new LinkedHashMap<>();
-		for (FarmStep step : template.steps()) {
-			if (step.isEntity() || step.state() == null || !storage(step.state().getBlock())) {
-				continue;
-			}
+		List<FarmStep> steps = CONTAINERS.get(template, FarmStorage::containers);
+		for (FarmStep step : steps) {
 			BlockPos pos = site.target(template, step);
 			if (!world.isChunkLoaded(pos)) {
-				return null;
+				return new Reading(RUNNING, null);
 			}
 			if (!(world.getBlockEntity(pos) instanceof Inventory inventory)) {
+				full = false;
 				continue;
 			}
 			containers++;
 			for (int slot = 0; slot < inventory.size(); slot++) {
 				ItemStack stack = inventory.getStack(slot);
 				//? if <1.21 {
-				/*capacity += stack.isEmpty() ? inventory.getMaxCountPerStack() : Math.min(stack.getMaxCount(), inventory.getMaxCountPerStack());
+				/*int room = stack.isEmpty() ? inventory.getMaxCountPerStack() : Math.min(stack.getMaxCount(), inventory.getMaxCountPerStack());
 				*///?} else {
-				capacity += stack.isEmpty() ? inventory.getMaxCountPerStack() : Math.min(stack.getMaxCount(), inventory.getMaxCount(stack));
+				int room = stack.isEmpty() ? inventory.getMaxCountPerStack() : Math.min(stack.getMaxCount(), inventory.getMaxCount(stack));
 				//?}
+				capacity += room;
+				if (stack.isEmpty() || stack.getCount() < room) {
+					full = false;
+				}
 				if (!stack.isEmpty()) {
 					stored += stack.getCount();
 					items.merge(stack.getItem(), stack.getCount(), Integer::sum);
@@ -93,24 +96,16 @@ public final class FarmStorage {
 		items.entrySet().stream()
 				.sorted(Map.Entry.<Item, Integer>comparingByValue().reversed())
 				.forEach(entry -> sorted.add(new ItemStack(entry.getKey(), entry.getValue())));
-		return new Contents(stored, capacity, containers, sorted);
+		return new Reading(full && !steps.isEmpty() ? FULL : RUNNING, new Contents(stored, capacity, containers, sorted));
+	}
+
+	private static List<FarmStep> containers(FarmTemplate template) {
+		return template.steps().stream()
+				.filter(step -> !step.isEntity() && step.state() != null && storage(step.state().getBlock()))
+				.toList();
 	}
 
 	private static boolean storage(Block block) {
 		return block instanceof ChestBlock || block instanceof BarrelBlock;
-	}
-
-	private static boolean full(Inventory inventory) {
-		for (int slot = 0; slot < inventory.size(); slot++) {
-			ItemStack stack = inventory.getStack(slot);
-			//? if <1.21 {
-			/*if (stack.isEmpty() || stack.getCount() < Math.min(stack.getMaxCount(), inventory.getMaxCountPerStack())) {
-			*///?} else {
-			if (stack.isEmpty() || stack.getCount() < Math.min(stack.getMaxCount(), inventory.getMaxCount(stack))) {
-			//?}
-				return false;
-			}
-		}
-		return true;
 	}
 }

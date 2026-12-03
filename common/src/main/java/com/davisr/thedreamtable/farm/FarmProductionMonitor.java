@@ -35,9 +35,7 @@ public final class FarmProductionMonitor {
 		for (ServerWorld world : server.getWorlds()) {
 			FarmAreas areas = FarmAreas.of(world);
 			for (FarmAreas.Finished farm : areas.finished()) {
-				FarmTemplate layout = farm.layout();
-				FarmStorage.Contents contents = layout == null || FarmStorage.status(world, layout, farm.site()) == FarmStorage.UNLOADED
-						? null : FarmStorage.contents(world, layout, farm.site());
+				FarmStorage.Contents contents = FarmStorage.read(world, farm.layout(), farm.site()).contents();
 				if (contents == null) {
 					areas.productionGap(farm.instanceId());
 				} else {
