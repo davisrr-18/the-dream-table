@@ -11,31 +11,19 @@ architectury {
 	fabric()
 }
 
-configurations {
-	common {
-		canBeResolved = true
-		canBeConsumed = false
-	}
-	compileClasspath.extendsFrom common
-	runtimeClasspath.extendsFrom common
-	developmentFabric.extendsFrom common
-	testCompileClasspath.extendsFrom common
-	testRuntimeClasspath.extendsFrom common
-
-	// Common classes are bundled into the loader jar after remapping.
-	shadowBundle {
-		canBeResolved = true
-		canBeConsumed = false
-	}
-}
-
 dependencies {
 	modImplementation "net.fabricmc:fabric-loader:$loader_version"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:$fabric_version"
+}
 
-	common(project(path: ":common:$stonecutter.current.project", configuration: 'namedElements')) { transitive = false }
-	shadowBundle project(path: ":common:$stonecutter.current.project", configuration: 'transformProductionFabric')
+apply from: rootProject.file('gradle/loader.gradle')
 
+configurations {
+	testCompileClasspath.extendsFrom common
+	testRuntimeClasspath.extendsFrom common
+}
+
+dependencies {
 	// The shared code's tests live here: fabric-loader-junit lets them bootstrap Minecraft's registries.
 	testImplementation "net.fabricmc:fabric-loader-junit:$loader_version"
 }
@@ -47,12 +35,6 @@ loom {
 		// The name the line builds used, before every project was named after its Minecraft version.
 		defaultRefmapName = "${base.archivesName.get()}-fabric-refmap.json"
 	}
-	runs {
-		client {
-			// A fixed name keeps the same offline UUID between launches, so farms and table sessions stay with the player.
-			programArgs "--username", "Davi"
-		}
-	}
 }
 
 test {
@@ -60,35 +42,3 @@ test {
 	workingDir = layout.buildDirectory.dir("test-run").get().asFile
 	doFirst { workingDir.mkdirs() }
 }
-
-processResources {
-	inputs.properties manifestProperties
-
-	filesMatching(['fabric.mod.json', 'the_dream_table.mixins.json']) {
-		expand manifestProperties
-	}
-}
-
-shadowJar {
-	configurations = [project.configurations.shadowBundle]
-	archiveClassifier = 'dev-shadow'
-}
-
-remapJar {
-	input.set shadowJar.archiveFile
-}
-
-evaluationDependsOn(":common:$stonecutter.current.project")
-
-// Ship the shared sources next to the loader sources so IDE and debugging work from the published jar.
-sourcesJar {
-	from project(":common:$stonecutter.current.project").sourceSets.main.allSource
-	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-}
-
-shadowJar {
-	from(rootProject.file('LICENSE')) {
-		rename { "${it}_${archives_base_name}" }
-	}
-}
-

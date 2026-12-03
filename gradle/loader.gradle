@@ -1,0 +1,86 @@
+// Shared setup for the loader projects (fabric, forge, neoforge, each <loader>/versions/<minecraft>): common bundled into the
+// jar, the client run, the manifest expansion and the sources jar. Applied by each loader's build.gradle after its
+// architectury block; what only one loader needs stays in its build.gradle.
+def loader = project.parent.name
+def commonProject = ":common:$stonecutter.current.project"
+// The loader's name in the configurations Architectury creates (developmentNeoForge, transformProductionNeoForge).
+def platform = [fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge'][loader]
+// The loader's files that take the version's values (manifestProperties, gradle/node.gradle).
+def manifests = [
+		fabric  : ['fabric.mod.json', 'the_dream_table.mixins.json'],
+		forge   : ['META-INF/mods.toml'],
+		neoforge: ['META-INF/neoforge.mods.toml']
+][loader]
+
+configurations {
+	common {
+		canBeResolved = true
+		canBeConsumed = false
+	}
+	compileClasspath.extendsFrom common
+	// From Forge 52 (1.21.1) not on runtimeClasspath: the dev server would load the common classes twice, which Forge refuses.
+	if (loader != 'forge' || stonecutter.eval(stonecutter.current.version, '<1.21')) {
+		runtimeClasspath.extendsFrom common
+	}
+	getByName("development$platform").extendsFrom common
+
+	// Common classes are bundled into the loader jar after remapping.
+	shadowBundle {
+		canBeResolved = true
+		canBeConsumed = false
+	}
+}
+
+dependencies {
+	common(project(path: commonProject, configuration: 'namedElements')) { transitive = false }
+	shadowBundle project(path: commonProject, configuration: "transformProduction$platform")
+}
+
+loom {
+	runs {
+		client {
+			// A fixed name keeps the same offline UUID between launches, so farms and table sessions stay with the player.
+			programArgs "--username", "Davi"
+		}
+	}
+}
+
+processResources {
+	inputs.properties manifestProperties
+
+	filesMatching(manifests) {
+		expand manifestProperties
+	}
+}
+
+shadowJar {
+	configurations = [project.configurations.shadowBundle]
+	archiveClassifier = 'dev-shadow'
+	from(rootProject.file('LICENSE')) {
+		rename { "${it}_${archives_base_name}" }
+	}
+}
+
+remapJar {
+	input.set shadowJar.archiveFile
+}
+
+evaluationDependsOn(commonProject)
+
+// Ship the shared sources next to the loader sources so IDE and debugging work from the published jar.
+sourcesJar {
+	from project(commonProject).sourceSets.main.allSource
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// One folder per loader holding only its publishable jar (build/release/<loader>/), for separate CurseForge uploads.
+def releaseJar = tasks.register('releaseJar', Sync) {
+	from tasks.named('remapJar')
+	into rootProject.layout.buildDirectory.dir("release/$loader")
+	// Keeps the other Minecraft versions' jars in the same folder; replaces only this version's.
+	preserve {
+		include '*.jar'
+		exclude "*-mc${minecraft_version}-*"
+	}
+}
+tasks.named('assemble') { dependsOn releaseJar }

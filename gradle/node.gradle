@@ -66,18 +66,3 @@ tasks.withType(JavaExec).configureEach {
 		it.standardInput = System.in
 	}
 }
-
-if (project.parent.name != 'common') {
-	// One folder per loader holding only its publishable jar (build/release/<loader>/), for separate CurseForge uploads.
-	def loader = project.parent.name
-	def releaseJar = tasks.register('releaseJar', Sync) {
-		from tasks.named('remapJar')
-		into rootProject.layout.buildDirectory.dir("release/$loader")
-		// Keeps the other Minecraft versions' jars in the same folder; replaces only this version's.
-		preserve {
-			include '*.jar'
-			exclude "*-mc${minecraft_version}-*"
-		}
-	}
-	tasks.named('assemble') { dependsOn releaseJar }
-}
