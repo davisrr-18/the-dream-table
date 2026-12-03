@@ -6,6 +6,7 @@ import com.davisr.thedreamtable.block.entity.AimedSpot;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
 import com.davisr.thedreamtable.block.entity.TableSession;
 import com.davisr.thedreamtable.client.hologram.GhostRenderer;
+import com.davisr.thedreamtable.client.hologram.OutlineRenderer;
 import com.davisr.thedreamtable.client.hologram.PlacementOutline;
 import com.davisr.thedreamtable.client.map.MapMode;
 import com.davisr.thedreamtable.client.map.MapTerrain;
@@ -443,14 +444,14 @@ public final class DreamTableHologram {
 		matrices.push();
 		matrices.translate(-camera.x, -camera.y, -camera.z);
 		if (mapActive && mapRing != null && !mapRing.edge().isEmpty()) {
-			GhostRenderer.drawEdge(matrices, mapRing.edge(), camera, forward);
+			OutlineRenderer.drawEdge(matrices, mapRing.edge(), camera, forward);
 		}
 		if (cursor != null && (placement == null || !cursor.equals(placement.anchor()))) {
 			// Once a spot is placed the aim is only a marker; its own outline would need checks the placed spot is using.
 			Box aimedFootprint = placement == null && !template.steps().isEmpty() && ClientSettings.hologramLevel() < 2
 					? PlacementOutline.footprint(template, tablePos, cursor, aimFacing(), previewMirrored) : null;
 			PlacementOutline.Status aimStatus = placement == null ? hoverStatus() : PlacementOutline.Status.CHECKING;
-			GhostRenderer.drawOutline(matrices, aimedFootprint, cursor, aimStatus, camera, forward);
+			OutlineRenderer.drawOutline(matrices, aimedFootprint, cursor, aimStatus, camera, forward);
 			if (aimedFootprint != null && ClientSettings.hologramLevel() == 0) {
 				// The farm itself follows the aim, so turning and mirroring can be judged before the click.
 				GhostRenderer.drawGhosts(matrices, template, table, cursor, aimFacing(), previewMirrored, 0, false, aimStatus == PlacementOutline.Status.REFUSED, Integer.MAX_VALUE, wave);
@@ -463,9 +464,9 @@ public final class DreamTableHologram {
 				PlacementOutline.Status status = checkedNow() ? PlacementOutline.status(true, placementProblem()) : PlacementOutline.Status.CHECKING;
 				if (ClientSettings.hologramLevel() < 2) {
 					Box footprint = PlacementOutline.footprint(template, tablePos, placement.anchor(), placement.facing(), placement.mirrored());
-					GhostRenderer.drawOutline(matrices, footprint, ClientSettings.hologramLevel() == 0 ? null : placement.anchor(), status, camera, forward);
+					OutlineRenderer.drawOutline(matrices, footprint, ClientSettings.hologramLevel() == 0 ? null : placement.anchor(), status, camera, forward);
 				} else {
-					GhostRenderer.drawOutline(matrices, null, placement.anchor(), status, camera, forward);
+					OutlineRenderer.drawOutline(matrices, null, placement.anchor(), status, camera, forward);
 				}
 			}
 			if (ClientSettings.hologramLevel() == 0) {

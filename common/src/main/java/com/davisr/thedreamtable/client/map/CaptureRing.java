@@ -1,7 +1,7 @@
 package com.davisr.thedreamtable.client.map;
 
 import com.davisr.thedreamtable.client.Cameras;
-import com.davisr.thedreamtable.client.hologram.GhostRenderer;
+import com.davisr.thedreamtable.client.hologram.OutlineRenderer;
 import com.davisr.thedreamtable.platform.Platform;
 import com.davisr.thedreamtable.platform.RenderFrame;
 import com.davisr.thedreamtable.platform.RenderStage;
@@ -42,7 +42,7 @@ public final class CaptureRing {
 		MatrixStack matrices = context.matrixStack();
 		matrices.push();
 		matrices.translate(-camera.x, -camera.y, -camera.z);
-		GhostRenderer.drawEdge(matrices, ring.edge(), camera, Cameras.forward(context.camera()));
+		OutlineRenderer.drawEdge(matrices, ring.edge(), camera, Cameras.forward(context.camera()));
 		matrices.pop();
 	}
 }
