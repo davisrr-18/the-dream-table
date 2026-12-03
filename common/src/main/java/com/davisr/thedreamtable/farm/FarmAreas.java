@@ -368,17 +368,6 @@ public final class FarmAreas extends PersistentState {
 		return true;
 	}
 
-	/** Fails only leases the caller has positively determined no longer have a live table session. */
-	public int failOrphanedRepairs(Predicate<RepairLease> active) {
-		int before = repairLeases.size();
-		repairLeases.values().removeIf(lease -> !active.test(lease));
-		int removed = before - repairLeases.size();
-		if (removed > 0) {
-			markDirty();
-		}
-		return removed;
-	}
-
 	/** An unloaded table is unknown, never orphaned; a loaded missing table or matching session proves the outcome. */
 	public int reconcileRepairs(ServerWorld world) {
 		int removed = 0;

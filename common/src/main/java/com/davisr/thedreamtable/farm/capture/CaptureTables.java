@@ -30,11 +30,6 @@ public final class CaptureTables {
 				.sorted(Comparator.comparingDouble(table -> player.squaredDistanceTo(table.toCenterPos()))).toList();
 	}
 
-	/** The table nearest to the player among those within {@link #MAX_PLAYER_DISTANCE} of them, or null when there is none. */
-	public static BlockPos nearest(Vec3d player, Collection<BlockPos> tables) {
-		return byDistance(player, tables).stream().findFirst().orElse(null);
-	}
-
 	/** True when the player is near the table and, given a box, the table's reach covers it. */
 	public static boolean usable(Vec3d player, BlockPos table, CaptureBox box) {
 		return playerNear(player, table) && (box == null || box.inReachOf(table));

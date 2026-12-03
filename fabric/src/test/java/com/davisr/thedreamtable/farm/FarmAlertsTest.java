@@ -14,7 +14,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FarmAlertsTest {
 	private static final FarmKey FARM = new FarmKey(Identifier.of("minecraft", "overworld"), UUID.fromString("10000000-0000-0000-0000-000000000001"));
@@ -36,15 +35,6 @@ class FarmAlertsTest {
 		assertEquals(1, alerts.active().size());
 		assertEquals(event, alerts.active(FarmAlertType.BLOCKS_MISSING).orElseThrow().eventId());
 		assertEquals(5, alerts.active(FarmAlertType.BLOCKS_MISSING).orElseThrow().quantity());
-	}
-
-	@Test
-	void unknownObservationDoesNotResolveAnActiveProblem() {
-		FarmAlerts alerts = new FarmAlerts();
-		alerts.observe(FarmAlertType.STORAGE_FULL, 1, 100L);
-
-		assertEquals(FarmAlerts.Transition.UNKNOWN, alerts.unknown(FarmAlertType.STORAGE_FULL));
-		assertTrue(alerts.active(FarmAlertType.STORAGE_FULL).isPresent());
 	}
 
 	@Test

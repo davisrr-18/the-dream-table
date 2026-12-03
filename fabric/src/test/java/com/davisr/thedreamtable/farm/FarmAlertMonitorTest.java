@@ -13,11 +13,11 @@ class FarmAlertMonitorTest {
 	void loadedObservationCreatesAndResolvesHealthAlerts() {
 		FarmAlerts alerts = new FarmAlerts();
 
-		FarmAlertMonitor.observe(alerts, new FarmAlertMonitor.Observation(true, true, FarmStorage.FULL, 3), 100L);
+		FarmAlertMonitor.observe((type, quantity) -> alerts.observe(type, quantity, 100L), new FarmAlertMonitor.Observation(true, true, FarmStorage.FULL, 3));
 		assertTrue(alerts.active(FarmAlertType.STORAGE_FULL).isPresent());
 		assertEqualsQuantity(alerts, FarmAlertType.BLOCKS_MISSING, 3);
 
-		FarmAlertMonitor.observe(alerts, new FarmAlertMonitor.Observation(true, true, FarmStorage.RUNNING, 0), 101L);
+		FarmAlertMonitor.observe((type, quantity) -> alerts.observe(type, quantity, 101L), new FarmAlertMonitor.Observation(true, true, FarmStorage.RUNNING, 0));
 		assertFalse(alerts.active(FarmAlertType.STORAGE_FULL).isPresent());
 		assertFalse(alerts.active(FarmAlertType.BLOCKS_MISSING).isPresent());
 	}
@@ -27,7 +27,7 @@ class FarmAlertMonitorTest {
 		FarmAlerts alerts = new FarmAlerts();
 		alerts.observe(FarmAlertType.BLOCKS_MISSING, 2, 100L);
 
-		FarmAlertMonitor.observe(alerts, new FarmAlertMonitor.Observation(false, true, FarmStorage.UNLOADED, FarmLoader.UNKNOWN), 101L);
+		FarmAlertMonitor.observe((type, quantity) -> alerts.observe(type, quantity, 101L), new FarmAlertMonitor.Observation(false, true, FarmStorage.UNLOADED, FarmLoader.UNKNOWN));
 
 		assertEqualsQuantity(alerts, FarmAlertType.BLOCKS_MISSING, 2);
 	}
@@ -36,7 +36,7 @@ class FarmAlertMonitorTest {
 	void unavailableDesignIsReportedWithoutPretendingToKnowWorldHealth() {
 		FarmAlerts alerts = new FarmAlerts();
 
-		FarmAlertMonitor.observe(alerts, new FarmAlertMonitor.Observation(true, false, FarmStorage.UNLOADED, FarmLoader.UNKNOWN), 100L);
+		FarmAlertMonitor.observe((type, quantity) -> alerts.observe(type, quantity, 100L), new FarmAlertMonitor.Observation(true, false, FarmStorage.UNLOADED, FarmLoader.UNKNOWN));
 
 		assertTrue(alerts.active(FarmAlertType.DESIGN_UNAVAILABLE).isPresent());
 		assertFalse(alerts.active(FarmAlertType.STORAGE_FULL).isPresent());

@@ -61,16 +61,4 @@ class RepairOperationTest {
 		assertEquals(FarmOperation.REPAIRING, after.operation());
 		assertEquals(new RepairLease(OPERATION, OWNER, TABLE), after.repairLease());
 	}
-
-	@Test
-	void onlyProvenOrphansReturnToReady() {
-		FarmAreas areas = areas();
-		UUID farm = areas.finishedBy(OWNER).getFirst().instanceId();
-		areas.beginRepair(farm, OWNER, TABLE, OPERATION).orElseThrow();
-
-		assertEquals(0, areas.failOrphanedRepairs(lease -> true));
-		assertEquals(FarmOperation.REPAIRING, areas.finished(farm).orElseThrow().operation());
-		assertEquals(1, areas.failOrphanedRepairs(lease -> false));
-		assertEquals(FarmOperation.READY, areas.finished(farm).orElseThrow().operation());
-	}
 }

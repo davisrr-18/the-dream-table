@@ -2,8 +2,6 @@ package com.davisr.thedreamtable.farm;
 
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
-import com.davisr.thedreamtable.farm.legacy.MobFarms;
-import com.davisr.thedreamtable.farm.legacy.PlantFarms;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.WorldSavePath;
@@ -19,7 +17,6 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /** The built-in farms, read from the bundled schematics, plus the player's imported structures. */
 public final class FarmTemplates {
@@ -59,15 +56,15 @@ public final class FarmTemplates {
 	private static volatile long revision;
 
 	static {
-		register(FarmOptions.SUGAR_CANE, "sugar_cane_farm", () -> PlantFarms.pistonRow(FarmOptions.SUGAR_CANE.id(), true));
-		register(FarmOptions.BAMBOO, "bamboo_farm", () -> PlantFarms.pistonRow(FarmOptions.BAMBOO.id(), false));
+		register(FarmOptions.SUGAR_CANE, "sugar_cane_farm");
+		register(FarmOptions.BAMBOO, "bamboo_farm");
 		register(FarmOptions.CACTUS, "cactus_farm");
-		register(FarmOptions.CROP, "crop_farm", () -> PlantFarms.crop(FarmOptions.CROP.id()));
+		register(FarmOptions.CROP, "crop_farm");
 		register(FarmOptions.HONEY, "honey_farm");
-		register(FarmOptions.MOB_DARK_ROOM, "mob_farm", () -> MobFarms.darkRoom(FarmOptions.MOB_DARK_ROOM.id()));
+		register(FarmOptions.MOB_DARK_ROOM, "mob_farm");
 		register(FarmOptions.CREEPER, "creeper_farm");
 		register(FarmOptions.GOLD, "gold_farm");
-		register(FarmOptions.IRON_GOLEM, "iron_farm", () -> MobFarms.iron(FarmOptions.IRON_GOLEM.id()));
+		register(FarmOptions.IRON_GOLEM, "iron_farm");
 		register(FarmOptions.ANIMAL, "animal_farm");
 		register(FarmOptions.CHICKEN, "chicken_farm");
 		register(FarmOptions.LAVA, "lava_farm");
@@ -338,16 +335,7 @@ public final class FarmTemplates {
 		return remoteOptions != null ? remoteRejected : imports.rejected();
 	}
 
-	/** Uses the bundled schematic, or the code-built farm when the file is missing or unreadable. */
-	private static void register(FarmOption option, String file, Supplier<FarmTemplate> fallback) {
-		FarmTemplate template = readBundled(option, file);
-		if (template == null) {
-			template = fallback.get();
-		}
-		TEMPLATES.put(template.id(), template);
-	}
-
-	/** Registers a farm whose supplied schematic is its only design. */
+	/** Registers a bundled farm; a file that is missing or unreadable leaves the farm absent, which retires its sessions. */
 	private static void register(FarmOption option, String file) {
 		FarmTemplate template = readBundled(option, file);
 		if (template != null) {
