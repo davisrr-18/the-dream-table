@@ -446,12 +446,11 @@ public final class DreamTableHologram {
 		if (placement == null && cursor == null && !mapActive) {
 			return;
 		}
+		Vec3d camera = Cameras.pos(context.camera());
 		//? if <1.21.11 {
-		Vec3d camera = context.camera().getPos();
 		Vector3f view = context.camera().getHorizontalPlane();
 		//?} else {
-		/*Vec3d camera = context.camera().getCameraPos();
-		Vector3fc view = context.camera().getHorizontalPlane();
+		/*Vector3fc view = context.camera().getHorizontalPlane();
 		*///?}
 		Vec3d forward = new Vec3d(view.x(), view.y(), view.z());
 		MatrixStack matrices = context.matrixStack();

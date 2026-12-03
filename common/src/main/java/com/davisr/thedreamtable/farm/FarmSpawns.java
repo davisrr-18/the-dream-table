@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.farm;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.block.entity.TableSession;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -142,11 +143,7 @@ final class FarmSpawns {
 		List<Entity> passengers = passengers(world, pos, step);
 		Box search = new Box(pos).expand(0.5);
 		List<MinecartEntity> broadCarts = new ArrayList<>(world.getEntitiesByType(EntityType.MINECART, search, Entity::isAlive));
-		//? if <1.21.11 {
-		List<MinecartEntity> carts = MinecartPairing.inCell(pos, broadCarts, Entity::getPos);
-		//?} else {
-		/*List<MinecartEntity> carts = MinecartPairing.inCell(pos, broadCarts, Entity::getEntityPos);
-		*///?}
+		List<MinecartEntity> carts = MinecartPairing.inCell(pos, broadCarts, Entities::pos);
 		int freePassengers = (int) passengers.stream().filter(passenger -> !passenger.hasVehicle()).count();
 		int emptyCarts = (int) carts.stream().filter(cart -> !cart.hasPassengers()).count();
 		int intactPairs = (int) passengers.stream().filter(passenger -> carts.stream().anyMatch(cart ->
@@ -166,11 +163,7 @@ final class FarmSpawns {
 	private static List<Entity> passengers(ServerWorld world, BlockPos pos, FarmStep step) {
 		Box search = new Box(pos).expand(0.5);
 		List<Entity> broad = new ArrayList<>(world.getEntitiesByType(step.entity(), search, Entity::isAlive));
-		//? if <1.21.11 {
-		return MinecartPairing.inCell(pos, broad, Entity::getPos);
-		//?} else {
-		/*return MinecartPairing.inCell(pos, broad, Entity::getEntityPos);
-		*///?}
+		return MinecartPairing.inCell(pos, broad, Entities::pos);
 	}
 
 	private static Entity createPassenger(ServerWorld world, BlockPos pos, FarmStep step) {

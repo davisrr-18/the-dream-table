@@ -143,14 +143,12 @@ public record CaptureAreaPayload(BlockPos table, BlockPos from, BlockPos to, Str
 				},
 				//? if <1.21 {
 				/*() -> world.getEntitiesByType(EntityType.HOPPER_MINECART, new Box(box.min(), box.max().add(1, 1, 1)), Entity::isAlive)
-						.stream().map(Entity::getPos).toList(),
 				*///?} elif 1.21.1 {
 				() -> world.getEntitiesByType(EntityType.HOPPER_MINECART, Box.enclosing(box.min(), box.max()), Entity::isAlive)
-						.stream().map(Entity::getPos).toList(),
 				//?} else {
 				/*() -> world.getEntitiesByType(EntityType.HOPPER_MINECART, Box.enclosing(box.min(), box.max()), Entity::isAlive)
-						.stream().map(Entity::getEntityPos).toList(),
 				*///?}
+						.stream().map(Entities::pos).toList(),
 				ImportedStructures.ownFolder(Platform.paths().gameDir()),
 				//? if <1.21.11 {
 				ImportedStructures.folders(Platform.paths().gameDir(), player.getServer().getSavePath(WorldSavePath.ROOT)));

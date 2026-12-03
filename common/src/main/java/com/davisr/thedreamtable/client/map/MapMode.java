@@ -2,6 +2,7 @@ package com.davisr.thedreamtable.client.map;
 
 import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.block.DreamTableBlock;
+import com.davisr.thedreamtable.client.Cameras;
 import com.davisr.thedreamtable.client.DreamTableHologram;
 import com.davisr.thedreamtable.client.TableNotices;
 import com.davisr.thedreamtable.farm.FarmGeometry;
@@ -340,11 +341,7 @@ public final class MapMode {
 	/** Where the aim ray starts: the camera as the game draws it this frame, so the spot under the crosshair is the one on screen. */
 	@Nullable
 	public static Vec3d rayOrigin(MinecraftClient client) {
-		//? if <1.21.11 {
-		return active ? client.gameRenderer.getCamera().getPos() : null;
-		//?} else {
-		/*return active ? client.gameRenderer.getCamera().getCameraPos() : null;
-		*///?}
+		return active ? Cameras.pos(client.gameRenderer.getCamera()) : null;
 	}
 
 	/** The aim ray's unit direction: the drawn camera's look vector, which runs through the centre of the screen. Null when the mode is off. */

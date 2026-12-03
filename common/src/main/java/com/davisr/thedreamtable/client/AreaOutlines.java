@@ -42,11 +42,7 @@ final class AreaOutlines {
 		if (context.consumers() == null || context.matrixStack() == null) {
 			return;
 		}
-		//? if <1.21.11 {
-		Vec3d camera = context.camera().getPos();
-		//?} else {
-		/*Vec3d camera = context.camera().getCameraPos();
-		*///?}
+		Vec3d camera = Cameras.pos(context.camera());
 		MatrixStack matrices = context.matrixStack();
 		//? if <1.21.11 {
 		VertexConsumer lines = context.consumers().getBuffer(RenderLayer.getLines());

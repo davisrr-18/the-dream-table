@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.fabric.mixin;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.fabric.FabricGriefHooks;
 import net.minecraft.entity.mob.EndermanEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -20,11 +21,7 @@ abstract class EndermanPickUpBlockGoalMixin {
 	/** Only after the game itself would start the goal, so the listeners run for the rare pickup, not every tick. */
 	@Inject(method = "canStart()Z", at = @At("RETURN"), cancellable = true)
 	private void thedreamtable$guardFarms(CallbackInfoReturnable<Boolean> info) {
-		//? if <1.21.11 {
-		if (info.getReturnValueZ() && enderman.getWorld() instanceof ServerWorld world && !FabricGriefHooks.endermanAllowed(world, enderman)) {
-		//?} else {
-		/*if (info.getReturnValueZ() && enderman.getEntityWorld() instanceof ServerWorld world && !FabricGriefHooks.endermanAllowed(world, enderman)) {
-		*///?}
+		if (info.getReturnValueZ() && Entities.world(enderman) instanceof ServerWorld world && !FabricGriefHooks.endermanAllowed(world, enderman)) {
 			info.setReturnValue(false);
 		}
 	}

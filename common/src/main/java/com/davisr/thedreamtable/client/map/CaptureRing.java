@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.client.map;
 
+import com.davisr.thedreamtable.client.Cameras;
 import com.davisr.thedreamtable.client.hologram.GhostRenderer;
 import com.davisr.thedreamtable.platform.Platform;
 import com.davisr.thedreamtable.platform.RenderFrame;
@@ -53,12 +54,11 @@ public final class CaptureRing {
 		if (ring.edge().isEmpty()) {
 			return;
 		}
+		Vec3d camera = Cameras.pos(context.camera());
 		//? if <1.21.11 {
-		Vec3d camera = context.camera().getPos();
 		Vector3f view = context.camera().getHorizontalPlane();
 		//?} else {
-		/*Vec3d camera = context.camera().getCameraPos();
-		Vector3fc view = context.camera().getHorizontalPlane();
+		/*Vector3fc view = context.camera().getHorizontalPlane();
 		*///?}
 		MatrixStack matrices = context.matrixStack();
 		matrices.push();
