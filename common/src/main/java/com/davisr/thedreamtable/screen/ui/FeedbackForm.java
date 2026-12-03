@@ -13,23 +13,12 @@ import net.minecraft.client.gui.widget.EditBoxWidget;
 *///?}
 import net.minecraft.text.Text;
 
-//? if <1.21.11 {
 /**
  * The feedback text box and the chosen category. The box is a vanilla multi-line field, so it takes the typing, the
  * clipboard and the caret; the screen routes keys and focus to it while it has focus, and the page places it each frame.
  * Vanilla's own click handler ignores visibility, so the box only takes clicks, scrolls and drags while it is usable.
  */
 public final class FeedbackForm {
-//?} else {
-/*/^*
- * The feedback text box and the chosen category. The box is a vanilla multi-line field held by composition (1.21.9+
- * hides its constructor, so it cannot be subclassed), so it takes the typing, the clipboard and the caret; the screen
- * routes keys and focus to it while it has focus, and the page places it each frame. A box that is not usable is
- * inactive, which makes vanilla skip it for clicks, scrolls and its scrollbar; the screen gates drags with {@link #takes}.
- * The vanilla box wraps its text at the width it was built with, so a change of width builds a new box with the same text.
- ^/
-public final class FeedbackForm {
-*///?}
 	private final TextRenderer text;
 	private final Text placeholder;
 	//? if <1.21.11 {
@@ -51,16 +40,8 @@ public final class FeedbackForm {
 		hide();
 	}
 
-	//? if <1.21 {
-	/*/^* The current box. place() can replace it when the size changes (1.20.1 only), so the screen re-registers it after each page draw. ^/
-	public EditBoxWidget widget() {
-	*///?} elif 1.21.1 {
 	/** The current box. place() can replace it when the width changes, so the screen re-registers it after each page draw. */
 	public EditBoxWidget widget() {
-	//?} else {
-	/*/^* The current box; it is replaced when the page gives it another width, so do not keep it across frames. ^/
-	public EditBoxWidget widget() {
-	*///?}
 		return field;
 	}
 

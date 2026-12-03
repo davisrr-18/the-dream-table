@@ -61,7 +61,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
-//? if <1.21.11 {
 /**
  * Draws the translucent blocks still to be built and the yellow aim marker. The next block glows, or turns red when it is blocked.
  * The whole farm turns red when the server says it can't be built where it was placed.
@@ -77,26 +76,6 @@ import java.util.function.UnaryOperator;
  * the exact rule, so the result matches drawing every part directly.
  */
 public final class GhostRenderer {
-//?} else {
-/*/^*
- * Draws the translucent blocks still to be built and the yellow aim marker. The next block glows, or turns red when it is blocked.
- * The whole farm turns red when the server says it can't be built where it was placed.
- * <p>
- * The parts are split into {@link GhostPlan#CHUNK chunks}. A chunk that is entirely unbuilt and inside the visible layers is
- * baked once into a GPU buffer and redrawn each frame with one tint, passed through the pipeline's {@code ColorModulator}
- * ({@link GhostDraw}), so the pulse needs no rebuild. The chunk with the next block is drawn directly each frame, since its
- * parts change as blocks are placed. A baked chunk is rebuilt only when the visible layer window changes, and first bakes and
- * face builds are spread over frames by {@link #BUDGET}.
- * <p>
- * Parts are not ordered by height (water, lava and plants come after every other block), so a face may be covered by a
- * built block above the window. Baked chunks keep such faces out of their buffer ("seams") and draw them each frame with
- * the exact rule, so the result matches drawing every part directly.
- * <p>
- * Every draw is its own render pass on the main framebuffer (no global state to restore, so nothing can leak into the passes
- * after it); see {@link GhostDraw} for the pipelines.
- ^/
-public final class GhostRenderer {
-*///?}
 	/** Per frame, how long the hologram may spend building faces and baking buffers. */
 	private static final long BUILD_NANOS = 3_000_000L;
 	/** The baked buffers kept, as a number of block parts (about 70 bytes of GPU memory each). */

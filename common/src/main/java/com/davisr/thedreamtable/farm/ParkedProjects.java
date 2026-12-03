@@ -24,7 +24,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-//? if <1.21.11 {
 /**
  * Projects kept for their players when a Dream Table is broken: each player's saved session as the table wrote it, oldest
  * first, kept in the overworld until the player opens a table that holds no project of theirs. Entries are kept as saved
@@ -39,21 +38,6 @@ import java.util.function.Predicate;
  * its owner at that table is not blocked by it, until the owner resumes it, discards it, or the table breaks ({@link #release}).
  */
 public final class ParkedProjects extends PersistentState {
-//?} else {
-/*/^*
- * Projects kept for their players when a Dream Table is broken: each player's saved session as the table wrote it, oldest
- * first, kept in the overworld until the player opens a table that holds no project of theirs. Entries are kept as saved
- * and only read when they are restored, so one this version cannot read stays on record for a later version: whatever the read
- * skips (a malformed player key, a value or list item of the wrong type, a malformed held entry, and projects or players
- * beyond the limits) is kept as raw NBT and written back unchanged, never replacing a readable key. The raw store is bounded
- * too, at {@link #MAX_RAW} entries in all, so a corrupt huge file cannot grow memory without limit; only what exceeds that is dropped.
- * A kept build also reserves its farm's area in the world it stands in ({@link #reserves}) until it is restored, so no other
- * farm can clear its blocks while it waits. The area is derived from the saved spot; nothing extra is written.
- * A restored build is held ({@link #hold}) in the table it came back to: it keeps reserving its area for everyone else, and
- * its owner at that table is not blocked by it, until the owner resumes it, discards it, or the table breaks ({@link #release}).
- ^/
-public final class ParkedProjects extends PersistentState {
-*///?}
 	static final String STATE_KEY = "the_dream_table_parked_projects";
 	//? if <1.21 {
 	//?} elif 1.21.1 {
@@ -243,13 +227,8 @@ public final class ParkedProjects extends PersistentState {
 		return Nbts.hasString(project, "MovedBuildDimension") && FarmTemplates.get(Nbts.getString(project, "SelectedFarm")) == null;
 	}
 
-	//? if <1.21.11 {
 	/** Appends copies of the raw items the list can hold; an item of another type than the list's is left out, since a list holds one type. */
 	private static void appendRaw(NbtList target, @Nullable List<NbtElement> raw) {
-	//?} else {
-	/*/^* Appends copies of the raw items. A 1.21.11 list may hold mixed types, so none is left out. ^/
-	private static void appendRaw(NbtList target, @Nullable List<NbtElement> raw) {
-	*///?}
 		if (raw == null) {
 			return;
 		}
@@ -352,12 +331,7 @@ public final class ParkedProjects extends PersistentState {
 		if (nbt.get("Held") instanceof NbtList holds) {
 			for (NbtElement saved : holds) {
 				NbtCompound entry = saved instanceof NbtCompound compound ? compound : null;
-				//? if <1.21.11 {
 				Identifier world = entry == null ? null : Identifier.tryParse(Nbts.getString(entry, "World"));
-				//?} else {
-				/*// Table must be a real long, as before; Project a compound.
-				Identifier world = entry == null ? null : Identifier.tryParse(Nbts.getString(entry, "World"));
-				*///?}
 				if (state.held.size() < MAX_PLAYERS && world != null && Nbts.containsUuid(entry, "Player") && Nbts.hasLong(entry, "Table")
 						&& Nbts.hasCompound(entry, "Project")) {
 					state.held.add(new Hold(new Seat(Nbts.getUuid(entry, "Player"), world, Nbts.getLong(entry, "Table")), Nbts.getCompound(entry, "Project").copy()));

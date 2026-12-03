@@ -49,28 +49,12 @@ public interface ServerEvents {
 	 */
 	void onExplosion(ExplosionFilter filter);
 
-	//? if <1.21 {
-	/*/^*
-	 * Each time an enderman is about to pick up a block on the server; returning false stops it this time. It must be
-	 * side-effect free and cheap: Forge asks it on every goal check of an empty-handed enderman, before the game's
-	 * random roll, so about once a tick per enderman; Fabric only when the game would start the pickup.
-	 ^/
-	void onEndermanGrief(EndermanCheck check);
-	*///?} elif 1.21.1 {
 	/**
 	 * Each time an enderman is about to pick up a block on the server; returning false stops it this time. It must be
 	 * side-effect free and cheap: NeoForge and Forge ask it on every goal check of an empty-handed enderman, before the game's
 	 * random roll, so about once a tick per enderman; Fabric only when the game would start the pickup.
 	 */
 	void onEndermanGrief(EndermanCheck check);
-	//?} else {
-	/*/^*
-	 * Each time an enderman is about to pick up a block on the server; returning false stops it this time. It must be
-	 * side-effect free and cheap: NeoForge asks it on every goal check of an empty-handed enderman, before the game's
-	 * random roll, so about once a tick per enderman; Forge and Fabric only when the game would start the pickup.
-	 ^/
-	void onEndermanGrief(EndermanCheck check);
-	*///?}
 
 	/**
 	 * When the server builds its command tree (at startup and again on {@code /reload}); the listener adds the mod's commands

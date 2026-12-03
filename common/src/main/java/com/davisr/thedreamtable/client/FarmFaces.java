@@ -73,22 +73,12 @@ public final class FarmFaces {
 		PENDING.values().removeIf(pending -> number - pending.touched > ABANDONED_FRAMES);
 	}
 
-	//? if <1.21.11 {
 	/**
 	 * One block to draw: its build step, where it sits, its final state, and its quads with their tints and the step of
 	 * the solid block covering each, or -1. Chests and other animated blocks have no quads and are drawn as entities;
 	 * {@code fallback} covers blocks without a model.
 	 */
 	public record Part(int step, BlockPos pos, BlockState state, List<BakedQuad> quads, int[] tints, int[] coveredBy, boolean animated, Sprite fallback) {
-	//?} else {
-	/*/^*
-	 * One block to draw: its build step, where it sits, its final state, and its quads with their tints and the step of
-	 * the solid block covering each, or -1. Chests, beds and other blocks drawn through a special model have no quads
-	 * ({@code animated}): the miniature submits them as blocks and the hologram draws {@code fallback}, a cube of the
-	 * particle sprite.
-	 ^/
-	public record Part(int step, BlockPos pos, BlockState state, List<BakedQuad> quads, int[] tints, int[] coveredBy, boolean animated, Sprite fallback) {
-	*///?}
 		public boolean covered(int quad) {
 			return coveredBy[quad] >= 0;
 		}

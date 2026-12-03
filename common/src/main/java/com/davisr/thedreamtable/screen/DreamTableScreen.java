@@ -90,13 +90,8 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	private SearchBox search;
 	private String searchText = "";
 	private FeedbackForm feedback;
-	//? if <1.21.11 {
 	/** The feedback box this screen has registered as a child; FeedbackForm may replace it when its width changes. */
 	private EditBoxWidget feedbackChild;
-	//?} else {
-	/*/^* The feedback box registered as a child; {@link FeedbackForm} replaces its box when the width changes. ^/
-	private EditBoxWidget feedbackChild;
-	*///?}
 	private TablePage selection;
 	private TablePage work;
 	private TablePage requirements;
@@ -203,13 +198,8 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		if (!tabTip) {
 			drawHoveredItem(context, mouseX, mouseY);
 		}
-		//? if <1.21.11 {
 		// Last, so a message is never hidden behind the panel or a tooltip.
 		TableNotices.draw(context, this.textRenderer, false);
-		//?} else {
-		/*// Last of the frame's own drawing, so it is never behind the panel; 1.21.11 defers tooltips, so one drawn near the top covers it.
-		TableNotices.draw(context, this.textRenderer, false);
-		*///?}
 	}
 
 	/** The name (and a note such as the count) of an item icon the page marked as hovered, in vanilla's item style. */
@@ -721,13 +711,8 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		}
 	}
 
-	//? if <1.21.11 {
 	/** Re-registers the feedback box when FeedbackForm replaced it during the page draw, and keeps the keyboard focus on it. */
 	private void syncFeedbackChild() {
-	//?} else {
-	/*/^* The form replaces its box when the page gives it another width: move the registration and the focus to the new one. ^/
-	private void syncFeedbackChild() {
-	*///?}
 		EditBoxWidget current = feedback.widget();
 		if (current == feedbackChild) {
 			return;
