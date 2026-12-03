@@ -159,7 +159,6 @@ public final class FarmPage implements TablePage {
 				ui.message("gui.the_dream_table.repair_busy");
 				return true;
 			}
-			ui.handler().preview(farm.designId(), DreamTableScreenHandler.PAGE_WORK);
 			LoadedFarmsView.care(ui.handler().getTablePos(), farm.key(), FarmCarePayload.Action.REPAIR);
 			ui.actions().click();
 			return true;

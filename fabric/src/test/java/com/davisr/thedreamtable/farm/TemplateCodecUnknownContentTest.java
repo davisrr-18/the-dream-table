@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Pins how a design that names content this game doesn't have (a removed mod) decodes. */
@@ -53,16 +54,28 @@ class TemplateCodecUnknownContentTest {
 	}
 
 	@Test
-	void unknownBlockBecomesAir() {
+	void unknownBlockThrows() {
 		NbtList palette = new NbtList();
 		palette.add(named("Name", "gone_mod:mystery_block"));
+		palette.add(named("Name", "minecraft:stone"));
+
+		assertThrows(IllegalArgumentException.class,
+				() -> TemplateCodec.decode("test", design(palette, new NbtList(), new NbtList(), new int[]{0, 1}, new int[]{-1, -1})));
+	}
+
+	@Test
+	void realAirAndNoItemDecodeAsBefore() {
+		NbtList palette = new NbtList();
+		palette.add(named("Name", "minecraft:air"));
 		palette.add(named("Name", "minecraft:stone"));
 
 		FarmTemplate template = TemplateCodec.decode("test", design(palette, new NbtList(), new NbtList(), new int[]{0, 1}, new int[]{-1, -1}));
 
 		assertEquals(2, template.steps().size());
 		assertTrue(template.steps().get(0).state().isOf(Blocks.AIR));
+		assertNull(template.steps().get(0).item());
 		assertTrue(template.steps().get(1).state().isOf(Blocks.STONE));
+		assertNull(template.steps().get(1).item());
 	}
 
 	@Test
@@ -80,27 +93,47 @@ class TemplateCodecUnknownContentTest {
 	}
 
 	@Test
-	void unknownItemInTheMaterialsBecomesTheAirItem() {
+	void unknownItemInTheMaterialsThrows() {
 		NbtList palette = new NbtList();
 		palette.add(named("Name", "minecraft:stone"));
 		NbtList items = new NbtList();
 		items.add(NbtString.of("gone_mod:mystery_item"));
 
-		FarmTemplate template = TemplateCodec.decode("test", design(palette, items, new NbtList(), new int[]{0}, new int[]{0}));
-
-		assertEquals(1, template.steps().size());
-		assertSame(Items.AIR, template.steps().get(0).item());
+		assertThrows(IllegalArgumentException.class,
+				() -> TemplateCodec.decode("test", design(palette, items, new NbtList(), new int[]{0}, new int[]{0})));
 	}
 
 	@Test
-	void malformedItemIdBecomesNoItem() {
+	void malformedItemIdThrows() {
 		NbtList palette = new NbtList();
 		palette.add(named("Name", "minecraft:stone"));
 		NbtList items = new NbtList();
 		items.add(NbtString.of("Not A Valid Id!"));
 
-		FarmTemplate template = TemplateCodec.decode("test", design(palette, items, new NbtList(), new int[]{0}, new int[]{0}));
+		assertThrows(IllegalArgumentException.class,
+				() -> TemplateCodec.decode("test", design(palette, items, new NbtList(), new int[]{0}, new int[]{0})));
+	}
 
-		assertNull(template.steps().get(0).item());
+	@Test
+	void legacy1201RenamedIdsDecodeInLaterVersions() {
+		NbtList palette = new NbtList();
+		palette.add(named("Name", "minecraft:grass"));
+		palette.add(named("Name", "minecraft:stone"));
+		NbtList items = new NbtList();
+		items.add(NbtString.of("minecraft:grass"));
+		items.add(NbtString.of("minecraft:scute"));
+
+		FarmTemplate template = TemplateCodec.decode("test", design(palette, items, new NbtList(), new int[]{0, 1}, new int[]{0, 1}));
+
+		assertEquals(2, template.steps().size());
+		//? if <1.21 {
+		/*assertTrue(template.steps().get(0).state().isOf(Blocks.GRASS));
+		assertSame(Items.GRASS, template.steps().get(0).item());
+		assertSame(Items.SCUTE, template.steps().get(1).item());
+		*///?} else {
+		assertTrue(template.steps().get(0).state().isOf(Blocks.SHORT_GRASS));
+		assertSame(Items.SHORT_GRASS, template.steps().get(0).item());
+		assertSame(Items.TURTLE_SCUTE, template.steps().get(1).item());
+		//?}
 	}
 }

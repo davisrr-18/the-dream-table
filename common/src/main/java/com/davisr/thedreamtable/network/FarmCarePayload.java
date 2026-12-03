@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
@@ -24,6 +25,7 @@ import net.minecraft.util.math.BlockPos;
 /** A My Farms action addressed by the farm's stable key, never by its current place in a changing list. */
 public record FarmCarePayload(BlockPos table, String key, Action action) implements CustomPayload {
 	private static final int MAX_KEY_LENGTH = 256;
+	static final RequestThrottle THROTTLE = new RequestThrottle(2, RequestThrottle.DEFAULT_WINDOW_TICKS);
 	public static final Id<FarmCarePayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "farm_care"));
 	public static final PacketCodec<RegistryByteBuf, FarmCarePayload> CODEC = PacketCodec.of(
 			(payload, buf) -> {
@@ -38,19 +40,24 @@ public record FarmCarePayload(BlockPos table, String key, Action action) impleme
 	}
 
 	public static void register() {
+		THROTTLE.forgetOnDisconnect();
 		Platform.network().registerClientToServer(ID, CODEC, (payload, player) -> handle(player, payload));
 	}
 
 	private static void handle(ServerPlayerEntity player, FarmCarePayload payload) {
-		FarmAction action = switch (payload.action()) {
-			case REPAIR -> FarmAction.REPAIR;
-			case TAKE_DOWN -> FarmAction.TAKE_DOWN;
-			case FORGET -> FarmAction.FORGET;
-		};
 		FarmActionResultPayload.Action resultAction = switch (payload.action()) {
 			case REPAIR -> FarmActionResultPayload.Action.REPAIR;
 			case TAKE_DOWN -> FarmActionResultPayload.Action.TAKE_DOWN;
 			case FORGET -> FarmActionResultPayload.Action.FORGET;
+		};
+		if (!THROTTLE.allow(player.getUuid(), Entities.server(player).getTicks())) {
+			FarmNetwork.result(player, payload.key(), resultAction, FarmActionResultPayload.Result.BUSY);
+			return;
+		}
+		FarmAction action = switch (payload.action()) {
+			case REPAIR -> FarmAction.REPAIR;
+			case TAKE_DOWN -> FarmAction.TAKE_DOWN;
+			case FORGET -> FarmAction.FORGET;
 		};
 		FarmNetwork.Checked checked = FarmNetwork.authorize(player, payload.table(), payload.key(), action, resultAction);
 		if (checked == null) {

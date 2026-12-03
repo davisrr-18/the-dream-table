@@ -308,6 +308,22 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
 	//?}
 		layout();
+		//? if <1.21 {
+		/*if (feedback.usable() && feedback.widget().isMouseOver(mouseX, mouseY)
+				&& feedback.widget().mouseScrolled(mouseX, mouseY, verticalAmount)) {
+			return true;
+		}
+		*///?} elif 1.21.1 {
+		if (feedback.usable() && feedback.widget().isMouseOver(mouseX, mouseY)
+				&& feedback.widget().mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount)) {
+			return true;
+		}
+		//?} else {
+		/*if (feedback.takes(mouseX, mouseY)
+				&& feedback.widget().mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount)) {
+			return true;
+		}
+		*///?}
 		if (view.scrollBy(verticalAmount)) {
 			layout();
 			return true;

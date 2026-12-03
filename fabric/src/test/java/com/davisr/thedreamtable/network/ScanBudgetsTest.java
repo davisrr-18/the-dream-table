@@ -93,4 +93,12 @@ class ScanBudgetsTest {
 		recent.put(ALICE, "question", new Object(), 5000);
 		assertNull(recent.get(ALICE, "question", 10));
 	}
+
+	@Test
+	void farmCareAllowsOnlyItsBudgetPerWindow() {
+		assertTrue(FarmCarePayload.THROTTLE.allow(ALICE, 100));
+		assertTrue(FarmCarePayload.THROTTLE.allow(ALICE, 101));
+		assertFalse(FarmCarePayload.THROTTLE.allow(ALICE, 102));
+		assertTrue(FarmCarePayload.THROTTLE.allow(ALICE, 100 + RequestThrottle.DEFAULT_WINDOW_TICKS));
+	}
 }

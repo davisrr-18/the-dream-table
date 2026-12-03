@@ -86,7 +86,7 @@ public record CheckPlacementPayload(BlockPos table, BlockPos anchor, Direction f
 			if (player.squaredDistanceTo(payload.table().toCenterPos()) > MAX_DISTANCE * MAX_DISTANCE || !(Entities.world(player) instanceof ServerWorld world)) {
 				return;
 			}
-			if (!(world.getBlockEntity(payload.table()) instanceof DreamTableBlockEntity blockEntity)) {
+			if (!world.isChunkLoaded(payload.table()) || !(world.getBlockEntity(payload.table()) instanceof DreamTableBlockEntity blockEntity)) {
 				return;
 			}
 			TableSession table = blockEntity.payloadSession(player);

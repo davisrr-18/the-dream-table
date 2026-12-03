@@ -151,7 +151,6 @@ public final class WorkPage implements TablePage {
 
 	private void discardNow() {
 		armedFarm = null;
-		ui.handler().preview("", DreamTableScreenHandler.PAGE_SELECT);
 		DreamTableHologram.clear();
 		ui.actions().press(DreamTableScreenHandler.BUTTON_DISCARD);
 	}

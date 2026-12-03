@@ -9,10 +9,6 @@ import com.davisr.thedreamtable.farm.schematic.SignText;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
-//? if <1.21.11 {
-//?} else {
-/*import net.minecraft.item.Items;
-*///?}
 import net.minecraft.nbt.NbtCompound;
 //? if <1.21.11 {
 import net.minecraft.nbt.NbtElement;
@@ -121,10 +117,14 @@ public final class TemplateCodec {
 		List<BlockState> states = new ArrayList<>();
 		//? if <1.21.11 {
 		for (int index = 0; index < palette.size(); index++) {
-			states.add(NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), palette.getCompound(index)));
+			NbtCompound entry = migrateBlock(palette.getCompound(index));
+			requireBlock(entry);
+			states.add(NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), entry));
 		//?} else {
 		/*for (NbtCompound entry : Nbts.compounds(nbt, "Palette")) {
-			states.add(NbtHelper.toBlockState(Registries.BLOCK, DataFixes.blockState(entry, from)));
+			NbtCompound fixed = migrateBlock(DataFixes.blockState(entry, from));
+			requireBlock(fixed);
+			states.add(NbtHelper.toBlockState(Registries.BLOCK, fixed));
 		*///?}
 		}
 		//? if <1.21.11 {
@@ -134,13 +134,10 @@ public final class TemplateCodec {
 		List<Item> items = new ArrayList<>();
 		//? if <1.21.11 {
 		for (int index = 0; index < itemIds.size(); index++) {
-			Identifier itemId = Identifier.tryParse(itemIds.getString(index));
-			items.add(itemId == null ? null : Registries.ITEM.get(itemId));
+			items.add(requireItem(migrateItem(itemIds.getString(index))));
 		//?} else {
 		/*for (String raw : Nbts.strings(nbt, "Items")) {
-			Identifier itemId = Identifier.tryParse(DataFixes.itemName(raw, from));
-			// An item this game no longer has reads as air, as the registry's default did before 1.21.2 (get is nullable now).
-			items.add(itemId == null ? null : Registries.ITEM.getOptionalValue(itemId).orElse(Items.AIR));
+			items.add(requireItem(migrateItem(DataFixes.itemName(raw, from))));
 		*///?}
 		}
 		//? if <1.21.11 {
@@ -197,5 +194,46 @@ public final class TemplateCodec {
 			}
 		}
 		return FarmTemplate.of(id, steps);
+	}
+
+	private static NbtCompound migrateBlock(NbtCompound entry) {
+		//? if <1.21 {
+		/*return entry;
+		*///?} else {
+		if ("minecraft:grass".equals(Nbts.getString(entry, "Name"))) {
+			NbtCompound copy = entry.copy();
+			copy.putString("Name", "minecraft:short_grass");
+			return copy;
+		}
+		return entry;
+		//?}
+	}
+
+	private static String migrateItem(String raw) {
+		//? if <1.21 {
+		/*return raw;
+		*///?} else {
+		return switch (raw) {
+			case "minecraft:grass" -> "minecraft:short_grass";
+			case "minecraft:scute" -> "minecraft:turtle_scute";
+			default -> raw;
+		};
+		//?}
+	}
+
+	private static void requireBlock(NbtCompound entry) {
+		String raw = Nbts.getString(entry, "Name");
+		Identifier id = Identifier.tryParse(raw);
+		if (id == null || !Registries.BLOCK.containsId(id)) {
+			throw new IllegalArgumentException("Unknown block in palette: " + raw);
+		}
+	}
+
+	private static Item requireItem(String raw) {
+		Identifier id = Identifier.tryParse(raw);
+		if (id == null || !Registries.ITEM.containsId(id)) {
+			throw new IllegalArgumentException("Unknown item in palette: " + raw);
+		}
+		return Registries.ITEM.get(id);
 	}
 }

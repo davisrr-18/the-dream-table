@@ -5,9 +5,11 @@ import com.davisr.thedreamtable.network.TableNoticePayload;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.block.entity.MaterialLedger;
 import com.davisr.thedreamtable.farm.alert.FarmAlerts;
+import net.minecraft.block.BedBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.enums.BedPart;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.vehicle.AbstractMinecartEntity;
@@ -267,13 +269,69 @@ public final class FarmDismantler {
 			return false;
 		}
 		BlockState current = world.getBlockState(pos);
-		if (!BlockMatch.stillFarm(current, expected(step, swaps, site))) {
+		BlockState expected = expected(step, swaps, site);
+		if (!BlockMatch.stillFarm(current, expected)) {
 			return true;
+		}
+		// Remove both halves of a bed in the same batch before settle() sends neighbor updates.
+		int partner = findBedPartner(template, site, placed, index, pos, expected);
+		if (partner >= 0) {
+			FarmStep partnerStep = template.steps().get(partner);
+			BlockPos partnerPos = site.target(template, partnerStep);
+			ChunkKeeper.keepSpot(world, partnerPos);
+			if (!world.isChunkLoaded(partnerPos)) {
+				return false;
+			}
+			BlockState partnerExpected = expected(partnerStep, swaps, site);
+			BlockState partnerCurrent = world.getBlockState(partnerPos);
+			if (BlockMatch.stillFarm(partnerCurrent, partnerExpected)) {
+				if (!BuildPermission.canBreak(world, player, pos, current)
+						|| !BuildPermission.canBreak(world, player, partnerPos, partnerCurrent)) {
+					standing.set(index);
+					standing.set(partner);
+					return true;
+				}
+				breakBlock(world, step, index, pos, expected, current, batch);
+				breakBlock(world, partnerStep, partner, partnerPos, partnerExpected, partnerCurrent, batch);
+				return true;
+			}
 		}
 		if (!BuildPermission.canBreak(world, player, pos, current)) {
 			standing.set(index);
 			return true;
 		}
+		breakBlock(world, step, index, pos, expected, current, batch);
+		return true;
+	}
+
+	static int findBedPartner(FarmTemplate template, FarmSite site, BitSet placed, int index, BlockPos pos, BlockState expected) {
+		if (!(expected.getBlock() instanceof BedBlock)
+				|| !expected.contains(BedBlock.FACING)
+				|| !expected.contains(BedBlock.PART)) {
+			return -1;
+		}
+		Direction towardsOther = expected.get(BedBlock.PART) == BedPart.FOOT
+				? expected.get(BedBlock.FACING)
+				: expected.get(BedBlock.FACING).getOpposite();
+		BlockPos otherPos = pos.offset(towardsOther);
+		List<FarmStep> steps = template.steps();
+		for (int i = 0; i < steps.size(); i++) {
+			if (i == index || !placed.get(i)) {
+				continue;
+			}
+			FarmStep candidate = steps.get(i);
+			if (candidate.isEntity() || candidate.state() == null) {
+				continue;
+			}
+			if (site.target(template, candidate).equals(otherPos)) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private void breakBlock(ServerWorld world, FarmStep step, int index, BlockPos pos,
+			BlockState expected, BlockState current, Batch batch) {
 		if (!current.getFluidState().isEmpty()) {
 			batch.liquids.add(pos);
 		}
@@ -287,7 +345,7 @@ public final class FarmDismantler {
 			world.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
 			gone = true;
 		} finally {
-			if (gone || !BlockMatch.stillFarm(world.getBlockState(pos), expected(step, swaps, site))) {
+			if (gone || !BlockMatch.stillFarm(world.getBlockState(pos), expected)) {
 				boolean first = batch.removed == 0;
 				batch.removed++;
 				// Water, and lava or powder snow placed since they too hand back their empty bucket, refund nothing; see FarmSpawns.recordsAsPaid.
@@ -300,7 +358,6 @@ public final class FarmDismantler {
 				}
 			}
 		}
-		return true;
 	}
 
 	/**

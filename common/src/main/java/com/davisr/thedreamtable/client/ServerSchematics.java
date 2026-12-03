@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.client;
 
+import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
 import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.farm.ImportNote;
@@ -49,7 +50,11 @@ public final class ServerSchematics {
 		});
 		Platform.clientNetwork().registerReceiver(ServerSchematicsPayload.Farm.ID, payload -> {
 			if (!onThisComputer(MinecraftClient.getInstance())) {
-				FarmTemplates.putRemote(TemplateCodec.decode(payload.id(), payload.data()), payload.version());
+				try {
+					FarmTemplates.putRemote(TemplateCodec.decode(payload.id(), payload.data()), payload.version());
+				} catch (RuntimeException bad) {
+					TheDreamTableMod.LOGGER.warn("Ignoring unreadable server schematic '{}'", payload.id(), bad);
+				}
 			}
 		});
 		FarmTemplates.onMissing(ServerSchematics::request);
