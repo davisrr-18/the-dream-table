@@ -166,36 +166,39 @@ def make_icon(table_model, size):
     return bg.convert("RGB")
 
 
-def make_cover(table_model):
-    w, h = 1024, 1024
-    bg = blueprint_bg(w, h, (w // 2, 415), 390, grid=48, seed="cover-1024")
-    table = R.render(table_model, size=720, yaw=225, pitch=30, scale=0.56, lift=2.6, supersample=3)
-    table_sh = drop_shadow(table, offset=(0, 14), radius=18, opacity=150)
-    bg.alpha_composite(table_sh, ((w - table_sh.width) // 2, 54))
+def make_cover(table_model, size=1024):
+    s = size / 1024
+    p = lambda v: round(v * s)
+    w = h = size
+    bg = blueprint_bg(w, h, (w // 2, p(415)), p(390), grid=p(48), seed="cover-1024")
+    table = R.render(table_model, size=p(720), yaw=225, pitch=30, scale=0.56, lift=2.6, supersample=3)
+    table_sh = drop_shadow(table, offset=(0, p(14)), radius=p(18), opacity=150)
+    bg.alpha_composite(table_sh, ((w - table_sh.width) // 2, p(54)))
 
     d = ImageDraw.Draw(bg)
     # Bottom blueprint title bar
-    d.rectangle([0, 0, w - 1, h - 1], outline=NAVY, width=8)
-    d.rectangle([8, 8, w - 9, h - 9], outline=BLUE, width=4)
-    corner_ticks(d, w, h, inset=28, length=34, width=4, color=CYAN_SOFT)
+    b_outer = p(8)
+    d.rectangle([0, 0, w - 1, h - 1], outline=NAVY, width=b_outer)
+    d.rectangle([b_outer, b_outer, w - 1 - b_outer, h - 1 - b_outer], outline=BLUE, width=p(4))
+    corner_ticks(d, w, h, inset=p(28), length=p(34), width=p(4), color=CYAN_SOFT)
 
-    f_title = font(FONT_XB, 66)
-    f_sub = font(FONT_B, 25)
+    f_title = font(FONT_XB, p(66))
+    f_sub = font(FONT_B, p(25))
     title = "THE DREAM TABLE"
     tb = d.textbbox((0, 0), title, font=f_title)
     tx = (w - (tb[2] - tb[0])) // 2
-    ty = 808
-    d.text((tx + 4, ty + 4), title, font=f_title, fill=NAVY_DARK)
+    ty = p(808)
+    d.text((tx + p(4), ty + p(4)), title, font=f_title, fill=NAVY_DARK)
     d.text((tx, ty), title, font=f_title, fill=WHITE)
 
     # Thin cyan accent line
-    d.rectangle([w // 2 - 190, ty + 84, w // 2 + 190, ty + 88], fill=CYAN)
+    d.rectangle([w // 2 - p(190), ty + p(84), w // 2 + p(190), ty + p(88)], fill=CYAN)
 
     sub = "Pick a build. Place the hologram. Watch it build itself."
     sb = d.textbbox((0, 0), sub, font=f_sub)
     sx = (w - (sb[2] - sb[0])) // 2
-    sy = ty + 104
-    d.text((sx + 2, sy + 2), sub, font=f_sub, fill=NAVY_DARK)
+    sy = ty + p(104)
+    d.text((sx + p(2), sy + p(2)), sub, font=f_sub, fill=NAVY_DARK)
     d.text((sx, sy), sub, font=f_sub, fill=CYAN_SOFT)
     return bg.convert("RGB")
 
@@ -372,24 +375,284 @@ def make_gallery_builds(table_model):
             d.text((cx + 26, ey + 52), "Remade smelters +", font=font(FONT_M, 15), fill=WHITE)
             d.text((cx + 26, ey + 74), "Auto Smoker Smelter", font=font(FONT_M, 15), fill=CYAN_SOFT)
 
-    # Bottom feature strip
+    # Bottom feature strip (text-only explanation cards)
     by = 574
     features = [
-        (render_block_icon("minecraft:block/structure_block", "minecraft:block/structure_block", 40), "My Schematics", ".nbt, .schem, .litematic"),
-        (render_item_icon("minecraft:item/spyglass", 40), "Capture Area", "Save builds in-world"),
-        (render_item_icon("minecraft:item/book", 40), "Build Queue", "Line up to 8 builds"),
-        (render_item_icon("minecraft:item/lapis_lazuli", 40), "My Builds", "Keep Loaded & Repair"),
+        ("My Schematics", ".nbt, .schem & .litematic"),
+        ("Capture Area", "Save builds in-world"),
+        ("Build Queue", "Line up to 8 builds"),
+        ("My Builds", "Keep Loaded & Repair"),
     ]
     fw = 286
-    f_desc = font(FONT_M, 13)
-    for idx, (icon, title, desc) in enumerate(features):
+    f_desc = font(FONT_M, 15)
+    for idx, (title, desc) in enumerate(features):
         fx = x0 + idx * (fw + col_gap)
         draw_frame_box(d, (fx, by, fx + fw, by + 114), BLUE_DEEP, outer=NAVY, mid=CYAN, shadow=None, border=3)
-        bg.alpha_composite(icon, (fx + 16, by + 37))
-        d.text((fx + 66, by + 28), title, font=f_cat, fill=WHITE)
-        d.text((fx + 66, by + 58), desc, font=f_desc, fill=CYAN_SOFT)
-        assert fx + 66 + d.textlength(title, font=f_cat) <= fx + fw - 12, title
-        assert fx + 66 + d.textlength(desc, font=f_desc) <= fx + fw - 12, desc
+        d.text((fx + 20, by + 28), title, font=f_cat, fill=WHITE)
+        d.text((fx + 20, by + 58), desc, font=f_desc, fill=CYAN_SOFT)
+        assert fx + 20 + d.textlength(title, font=f_cat) <= fx + fw - 16, title
+        assert fx + 20 + d.textlength(desc, font=f_desc) <= fx + fw - 16, desc
+
+    return bg.convert("RGB")
+
+
+def draw_keycap(draw, x, y, label, f, fill=NAVY_DARK, border=CYAN, fg=WHITE, min_w=42):
+    tw = draw.textlength(label, font=f)
+    w = max(min_w, int(tw) + 22)
+    h = 36
+    draw.rectangle([x, y, x + w, y + h], fill=fill, outline=border, width=2)
+    draw.rectangle([x + 2, y + h - 4, x + w - 2, y + h - 2], fill=BLUE)
+    draw.text((x + (w - tw) / 2, y + 7), label, font=f, fill=fg)
+    return w
+
+
+def make_gallery_placement(table_model):
+    w, h = 1280, 720
+    bg = blueprint_bg(w, h, (350, 390), 340, grid=40, seed="gallery-placement")
+    d = ImageDraw.Draw(bg)
+    d.rectangle([0, 0, w - 1, h - 1], outline=NAVY, width=6)
+    d.rectangle([6, 6, w - 7, h - 7], outline=BLUE, width=3)
+
+    # Top banner
+    d.rectangle([28, 24, w - 28, 106], fill=BLUE, outline=NAVY, width=4)
+    d.rectangle([32, 28, w - 32, 32], fill=CYAN_SOFT)
+    mini = R.render(table_model, size=72, yaw=225, pitch=30, scale=0.56, lift=2.6, supersample=2)
+    bg.alpha_composite(mini, (44, 29))
+
+    f_title = font(FONT_XB, 30)
+    f_sub = font(FONT_M, 17)
+    f_h2 = font(FONT_XB, 21)
+    f_item = font(FONT_B, 17)
+    f_body = font(FONT_M, 15)
+    f_key = font(FONT_XB, 16)
+
+    d.text((130, 35), "HOLOGRAM PLACEMENT & MAP MODE", font=f_title, fill=WHITE)
+    d.text((130, 72), "Preview the full footprint, rotate & mirror in 8 orientations before placing a single block", font=f_sub, fill=CYAN_SOFT)
+
+    # Left: Isometric holographic footprint diagram
+    box_l = (38, 130, 668, 686)
+    draw_frame_box(d, box_l, NAVY_DARK, outer=NAVY, mid=BLUE, shadow=None, border=3)
+    # Isometric ground grid inside left panel
+    cx, cy = 353, 382
+    for i in range(-4, 5):
+        # Grid lines
+        p1 = (cx + i * 24 - 4 * 24, cy + i * 12 + 4 * 12)
+        p2 = (cx + i * 24 + 4 * 24, cy + i * 12 - 4 * 12)
+        d.line([p1, p2], fill=(18, 62, 108), width=1)
+        p3 = (cx - 4 * 24 + i * 24, cy - 4 * 12 - i * 12)
+        p4 = (cx + 4 * 24 + i * 24, cy + 4 * 12 - i * 12)
+        d.line([p3, p4], fill=(18, 62, 108), width=1)
+
+    # Green valid footprint diamond
+    poly = [(cx, cy - 102), (cx + 196, cy - 4), (cx, cy + 94), (cx - 196, cy - 4)]
+    d.polygon(poly, fill=(14, 72, 54), outline=(74, 222, 128), width=3)
+    # Ghost blocks inside footprint (tiny isometric cubes)
+    ghost = render_block_icon("minecraft:block/moss_block", "minecraft:block/moss_block", 44)
+    glass = render_block_icon("minecraft:block/glass", "minecraft:block/glass", 44)
+    for gx, gy, ico in [(cx - 48, cy - 32, ghost), (cx + 10, cy - 32, ghost), (cx - 19, cy - 60, glass), (cx - 19, cy - 4, glass)]:
+        bg.alpha_composite(ico, (gx - ico.width // 2, gy - ico.height // 2))
+
+    # Table beside the footprint (above legend)
+    table_small = R.render(table_model, size=104, yaw=225, pitch=30, scale=0.56, lift=2.6, supersample=2)
+    bg.alpha_composite(table_small, (cx - 246, cy + 28))
+    d.text((64, 152), "LIVE WORLD HOLOGRAM", font=f_h2, fill=CYAN_SOFT)
+    d.text((64, 182), "Color shows server check before you build:", font=f_body, fill=(205, 226, 246))
+
+    # Legend pills at bottom of left panel
+    pills = [
+        ((74, 222, 128), "GREEN: Ready to build"),
+        ((248, 113, 113), "RED: Overlap / Protected / Border"),
+        ((56, 190, 251), "BLUE: Queued build outline"),
+    ]
+    py = 576
+    for col, txt in pills:
+        d.rectangle([62, py, 78, py + 16], fill=col)
+        d.text((90, py - 1), txt, font=f_item, fill=WHITE)
+        py += 28
+
+    # Right: Controls & Placement features
+    box_r = (692, 130, 1242, 686)
+    draw_frame_box(d, box_r, CREAM, outer=NAVY, mid=BLUE, shadow=CREAM_SHADE, border=3)
+    d.rectangle([698, 136, 1236, 184], fill=BLUE)
+    d.text((718, 149), "PLACEMENT CONTROLS", font=f_h2, fill=WHITE)
+
+    controls = [
+        ("R-CLICK", "Anchor Hologram", "Lock or move the build spot on any block."),
+        ("R", "Rotate 90°", "Turn the build around its geometric center."),
+        ("M", "Mirror", "Flip left-to-right; 8 orientations saved."),
+        ("H", "Toggle Layers", "Show active + next layer, or whole build."),
+        ("G", "Top-Down Map Mode", "Free overhead camera to aim large builds."),
+        ("K", "Capture Area", "Mark two corners to save a world structure."),
+    ]
+    cy_row = 204
+    for key_lbl, title, desc in controls:
+        d.rectangle([714, cy_row, 1220, cy_row + 70], fill=CARD, outline=BLUE, width=2)
+        kw = draw_keycap(d, 728, cy_row + 17, key_lbl, f_key, min_w=46)
+        tx = 728 + kw + 14
+        f_desc = font(FONT_M, 14)
+        d.text((tx, cy_row + 12), title, font=f_item, fill=INK)
+        d.text((tx, cy_row + 38), desc, font=f_desc, fill=MUTED)
+        assert tx + d.textlength(title, font=f_item) <= 1208, title
+        assert tx + d.textlength(desc, font=f_desc) <= 1208, desc
+        cy_row += 78
+
+    return bg.convert("RGB")
+
+
+def make_gallery_delivery_menu(table_model):
+    w, h = 1280, 720
+    bg = blueprint_bg(w, h, (640, 360), 420, grid=40, seed="gallery-menu")
+    d = ImageDraw.Draw(bg)
+    d.rectangle([0, 0, w - 1, h - 1], outline=NAVY, width=6)
+    d.rectangle([6, 6, w - 7, h - 7], outline=BLUE, width=3)
+
+    d.rectangle([28, 24, w - 28, 106], fill=BLUE, outline=NAVY, width=4)
+    d.rectangle([32, 28, w - 32, 32], fill=CYAN_SOFT)
+    mini = R.render(table_model, size=72, yaw=225, pitch=30, scale=0.56, lift=2.6, supersample=2)
+    bg.alpha_composite(mini, (44, 29))
+
+    f_title = font(FONT_XB, 30)
+    f_sub = font(FONT_M, 17)
+    f_h2 = font(FONT_XB, 20)
+    f_item = font(FONT_B, 17)
+    f_body = font(FONT_M, 15)
+
+    d.text((130, 35), "TABLE MENU, DELIVERY & MATERIAL SWAPS", font=f_title, fill=WHITE)
+    d.text((130, 72), "Deliver from inventory or nearby chests, swap block styles, and tune build speed", font=f_sub, fill=CYAN_SOFT)
+
+    # Left card: Adaptive 4-Tab Menu & Delivery
+    draw_frame_box(d, (38, 130, 628, 686), CREAM, outer=NAVY, mid=BLUE, shadow=CREAM_SHADE, border=3)
+    d.rectangle([44, 136, 622, 184], fill=BLUE)
+    d.text((64, 149), "REQUIREMENTS & DELIVERY", font=f_h2, fill=WHITE)
+
+    # Mock 4 tabs strip
+    gear_icon = render_item_icon("the_dream_table:gui/gear", 22)
+    tabs = [
+        (render_block_icon("minecraft:block/oak_planks", "minecraft:block/oak_planks", 22), "Build", True),
+        (render_block_icon("minecraft:block/lodestone_top", "minecraft:block/lodestone_side", 22), "My Builds", False),
+        (render_item_icon("minecraft:item/book", 22), "My Schematics", False),
+        (gear_icon, "Settings", False),
+    ]
+    tx = 56
+    ty = 198
+    for icon, label, active in tabs:
+        tw = int(d.textlength(label, font=font(FONT_B, 14))) + 44
+        d.rectangle([tx, ty, tx + tw, ty + 34], fill=CARD if active else (228, 220, 205), outline=CYAN if active else BLUE, width=2)
+        bg.alpha_composite(icon, (tx + 7, ty + 6))
+        d.text((tx + 33, ty + 9), label, font=font(FONT_B, 14), fill=INK)
+        tx += tw + 6
+
+    delivery_rows = [
+        ("Material Slots", "Drop or shift-click items; partial builds pause safely."),
+        ("Deliver All", "Pull every needed item from your inventory in one click."),
+        ("Deliver From Nearby", "Pull from chests & barrels within 6 blocks (skips locks)."),
+        ("Free Water & Creative", "Nearby infinite water fills water steps automatically."),
+    ]
+    ry = 250
+    for title, desc in delivery_rows:
+        d.rectangle([56, ry, 610, ry + 88], fill=CARD, outline=BLUE, width=2)
+        d.rectangle([56, ry, 62, ry + 88], fill=BLUE)
+        d.text((78, ry + 18), title, font=f_item, fill=INK)
+        d.text((78, ry + 47), desc, font=f_body, fill=MUTED)
+        assert 78 + d.textlength(desc, font=f_body) <= 600, desc
+        ry += 104
+
+    # Right card: Swaps & Build Speeds
+    draw_frame_box(d, (652, 130, 1242, 686), CREAM, outer=NAVY, mid=BLUE, shadow=CREAM_SHADE, border=3)
+    d.rectangle([658, 136, 1236, 184], fill=BLUE)
+    d.text((678, 149), "MATERIAL SWAPS & BUILD SPEEDS", font=f_h2, fill=WHITE)
+
+    # Material Swaps box
+    d.rectangle([670, 200, 1224, 344], fill=CARD, outline=BLUE, width=2)
+    d.text((688, 214), "Material Swaps (Shape-Matched)", font=f_item, fill=INK)
+    d.text((688, 240), "Swap planks, glass, stairs, slabs or beds before use.", font=f_body, fill=MUTED)
+    oak = render_block_icon("minecraft:block/oak_planks", "minecraft:block/oak_planks", 44)
+    spruce = render_block_icon("minecraft:block/oak_log_top", "minecraft:block/oak_log", 44)
+    glass = render_block_icon("minecraft:block/glass", "minecraft:block/glass", 44)
+    bg.alpha_composite(oak, (694, 278))
+    d.text((750, 290), "->", font=f_h2, fill=BLUE)
+    bg.alpha_composite(spruce, (790, 278))
+    d.text((854, 290), "or", font=f_body, fill=MUTED)
+    bg.alpha_composite(glass, (890, 278))
+    d.text((948, 290), "Old items returned", font=f_body, fill=INK)
+
+    speeds = [
+        ("Slow (25%)", "64 blocks/s default · Gentle on servers"),
+        ("Normal (50%)", "128 blocks/s default · Balanced pace"),
+        ("Fast (100%) + Custom", "Up to 256 blocks/s · Or slider 1%–100%"),
+    ]
+    sy = 364
+    for title, desc in speeds:
+        d.rectangle([670, sy, 1224, sy + 88], fill=CARD, outline=BLUE, width=2)
+        d.rectangle([670, sy, 676, sy + 88], fill=BLUE)
+        d.text((692, sy + 18), title, font=f_item, fill=INK)
+        d.text((692, sy + 47), desc, font=f_body, fill=MUTED)
+        assert 692 + d.textlength(desc, font=f_body) <= 1214, desc
+        sy += 104
+
+    return bg.convert("RGB")
+
+
+def make_gallery_my_builds(table_model):
+    w, h = 1280, 720
+    bg = blueprint_bg(w, h, (640, 360), 420, grid=40, seed="gallery-mybuilds")
+    d = ImageDraw.Draw(bg)
+    d.rectangle([0, 0, w - 1, h - 1], outline=NAVY, width=6)
+    d.rectangle([6, 6, w - 7, h - 7], outline=BLUE, width=3)
+
+    d.rectangle([28, 24, w - 28, 106], fill=BLUE, outline=NAVY, width=4)
+    d.rectangle([32, 28, w - 32, 32], fill=CYAN_SOFT)
+    mini = R.render(table_model, size=72, yaw=225, pitch=30, scale=0.56, lift=2.6, supersample=2)
+    bg.alpha_composite(mini, (44, 29))
+
+    f_title = font(FONT_XB, 30)
+    f_sub = font(FONT_M, 17)
+    f_h2 = font(FONT_XB, 20)
+    f_item = font(FONT_B, 17)
+    f_body = font(FONT_M, 15)
+
+    d.text((130, 35), "BUILD QUEUE, MY BUILDS & PROTECTION", font=f_title, fill=WHITE)
+    d.text((130, 72), "Queue up to 8 builds, keep finished farms loaded, repair damage, or take them down", font=f_sub, fill=CYAN_SOFT)
+
+    # Left: Build Queue & Safe Clearing
+    draw_frame_box(d, (38, 130, 628, 686), CREAM, outer=NAVY, mid=BLUE, shadow=CREAM_SHADE, border=3)
+    d.rectangle([44, 136, 622, 184], fill=BLUE)
+    d.text((64, 149), "BUILD QUEUE & SMART CLEARING", font=f_h2, fill=WHITE)
+
+    left_cards = [
+        ("Queue Up to 8 Builds", "Line up farms & utilities; next starts automatically."),
+        ("Per-Player Sessions", "Each player keeps their own farm, swaps & progress."),
+        ("Keep Projects On Break", "Breaking a table saves your project for the next one."),
+        ("Safe Layer Clearing", "Never breaks chests, spawners, redstone or claims."),
+    ]
+    ry = 204
+    for title, desc in left_cards:
+        d.rectangle([56, ry, 610, ry + 104], fill=CARD, outline=BLUE, width=2)
+        d.rectangle([56, ry, 62, ry + 104], fill=BLUE)
+        d.text((78, ry + 24), title, font=f_item, fill=INK)
+        d.text((78, ry + 54), desc, font=f_body, fill=MUTED)
+        assert 78 + d.textlength(desc, font=f_body) <= 600, desc
+        ry += 118
+
+    # Right: My Builds Management
+    draw_frame_box(d, (652, 130, 1242, 686), CREAM, outer=NAVY, mid=BLUE, shadow=CREAM_SHADE, border=3)
+    d.rectangle([658, 136, 1236, 184], fill=BLUE_DEEP)
+    d.text((678, 149), "MY BUILDS MANAGEMENT", font=f_h2, fill=CYAN_SOFT)
+
+    right_cards = [
+        ("Keep Loaded & Chunk Ticks", "Keep finished farms active while away; full-chest alerts."),
+        ("Repair Missing Blocks", "Rebuilds only missing parts; keeps your own edits."),
+        ("Take Down & Refund", "Disassembles blocks, chests & minecarts back to you."),
+        ("Protect My Builds", "Blocks strangers, explosions & endermen from griefing."),
+    ]
+    ry = 204
+    for title, desc in right_cards:
+        d.rectangle([670, ry, 1224, ry + 104], fill=CARD, outline=BLUE, width=2)
+        d.rectangle([670, ry, 676, ry + 104], fill=CYAN)
+        d.text((692, ry + 24), title, font=f_item, fill=INK)
+        d.text((692, ry + 54), desc, font=f_body, fill=MUTED)
+        assert 692 + d.textlength(desc, font=f_body) <= 1214, desc
+        ry += 118
 
     return bg.convert("RGB")
 
@@ -406,14 +669,22 @@ def main():
     icon_256 = make_icon(table_model, 256)
     icon_400 = make_icon(table_model, 400)
     cover_1024 = make_cover(table_model)
+    cover_2048 = make_cover(table_model, 2048)
     gal_recipe = make_gallery_table_recipe(table_model)
     gal_builds = make_gallery_builds(table_model)
+    gal_placement = make_gallery_placement(table_model)
+    gal_delivery = make_gallery_delivery_menu(table_model)
+    gal_my_builds = make_gallery_my_builds(table_model)
 
     outputs = {
         args.out / "icon-400.png": icon_400,
         args.out / "cover-1024.png": cover_1024,
+        args.out / "cover-2048.png": cover_2048,
         args.out / "gallery-table-recipe.png": gal_recipe,
         args.out / "gallery-builds.png": gal_builds,
+        args.out / "gallery-placement.png": gal_placement,
+        args.out / "gallery-delivery-menu.png": gal_delivery,
+        args.out / "gallery-my-builds.png": gal_my_builds,
     }
     if args.icon:
         outputs[args.icon] = icon_256

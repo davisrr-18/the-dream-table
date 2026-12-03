@@ -4,7 +4,7 @@
 
 The Dream Table is a block that builds for you, block by block, using real materials: vanilla farms, utility machines and your own structures.
 
-![How It Works](curseforge/how-it-works.gif)
+![How It Works](curseforge/gifs/how-it-works.gif)
 
 **1. Craft** the table: lapis lazuli on the top row and in the bottom corners, an amethyst shard in the center, oak planks on its sides and below it.
 
@@ -16,7 +16,7 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 **5. Build.** If a material runs out, the table waits for it.
 
-![Features](curseforge/features.gif)
+![Features](curseforge/gifs/features.gif)
 
 **Farms:** ready-made automatic designs that produce crops, animal and mob drops and other resources for you.
 
@@ -34,7 +34,7 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 **Multiplayer:** each player has their own project, even at the same table.
 
-![FAQ](curseforge/faq.gif)
+![FAQ](curseforge/gifs/faq.gif)
 
 ### Is it free building?
 No. In Survival you deliver every block. Creative needs no materials.
@@ -63,7 +63,7 @@ Yes. The mod is under the MIT license.
 ### Which languages are supported?
 English and Brazilian Portuguese.
 
-![Requirements](curseforge/requirements.gif)
+![Requirements](curseforge/gifs/requirements.gif)
 
 | Minecraft | Loaders | Java |
 | --- | --- | --- |
