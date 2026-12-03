@@ -1,6 +1,6 @@
 # The Dream Table
 
-Version `1.6.3` for Minecraft **1.20.1**, on Fabric (with Fabric API) and Forge. For Minecraft 1.21.1 see the `main` branch, and for 1.21.11 the `mc/1.21.11` branch.
+Version `1.6.3` for Minecraft **1.20.1**, on Fabric (with Fabric API) and Forge. For Minecraft 1.21.1 see the `mc/1.21.1` branch, and for 1.21.11 the `mc/1.21.11` branch.
 
 The Dream Table picks a classic farm, shows the hologram in the world, and builds it after the materials are delivered. Options sets how fast it builds.
 
