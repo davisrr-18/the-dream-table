@@ -242,11 +242,6 @@ public final class FarmLoader extends PersistentState {
 		return contents == null || contents.capacity() == 0 ? UNKNOWN : contents.stored() * 100 / contents.capacity();
 	}
 
-	/** How many farms the player picked, never above the server's current limit. */
-	public int loadedCount(UUID player) {
-		return Math.min(picked.getOrDefault(player, Set.of()).size(), DreamTableConfig.maxLoadedFarms());
-	}
-
 	/** Picks or unpicks an existing farm. Client-provided keys are resolved again on the server. */
 	public ToggleResult toggle(MinecraftServer server, UUID actorUuid, FarmKey key) {
 		FarmDirectory.Located located = FarmDirectory.resolve(server, key).orElse(null);

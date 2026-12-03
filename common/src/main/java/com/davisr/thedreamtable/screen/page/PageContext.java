@@ -116,14 +116,6 @@ public final class PageContext {
 		return controlActions.getOrDefault(id, () -> { });
 	}
 
-	public void card(DrawContext context, ItemStack icon, Text label, int y, int mouseX, int mouseY, boolean selected, boolean enabled) {
-		card(null, context, icon, label, y, mouseX, mouseY, selected, enabled);
-	}
-
-	public void card(String stableKey, DrawContext context, ItemStack icon, Text label, int y, int mouseX, int mouseY, boolean selected, boolean enabled) {
-		cardAt(stableKey, context, icon, label, view.cardX(), y, mouseX, mouseY, selected, enabled);
-	}
-
 	public void cardAt(String stableKey, DrawContext context, ItemStack icon, Text label, int x, int y, int mouseX, int mouseY, boolean selected, boolean enabled) {
 		cardAt(stableKey, context, icon, label, x, y, CARD_WIDTH, mouseX, mouseY, selected, enabled);
 	}
@@ -134,14 +126,6 @@ public final class PageContext {
 		boolean hit = cardHit(mouseX, mouseY, x, y, width);
 		painter.card(context, icon, label, x, y, width, hit, selected, enabled);
 		focusRing(context, id, x, y, width, CARD_HEIGHT);
-	}
-
-	public void card(DrawContext context, ItemStack icon, Text label, Text detail, int y, int mouseX, int mouseY, boolean selected, boolean enabled) {
-		card(null, context, icon, label, detail, y, mouseX, mouseY, selected, enabled);
-	}
-
-	public void card(String stableKey, DrawContext context, ItemStack icon, Text label, Text detail, int y, int mouseX, int mouseY, boolean selected, boolean enabled) {
-		cardAt(stableKey, context, icon, label, detail, view.cardX(), y, mouseX, mouseY, selected, enabled);
 	}
 
 	public void cardAt(String stableKey, DrawContext context, ItemStack icon, Text label, Text detail, int x, int y, int mouseX, int mouseY, boolean selected, boolean enabled) {
@@ -236,27 +220,11 @@ public final class PageContext {
 		return ControlId.of("page." + pageId, stableKey);
 	}
 
-	public void destructiveButton(DrawContext context, Text label, int y, int mouseX, int mouseY, boolean enabled) {
-		destructiveButton(null, context, label, y, mouseX, mouseY, enabled);
-	}
-
-	public void destructiveButton(String stableKey, DrawContext context, Text label, int y, int mouseX, int mouseY, boolean enabled) {
-		destructiveButtonAt(stableKey, context, label, view.cardX(), y, mouseX, mouseY, enabled);
-	}
-
-	public void destructiveButtonAt(String stableKey, DrawContext context, Text label, int x, int y, int mouseX, int mouseY, boolean enabled) {
-		destructiveButtonAt(stableKey, context, label, spanX(x), y, spanWidth(x), mouseX, mouseY, enabled);
-	}
-
 	public void destructiveButtonAt(String stableKey, DrawContext context, Text label, int x, int y, int width, int mouseX, int mouseY, boolean enabled) {
 		ControlId id = register(stableKey, label, Text.empty(), Text.empty(), x, y, width, BUTTON_HEIGHT, false, enabled);
 		boolean hit = view.hit(mouseX, mouseY, x, y, width, BUTTON_HEIGHT);
 		painter.destructiveButton(context, label, x, y, width, hit, enabled);
 		focusRing(context, id, x, y, width, BUTTON_HEIGHT);
-	}
-
-	public void chip(String stableKey, DrawContext context, Text label, int y, int width, int height, int mouseX, int mouseY) {
-		chipAt(stableKey, context, label, view.cardX(), y, width, height, mouseX, mouseY);
 	}
 
 	public void chipAt(String stableKey, DrawContext context, Text label, int x, int y, int width, int height, int mouseX, int mouseY) {
@@ -286,10 +254,6 @@ public final class PageContext {
 			y += 11;
 		}
 		return y;
-	}
-
-	public boolean cardHit(double mouseX, double mouseY, int y) {
-		return cardHit(mouseX, mouseY, view.cardX(), y);
 	}
 
 	public boolean cardHit(double mouseX, double mouseY, int x, int y) {
@@ -350,14 +314,6 @@ public final class PageContext {
 		if (id.equals(focusedControl)) {
 			painter.focusRing(context, x, y, width, height);
 		}
-	}
-
-	private ControlId register(String stableKey, Text label, Text state, int x, int y, int height, boolean selected, boolean enabled) {
-		return register(stableKey, label, state, Text.empty(), x, y, height, selected, enabled);
-	}
-
-	private ControlId register(String stableKey, Text label, Text state, Text disabledReason, int x, int y, int height, boolean selected, boolean enabled) {
-		return register(stableKey, label, state, disabledReason, x, y, CARD_WIDTH, height, selected, enabled);
 	}
 
 	private ControlId register(String stableKey, Text label, Text state, Text disabledReason, int x, int y, int width, int height, boolean selected, boolean enabled) {

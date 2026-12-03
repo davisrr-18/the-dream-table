@@ -25,10 +25,6 @@ public final class Painter {
 		return text;
 	}
 
-	public void panel(DrawContext context, int x, int y, int height, Text title, Text subtitle) {
-		panel(context, x, y, PANEL_WIDTH, height, title, subtitle);
-	}
-
 	public void panel(DrawContext context, int x, int y, int w, int height, Text title, Text subtitle) {
 		int header = ScreenGeometry.HEADER_HEIGHT;
 		context.fill(x + 3, y + 4, x + w + 3, y + height + 4, 0x30000000);
@@ -81,10 +77,6 @@ public final class Painter {
 		}
 	}
 
-	public void card(DrawContext context, ItemStack icon, Text label, int x, int y, boolean hovered, boolean selected, boolean enabled) {
-		card(context, icon, label, x, y, CARD_WIDTH, hovered, selected, enabled);
-	}
-
 	public void card(DrawContext context, ItemStack icon, Text label, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
 		boolean hover = enabled && hovered;
 		if (!enabled) {
@@ -115,19 +107,11 @@ public final class Painter {
 	}
 
 	/** A card with a second, smaller line under the name, such as what an option does. */
-	public void card(DrawContext context, ItemStack icon, Text label, Text detail, int x, int y, boolean hovered, boolean selected, boolean enabled) {
-		card(context, icon, label, detail, x, y, CARD_WIDTH, hovered, selected, enabled);
-	}
-
 	public void card(DrawContext context, ItemStack icon, Text label, Text detail, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
 		card(context, icon, Text.empty(), x, y, w, hovered, selected, enabled);
 		int textWidth = textWidth(icon, w);
 		fitted(context, label, textX(icon, x), y + 7, textWidth, enabled ? NAME : MUTED, false);
 		fitted(context, detail, textX(icon, x), y + 19, textWidth, HINT, false);
-	}
-
-	public void button(DrawContext context, Text label, int x, int y, boolean hovered, boolean enabled, boolean primary) {
-		button(context, label, x, y, CARD_WIDTH, hovered, enabled, primary);
 	}
 
 	public void button(DrawContext context, Text label, int x, int y, int w, boolean hovered, boolean enabled, boolean primary) {
@@ -147,19 +131,11 @@ public final class Painter {
 	}
 
 	/** A button with a smaller second line under the label, such as what it does or why it is off. */
-	public void button(DrawContext context, Text label, Text detail, int x, int y, boolean hovered, boolean enabled, boolean primary) {
-		button(context, label, detail, x, y, CARD_WIDTH, hovered, enabled, primary);
-	}
-
 	public void button(DrawContext context, Text label, Text detail, int x, int y, int w, boolean hovered, boolean enabled, boolean primary) {
 		button(context, Text.empty(), x, y, w, hovered, enabled, primary);
 		int color = !enabled ? MUTED : primary ? TITLE : NAME;
 		fitted(context, label, x + 8, y + 5, w - 16, color, true);
 		fitted(context, detail, x + 8, y + 15, w - 16, primary && enabled ? TITLE : HINT, true);
-	}
-
-	public void destructiveButton(DrawContext context, Text label, int x, int y, boolean hovered, boolean enabled) {
-		destructiveButton(context, label, x, y, CARD_WIDTH, hovered, enabled);
 	}
 
 	public void destructiveButton(DrawContext context, Text label, int x, int y, int w, boolean hovered, boolean enabled) {

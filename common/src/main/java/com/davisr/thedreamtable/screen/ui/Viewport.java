@@ -24,21 +24,6 @@ public final class Viewport {
 	private boolean clipped;
 	private ScreenGeometry geometry;
 
-	public void layout(int screenWidth, int screenHeight, int page, int searchSpace, int contentHeight) {
-		if (page != scrolledPage) {
-			scroll = 0;
-			scrolledPage = page;
-			dragging = false;
-		}
-		this.screenHeight = screenHeight;
-		this.searchSpace = searchSpace;
-		this.contentHeight = contentHeight;
-		scroll = Math.max(0, Math.min(maxScroll(), scroll));
-		originX = (screenWidth - PANEL_WIDTH) / 2;
-		originY = Math.max(4, (screenHeight - visibleHeight()) / 2);
-		geometry = null;
-	}
-
 	/** Uses the adaptive screen geometry while keeping scrolling isolated to page content. */
 	public void layout(ScreenGeometry geometry, int page, int contentHeight) {
 		installGeometry(geometry, page);
@@ -151,14 +136,6 @@ public final class Viewport {
 		return collectionWidth();
 	}
 
-	public int collectionCenterX() {
-		return collectionX() + collectionWidth() / 2;
-	}
-
-	public int flowCenterX() {
-		return flowX() + flowWidth() / 2;
-	}
-
 	public int slotOriginX() {
 		return geometry == null ? originX : geometry.slotOrigin().x();
 	}
@@ -192,14 +169,6 @@ public final class Viewport {
 		int columns = geometry == null ? 1 : geometry.columns().size();
 		int rows = (Math.max(0, count) + columns - 1) / columns;
 		return PAD + listHeight(rows) + 6;
-	}
-
-	public int listBackY(int count) {
-		return contentTop() + PAD - scroll + listHeight(count) + 10;
-	}
-
-	public boolean cardVisible(int y) {
-		return y + CARD_HEIGHT >= contentTop() && y <= contentBottom();
 	}
 
 	public int contentLeft() {
@@ -318,10 +287,6 @@ public final class Viewport {
 
 	public static int listHeight(int count) {
 		return count <= 0 ? 0 : count * CARD_HEIGHT + (count - 1) * CARD_GAP;
-	}
-
-	public static int listContentHeight(int count) {
-		return PAD + listHeight(count) + 10 + BUTTON_HEIGHT + 8;
 	}
 
 	public static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {

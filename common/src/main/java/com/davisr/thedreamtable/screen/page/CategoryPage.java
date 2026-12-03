@@ -14,7 +14,7 @@ import java.util.List;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
-/** The builds of one category under its name, each drawn as a {@link FarmCard} with its block count and how long it would take. */
+/** The builds of one category under its name, each drawn as a card with its block count and how long it would take. */
 public final class CategoryPage implements TablePage {
 	private final PageContext ui;
 
