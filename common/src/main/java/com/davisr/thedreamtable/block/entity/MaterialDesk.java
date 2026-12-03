@@ -21,6 +21,7 @@ import net.minecraft.world.World;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 
 /**
@@ -94,21 +95,9 @@ final class MaterialDesk {
 			return false;
 		}
 		if (ledger.resolve(original) != before) {
-			List<ItemStack> back = new ArrayList<>(ledger.release(farm, index));
 			// Surplus the slot kept of the old item no longer fits any card, so it goes back too.
-			adjusting = true;
-			try {
-				for (int other = 0; other < farm.materials().size() && other < slots.size(); other++) {
-					ItemStack left = slots.getStack(other);
-					if (farm.materials().get(other).item() == original && !left.isEmpty() && !left.isOf(ledger.resolve(original))) {
-						back.add(left.copy());
-						slots.setStack(other, ItemStack.EMPTY);
-					}
-				}
-			} finally {
-				adjusting = false;
-			}
-			hand(back, world, table, receiver);
+			handWithSlots(ledger.release(farm, index), other -> other < farm.materials().size()
+					&& farm.materials().get(other).item() == original && !slots.getStack(other).isOf(ledger.resolve(original)), world, table, receiver);
 		}
 		return true;
 	}
@@ -160,36 +149,26 @@ final class MaterialDesk {
 
 	/** Gives the unused delivered items and anything left in the slots back to the player, or drops them at the table when there is no player. */
 	void returnAll(World world, BlockPos table, PlayerEntity receiver) {
-		adjusting = true;
-		List<ItemStack> back;
-		try {
-			back = new ArrayList<>(ledger.drain(template.get()));
-			for (int index = 0; index < slots.size(); index++) {
-				ItemStack left = slots.getStack(index);
-				if (!left.isEmpty()) {
-					back.add(left.copy());
-				}
-			}
-			slots.clear();
-		} finally {
-			adjusting = false;
-		}
-		hand(back, world, table, receiver);
+		handWithSlots(ledger.drain(template.get()), index -> true, world, table, receiver);
 	}
 
 	/** Like {@link #returnAll} but the build's used counts stay: only unused deliveries and slot contents go back. */
 	void returnUnused(World world, BlockPos table, PlayerEntity receiver) {
+		handWithSlots(ledger.drainUnused(template.get()), index -> true, world, table, receiver);
+	}
+
+	/** Hands back the drained items and the stacks of the slots that pass the test, emptying those slots without absorbing them again. */
+	private void handWithSlots(List<ItemStack> drained, IntPredicate slot, World world, BlockPos table, PlayerEntity receiver) {
+		List<ItemStack> back = new ArrayList<>(drained);
 		adjusting = true;
-		List<ItemStack> back;
 		try {
-			back = new ArrayList<>(ledger.drainUnused(template.get()));
 			for (int index = 0; index < slots.size(); index++) {
 				ItemStack left = slots.getStack(index);
-				if (!left.isEmpty()) {
+				if (!left.isEmpty() && slot.test(index)) {
 					back.add(left.copy());
+					slots.setStack(index, ItemStack.EMPTY);
 				}
 			}
-			slots.clear();
 		} finally {
 			adjusting = false;
 		}
