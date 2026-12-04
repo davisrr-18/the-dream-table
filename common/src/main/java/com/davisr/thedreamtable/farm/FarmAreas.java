@@ -18,6 +18,7 @@ import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.PersistentState;
 //? if <1.21.11 {
@@ -761,7 +762,7 @@ public final class FarmAreas extends PersistentState {
 				if (seenEntities == null) {
 					seenEntities = new HashSet<>();
 				}
-				if (!seenEntities.add(new EntitySpot(pos, step.entity()))) {
+				if (!seenEntities.add(new EntitySpot(pos, step.entity(), step.entityFacing()))) {
 					// A second step for the same entity type at the same block finds the first one present once spawned.
 					continue;
 				}
@@ -818,7 +819,7 @@ public final class FarmAreas extends PersistentState {
 		return !below.isReplaceable() && FarmBuilder.skipMissingLowerHalf(step, expected, below, false);
 	}
 
-	private record EntitySpot(BlockPos pos, EntityType<?> type) {
+	private record EntitySpot(BlockPos pos, EntityType<?> type, @Nullable Direction facing) {
 	}
 
 	//? if <1.21 {

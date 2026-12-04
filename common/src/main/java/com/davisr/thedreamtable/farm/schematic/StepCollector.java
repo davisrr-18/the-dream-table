@@ -24,7 +24,10 @@ import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.registry.Registries;
 import net.minecraft.state.property.Properties;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -266,19 +269,89 @@ final class StepCollector {
 
 	//? if <1.21.11 {
 	private static FarmStep entity(NbtCompound entry, int offsetX, int offsetY, int offsetZ) {
-		NbtCompound data = entry.contains("nbt", NbtElement.COMPOUND_TYPE) ? entry.getCompound("nbt") : entry;
+		NbtCompound data = entry.contains("nbt", NbtElement.COMPOUND_TYPE) ? entry.getCompound("nbt")
+				: entry.contains("Data", NbtElement.COMPOUND_TYPE) ? entry.getCompound("Data") : entry;
 		Optional<EntityType<?>> type = EntityType.get(data.contains("id") ? data.getString("id") : entry.getString("Id"));
 	//?} else {
 	/*private FarmStep entity(NbtCompound entry, int offsetX, int offsetY, int offsetZ) {
-		NbtCompound data = Nbts.hasCompound(entry, "nbt") ? entry.getCompoundOrEmpty("nbt") : entry;
+		NbtCompound data = Nbts.hasCompound(entry, "nbt") ? entry.getCompoundOrEmpty("nbt")
+				: Nbts.hasCompound(entry, "Data") ? entry.getCompoundOrEmpty("Data") : entry;
 		String rawId = data.contains("id") ? data.getString("id", "") : entry.getString("Id", "");
 		Optional<EntityType<?>> type = EntityType.get(DataFixes.entityName(rawId, dataVersion));
 	*///?}
-		int[] pos = entityPos(entry);
-		if (type.isEmpty() || pos == null) {
+		Direction paintingFacing = type.get() == EntityType.PAINTING ? readPaintingFacing(data) : null;
+		int[] pos = paintingFacing != null ? paintingCenterPos(entry) : entityPos(entry);
+		if (pos == null) {
 			return null;
 		}
-		return FarmStep.entity(pos[0] + offsetX, pos[1] + offsetY, pos[2] + offsetZ, type.get(), false).withItem(BlockItems.cost(type.get()));
+		FarmStep step = FarmStep.entity(pos[0] + offsetX, pos[1] + offsetY, pos[2] + offsetZ, type.get(), false).withItem(BlockItems.cost(type.get()));
+		return withHangingData(step, data, paintingFacing);
+	}
+
+	private static FarmStep withHangingData(FarmStep step, NbtCompound data, @Nullable Direction paintingFacing) {
+		EntityType<?> type = step.entity();
+		if (type == EntityType.ITEM_FRAME || type == EntityType.GLOW_ITEM_FRAME) {
+			Direction facing = readFrameFacing(data);
+			return facing == null ? step : step.withHanging(facing, null);
+		}
+		if (type == EntityType.PAINTING) {
+			if (paintingFacing == null) {
+				return step;
+			}
+			return step.withHanging(paintingFacing, readPaintingVariant(data));
+		}
+		return step;
+	}
+
+	private static @Nullable Direction readFrameFacing(NbtCompound data) {
+		if (!Nbts.hasNumber(data, "Facing")) {
+			return null;
+		}
+		int id = Nbts.getInt(data, "Facing");
+		if (id < 0 || id >= 6) {
+			return null;
+		}
+		//? if <1.21.11 {
+		return Direction.byId(id);
+		//?} else {
+		/*return Direction.byIndex(id);
+		*///?}
+	}
+
+	private static @Nullable Direction readPaintingFacing(NbtCompound data) {
+		if (!Nbts.hasNumber(data, "facing")) {
+			return null;
+		}
+		int id = Nbts.getInt(data, "facing");
+		if (id < 0 || id >= 4) {
+			return null;
+		}
+		//? if <1.21.11 {
+		return Direction.fromHorizontal(id);
+		//?} else {
+		/*return Direction.fromHorizontalQuarterTurns(id);
+		*///?}
+	}
+
+	private static @Nullable String readPaintingVariant(NbtCompound data) {
+		if (!Nbts.hasString(data, "variant")) {
+			return null;
+		}
+		String raw = Nbts.getString(data, "variant");
+		Identifier id = raw.isEmpty() ? null : Identifier.tryParse(raw);
+		return id == null ? null : id.toString();
+	}
+
+	private static int[] paintingCenterPos(NbtCompound entry) {
+		if (Nbts.hasList(entry, "Pos")) {
+			NbtList pos = Nbts.list(entry, "Pos", NbtDouble.class);
+			return pos.size() < 3 ? null : new int[]{(int) Math.floor(Nbts.getDouble(pos, 0)), (int) Math.floor(Nbts.getDouble(pos, 1)), (int) Math.floor(Nbts.getDouble(pos, 2))};
+		}
+		if (Nbts.hasList(entry, "pos")) {
+			NbtList pos = Nbts.list(entry, "pos", NbtDouble.class);
+			return pos.size() < 3 ? null : new int[]{(int) Math.floor(Nbts.getDouble(pos, 0)), (int) Math.floor(Nbts.getDouble(pos, 1)), (int) Math.floor(Nbts.getDouble(pos, 2))};
+		}
+		return entityPos(entry);
 	}
 
 	private static int[] entityPos(NbtCompound entry) {
@@ -288,6 +361,10 @@ final class StepCollector {
 		}
 		if (Nbts.hasList(entry, "Pos")) {
 			NbtList pos = Nbts.list(entry, "Pos", NbtDouble.class);
+			return pos.size() < 3 ? null : new int[]{(int) Math.floor(Nbts.getDouble(pos, 0)), (int) Math.floor(Nbts.getDouble(pos, 1)), (int) Math.floor(Nbts.getDouble(pos, 2))};
+		}
+		if (Nbts.hasList(entry, "pos")) {
+			NbtList pos = Nbts.list(entry, "pos", NbtDouble.class);
 			return pos.size() < 3 ? null : new int[]{(int) Math.floor(Nbts.getDouble(pos, 0)), (int) Math.floor(Nbts.getDouble(pos, 1)), (int) Math.floor(Nbts.getDouble(pos, 2))};
 		}
 		return null;

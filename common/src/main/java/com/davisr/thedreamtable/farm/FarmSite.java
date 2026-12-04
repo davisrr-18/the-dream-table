@@ -6,6 +6,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,6 +28,18 @@ public record FarmSite(BlockPos table, @Nullable BlockPos anchor, Direction faci
 	/** A template block state as this site places it: mirrored when asked, then turned. */
 	public BlockState orient(BlockState state) {
 		return FarmGeometry.orient(state, facing, mirrored);
+	}
+
+	/** A template direction as this site places it: mirrored when asked, then turned. */
+	public Direction orient(Direction entityFacing) {
+		return FarmGeometry.orient(entityFacing, facing, mirrored);
+	}
+
+	/** Continuous world position of a template-space point (for multi-block hanging entities). */
+	public Vec3d targetCenter(FarmTemplate template, double x, double y, double z) {
+		return anchor != null
+				? FarmGeometry.toAimedCenter(anchor, facing, mirrored, template, x, y, z)
+				: FarmGeometry.toWorldCenter(table, facing, mirrored, x, y, z);
 	}
 
 	/** The box of blocks the farm occupies. */

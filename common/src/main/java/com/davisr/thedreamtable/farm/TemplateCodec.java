@@ -19,6 +19,7 @@ import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Direction;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -69,6 +70,12 @@ public final class TemplateCodec {
 				NbtCompound entity = new NbtCompound();
 				entity.putString("Id", EntityType.getId(step.entity()).toString());
 				entity.putInt("Flags", (step.noAi() ? NO_AI : 0) | (step.minecart() ? MINECART : 0));
+				if (step.entityFacing() != null) {
+					entity.putString("Facing", step.entityFacing().asString());
+				}
+				if (step.entityVariant() != null) {
+					entity.putString("Variant", step.entityVariant());
+				}
 				entities.add(entity);
 			} else {
 				state[index] = states.computeIfAbsent(step.state(), added -> {
@@ -185,6 +192,29 @@ public final class TemplateCodec {
 				FarmStep step = (flags & MINECART) != 0
 						? FarmStep.minecart(x[index], y[index], z[index], type)
 						: FarmStep.entity(x[index], y[index], z[index], type, (flags & NO_AI) != 0);
+				Direction entityFacing = null;
+				if (Nbts.hasString(data, "Facing")) {
+					//? if <1.21.11 {
+					entityFacing = Direction.byName(Nbts.getString(data, "Facing"));
+					//?} else {
+					/*entityFacing = Direction.byId(Nbts.getString(data, "Facing"));
+					*///?}
+				}
+				String entityVariant = Nbts.hasString(data, "Variant") ? Nbts.getString(data, "Variant") : null;
+				if (entityVariant != null && (entityVariant.isEmpty() || Identifier.tryParse(entityVariant) == null)) {
+					entityVariant = null;
+				}
+				if (type == EntityType.PAINTING) {
+					if (entityFacing != null && !entityFacing.getAxis().isHorizontal()) {
+						entityFacing = null;
+					}
+					if (entityFacing == null) {
+						entityVariant = null;
+					}
+				}
+				if (entityFacing != null || entityVariant != null) {
+					step = step.withHanging(entityFacing, entityVariant);
+				}
 				steps.add(step.withItem(cost));
 			} else {
 				NbtCompound data = blockData.get(index);

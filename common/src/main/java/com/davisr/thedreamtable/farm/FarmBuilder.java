@@ -289,7 +289,7 @@ public final class FarmBuilder {
 		boolean free = owner.isCreative();
 		boolean costs = supply(step, free, isWater(step) && table.hasInfiniteWater(world)) == Supply.COUNTS;
 
-		FarmSpawns.Result spawnResult = placed == null ? spawn(world, target, step) : null;
+		FarmSpawns.Result spawnResult = placed == null ? spawn(world, template, site, target, step) : null;
 		boolean done = placed == null ? spawnResult == FarmSpawns.Result.PLACED : place(world, owner, target, placed, step, !free, sound);
 		if (spawnResult == FarmSpawns.Result.PRESENT) {
 			advance(world, table, template, site);
@@ -342,7 +342,7 @@ public final class FarmBuilder {
 
 	private static EntityStepStatus entityStatus(TableSession table, ServerWorld world, FarmTemplate template,
 			FarmSite site, int index, BlockPos target, FarmStep step) {
-		FarmSpawns.Result own = FarmSpawns.status(world, target, step);
+		FarmSpawns.Result own = FarmSpawns.status(world, template, site, target, step);
 		if (own != FarmSpawns.Result.FAILED || !table.build().repairing() || step.item() == null) {
 			return new EntityStepStatus(own, null);
 		}
@@ -350,8 +350,8 @@ public final class FarmBuilder {
 		return new EntityStepStatus(survey.ofStep(index), survey.unloadedSpot());
 	}
 
-	private static FarmSpawns.Result spawn(ServerWorld world, BlockPos target, FarmStep step) {
-		FarmSpawns.Result result = FarmSpawns.spawn(world, target, step);
+	private static FarmSpawns.Result spawn(ServerWorld world, FarmTemplate template, FarmSite site, BlockPos target, FarmStep step) {
+		FarmSpawns.Result result = FarmSpawns.spawn(world, template, site, target, step);
 		if (result != FarmSpawns.Result.PLACED) {
 			return result;
 		}

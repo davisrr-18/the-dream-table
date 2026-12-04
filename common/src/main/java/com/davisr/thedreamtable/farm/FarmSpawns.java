@@ -19,8 +19,10 @@ import net.minecraft.util.ItemScatterer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,7 +49,11 @@ final class FarmSpawns {
 		}
 	}
 
-	record LoadedEntity<T>(T ref, EntityType<?> type, Vec3d pos, T vehicle, int vehiclePassengers) {
+	record LoadedEntity<T>(T ref, EntityType<?> type, Vec3d pos, T vehicle, int vehiclePassengers,
+			@Nullable BlockPos attachedPos, @Nullable Direction facing, @Nullable String variant) {
+		LoadedEntity(T ref, EntityType<?> type, Vec3d pos, T vehicle, int vehiclePassengers) {
+			this(ref, type, pos, vehicle, vehiclePassengers, null, null, null);
+		}
 	}
 
 	interface PairingOperations<T> {
@@ -65,16 +71,16 @@ final class FarmSpawns {
 	private FarmSpawns() {
 	}
 
-	static Result spawn(ServerWorld world, BlockPos pos, FarmStep step) {
+	static Result spawn(ServerWorld world, FarmTemplate template, FarmSite site, BlockPos pos, FarmStep step) {
 		if (!step.minecart()) {
-			Entity entity = createPassenger(world, pos, step);
+			Entity entity = createPassenger(world, template, site, pos, step);
 			return entity != null && world.spawnEntity(entity) ? Result.PLACED : Result.FAILED;
 		}
 		Pairing pairing = pairing(world, pos, step);
 		return spawnMinecart(pairing.action(), pairing.passenger(), pairing.cart(), new PairingOperations<>() {
 			@Override
 			public Entity createPassenger() {
-				return FarmSpawns.createPassenger(world, pos, step);
+				return FarmSpawns.createPassenger(world, template, site, pos, step);
 			}
 
 			@Override
@@ -115,13 +121,27 @@ final class FarmSpawns {
 	 * Reports whether an entity step is complete, repairable, or blocked. Only each entity's own position counts, not
 	 * its width, so one in the next cell doesn't satisfy or block this step.
 	 */
-	static Result status(ServerWorld world, BlockPos pos, FarmStep step) {
+	static Result status(ServerWorld world, FarmTemplate template, FarmSite site, BlockPos pos, FarmStep step) {
 		if (step.minecart()) {
 			return switch (pairing(world, pos, step).action()) {
 				case COMPLETE -> Result.PRESENT;
 				case BLOCKED -> Result.BLOCKED;
 				default -> Result.FAILED;
 			};
+		}
+		if (HangingEntities.isHanging(step.entity())) {
+			BlockPos attach = HangingEntities.attachPos(world, template, site, step);
+			Direction expectedFacing = step.entityFacing() == null ? null : site.orient(step.entityFacing());
+			String expectedVariant = HangingEntities.resolvedVariantId(world, step);
+			Box search = new Box(attach).expand(step.entity() == EntityType.PAINTING ? 4.0 : 0.5);
+			for (Entity entity : world.getEntitiesByType(step.entity(), search, Entity::isAlive)) {
+				BlockPos spot = HangingEntities.attachedPosOf(entity);
+				if (spot != null && HangingEntities.matches(attach, expectedFacing, expectedVariant,
+						spot, HangingEntities.facingOf(entity), HangingEntities.variantOf(entity))) {
+					return Result.PRESENT;
+				}
+			}
+			return Result.FAILED;
 		}
 		return passengers(world, pos, step).isEmpty() ? Result.FAILED : Result.PRESENT;
 	}
@@ -132,9 +152,20 @@ final class FarmSpawns {
 	 * remaining loaded entities inside the grown footprint.
 	 */
 	static EntitySurvey survey(ServerWorld world, FarmTemplate template, FarmSite site) {
-		List<PaidEntityStep> steps = paidEntitySteps(template, site);
-		if (steps.isEmpty()) {
+		List<PaidEntityStep> rawSteps = paidEntitySteps(template, site);
+		if (rawSteps.isEmpty()) {
 			return EntitySurvey.EMPTY;
+		}
+		List<PaidEntityStep> steps = new ArrayList<>(rawSteps.size());
+		for (PaidEntityStep entry : rawSteps) {
+			if (HangingEntities.isHanging(entry.step().entity())) {
+				BlockPos attach = HangingEntities.attachPos(world, template, site, entry.step());
+				Direction expectedFacing = entry.step().entityFacing() == null ? null : site.orient(entry.step().entityFacing());
+				String expectedVariant = HangingEntities.resolvedVariantId(world, entry.step());
+				steps.add(new PaidEntityStep(entry.index(), entry.pos(), entry.step(), entry.duplicates(), attach, expectedFacing, expectedVariant));
+			} else {
+				steps.add(entry);
+			}
 		}
 		Box searchBox = site.footprint(template).expand(ENTITY_SEARCH_MARGIN);
 		BlockPos unloadedBoxSpot = firstUnloadedChunkSpot(searchBox,
@@ -144,7 +175,8 @@ final class FarmSpawns {
 		for (Entity entity : raw) {
 			Entity vehicle = entity.getVehicle();
 			int vehiclePassengers = vehicle == null ? 0 : vehicle.getPassengerList().size();
-			loaded.add(new LoadedEntity<>(entity, entity.getType(), Entities.pos(entity), vehicle, vehiclePassengers));
+			loaded.add(new LoadedEntity<>(entity, entity.getType(), Entities.pos(entity), vehicle, vehiclePassengers,
+					HangingEntities.attachedPosOf(entity), HangingEntities.facingOf(entity), HangingEntities.variantOf(entity)));
 		}
 		return surveyEntities(steps, searchBox,
 				pos -> world.isChunkLoaded(pos) && world.isChunkLoaded(ChunkPos.toLong(pos.getX() >> 4, pos.getZ() >> 4)),
@@ -162,14 +194,14 @@ final class FarmSpawns {
 		BlockPos firstUnloaded = null;
 
 		for (PaidEntityStep entry : steps) {
-			if (!entityChunkLoaded.test(entry.pos())) {
+			if (!entityChunkLoaded.test(entry.pos()) || !entityChunkLoaded.test(entry.attachPos())) {
 				results.put(entry.index(), Result.UNLOADED);
 				if (firstUnloaded == null) {
 					firstUnloaded = entry.pos();
 				}
 				continue;
 			}
-			Result own = matchAtSpot(entry.pos(), entry.step(), loaded, claimed);
+			Result own = matchAtSpot(entry, loaded, claimed);
 			if (own == Result.PRESENT || own == Result.BLOCKED) {
 				results.put(entry.index(), own);
 			} else {
@@ -203,7 +235,22 @@ final class FarmSpawns {
 		return new EntitySurvey(results, firstUnloaded);
 	}
 
-	private static <T> Result matchAtSpot(BlockPos pos, FarmStep step, List<LoadedEntity<T>> loaded, Set<T> claimed) {
+	private static <T> Result matchAtSpot(PaidEntityStep entry, List<LoadedEntity<T>> loaded, Set<T> claimed) {
+		BlockPos pos = entry.pos();
+		FarmStep step = entry.step();
+		if (HangingEntities.isHanging(step.entity())) {
+			for (LoadedEntity<T> entity : loaded) {
+				if (entity.type() != step.entity()) {
+					continue;
+				}
+				BlockPos spot = entity.attachedPos() != null ? entity.attachedPos() : BlockPos.ofFloored(entity.pos());
+				if (HangingEntities.matches(entry.attachPos(), entry.expectedFacing(), entry.expectedVariant(),
+						spot, entity.facing(), entity.variant()) && claimed.add(entity.ref())) {
+					return Result.PRESENT;
+				}
+			}
+			return Result.FAILED;
+		}
 		List<LoadedEntity<T>> passengers = new ArrayList<>();
 		for (LoadedEntity<T> entity : loaded) {
 			if (entity.type() == step.entity() && BlockPos.ofFloored(entity.pos()).equals(pos)) {
@@ -333,7 +380,7 @@ final class FarmSpawns {
 				continue;
 			}
 			BlockPos pos = site.target(template, step);
-			EntitySpot spot = new EntitySpot(pos, step.entity());
+			EntitySpot spot = new EntitySpot(pos, step.entity(), step.entityFacing());
 			PaidEntityStep existing = seen.get(spot);
 			if (existing != null) {
 				existing.duplicates().add(i);
@@ -346,10 +393,14 @@ final class FarmSpawns {
 		return result;
 	}
 
-	record PaidEntityStep(int index, BlockPos pos, FarmStep step, List<Integer> duplicates) {
+	record PaidEntityStep(int index, BlockPos pos, FarmStep step, List<Integer> duplicates,
+			BlockPos attachPos, @Nullable Direction expectedFacing, @Nullable String expectedVariant) {
+		PaidEntityStep(int index, BlockPos pos, FarmStep step, List<Integer> duplicates) {
+			this(index, pos, step, duplicates, pos, null, step.entityVariant());
+		}
 	}
 
-	private record EntitySpot(BlockPos pos, EntityType<?> type) {
+	private record EntitySpot(BlockPos pos, EntityType<?> type, @Nullable Direction facing) {
 	}
 
 	static <T> Result spawnMinecart(MinecartPairing.Action action, T existingPassenger, T existingCart, PairingOperations<T> operations) {
@@ -414,7 +465,11 @@ final class FarmSpawns {
 		return MinecartPairing.inCell(pos, broad, Entities::pos);
 	}
 
-	private static Entity createPassenger(ServerWorld world, BlockPos pos, FarmStep step) {
+	private static Entity createPassenger(ServerWorld world, FarmTemplate template, FarmSite site, BlockPos pos, FarmStep step) {
+		Entity hanging = HangingEntities.create(world, template, site, step);
+		if (hanging != null) {
+			return hanging;
+		}
 		//? if <1.21.11 {
 		Entity passenger = step.entity().create(world);
 		//?} else {

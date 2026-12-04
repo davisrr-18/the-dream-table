@@ -9,6 +9,7 @@ import net.minecraft.util.BlockMirror;
 import net.minecraft.util.BlockRotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 
 public final class FarmGeometry {
 	public static final int FORWARD_GAP = 2;
@@ -54,6 +55,37 @@ public final class FarmGeometry {
 	/** Mirrors the offset when asked, then turns it to the facing. A block state must be {@link #orient}ed the same way. */
 	private static BlockPos turn(int x, int y, int z, Direction facing, boolean mirrored) {
 		return new BlockPos(mirrored ? -x : x, y, z).rotate(rotation(facing));
+	}
+
+	/** Continuous center in world space for unanchored placement, matching {@link #toWorld} on block centers. */
+	public static Vec3d toWorldCenter(BlockPos table, Direction facing, boolean mirrored, double x, double y, double z) {
+		double mx = mirrored ? 1.0 - x : x;
+		Vec3d offset = rotateOffset(mx - 0.5, y - 0.5, z - 0.5, facing);
+		BlockPos origin = table.offset(facing, FORWARD_GAP);
+		return new Vec3d(origin.getX() + 0.5 + offset.x, origin.getY() + 0.5 + offset.y, origin.getZ() + 0.5 + offset.z);
+	}
+
+	/** Continuous center in world space for anchored placement, matching {@link #toAimed} on block centers. */
+	public static Vec3d toAimedCenter(BlockPos anchor, Direction facing, boolean mirrored, FarmTemplate template, double x, double y, double z) {
+		BlockPos center = template.center();
+		double mx = mirrored ? (template.mirrorSum() + 1.0) - x : x;
+		Vec3d offset = rotateOffset(mx - (center.getX() + 0.5), y - (center.getY() + 0.5), z - (center.getZ() + 0.5), facing);
+		return new Vec3d(anchor.getX() + 0.5 + offset.x, anchor.getY() + 0.5 + offset.y, anchor.getZ() + 0.5 + offset.z);
+	}
+
+	private static Vec3d rotateOffset(double dx, double dy, double dz, Direction facing) {
+		return switch (facing) {
+			case EAST -> new Vec3d(dz, dy, -dx);
+			case WEST -> new Vec3d(-dz, dy, dx);
+			case NORTH -> new Vec3d(-dx, dy, -dz);
+			default -> new Vec3d(dx, dy, dz);
+		};
+	}
+
+	/** A template direction as it stands in the world: mirrored first when asked, then turned. Vertical directions stay vertical. */
+	public static Direction orient(Direction entityFacing, Direction farmFacing, boolean mirrored) {
+		Direction result = mirrored ? MIRROR.apply(entityFacing) : entityFacing;
+		return rotation(farmFacing).rotate(result);
 	}
 
 	/**
