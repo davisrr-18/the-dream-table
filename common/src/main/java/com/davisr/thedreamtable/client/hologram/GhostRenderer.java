@@ -104,6 +104,7 @@ public final class GhostRenderer {
 	public static void release() {
 		MESHES.clear();
 		PLANS.clear();
+		GhostEntities.release();
 	}
 
 	//? if <1.21 {
@@ -129,7 +130,9 @@ public final class GhostRenderer {
 		}
 		String key = FarmFaces.key(template, swapKey, facing, mirrored);
 		long frame = BUDGET.frame();
-		GhostPlan plan = plan(key, parts, template.steps(), frame);
+		Planned planned = plan(key, parts, template.steps(), frame);
+		GhostPlan plan = planned.plan();
+		GhostEntities entities = planned.entities();
 		int window = plan.window(topLayer);
 		int first = plan.firstUnbuilt(shownPlaced);
 		if (first >= plan.parts()) {
@@ -148,7 +151,7 @@ public final class GhostRenderer {
 			if (plan.kind(chunk, first, window) != GhostPlan.Kind.BAKED) {
 				continue;
 			}
-			Mesh mesh = mesh(key, parts, plan, steps, chunk, window, frame);
+			Mesh mesh = mesh(key, parts, plan, entities, steps, chunk, window, frame);
 			if (mesh != null) {
 				BAKED_MESHES.add(mesh);
 				//? if <1.21.11 {
@@ -167,25 +170,23 @@ public final class GhostRenderer {
 		// The live chunk (the next block's glow) holds the lowest layers and goes first, as the single buffer used to draw it:
 		// the translucent layers above it then blend over it instead of hiding it behind their depth.
 		//? if <1.21.11 {
-		drawLive(matrices, parts, steps, plan, first / GhostPlan.CHUNK, shownPlaced, window, blocked, refused, wave);
+		drawLive(matrices, parts, steps, plan, entities, first / GhostPlan.CHUNK, shownPlaced, window, blocked, refused, wave);
 		if (!BAKED.isEmpty()) {
 			drawBaked(world, Tint.of(false, blocked, refused, wave));
 		}
 		BAKED.clear();
+		// The world render and block-entity pass after this stage must not inherit the quad shader's blend state.
+		RenderSystem.disableBlend();
 		//?} else {
-		/*drawLive(matrices, view, parts, steps, plan, first / GhostPlan.CHUNK, shownPlaced, window, blocked, refused, wave);
+		/*drawLive(matrices, view, parts, steps, plan, entities, first / GhostPlan.CHUNK, shownPlaced, window, blocked, refused, wave);
 		drawBaked(view.mul(world, new Matrix4f()), Tint.of(false, blocked, refused, wave));
 		*///?}
 		BAKED_MESHES.clear();
+		GhostEntities.draw(matrices, entities, shownPlaced, blocked, refused, window, wave);
 		matrices.pop();
-		//? if <1.21.11 {
-		// The world render after this stage must not inherit blending.
-		RenderSystem.disableBlend();
-		//?} else {
-		//?}
 	}
 
-	private static GhostPlan plan(String key, List<FarmFaces.Part> parts, List<FarmStep> steps, long frame) {
+	private static Planned plan(String key, List<FarmFaces.Part> parts, List<FarmStep> steps, long frame) {
 		Planned planned = PLANS.get(key, frame);
 		if (planned == null || planned.parts != parts) {
 			int[] stepOf = new int[parts.size()];
@@ -194,14 +195,14 @@ public final class GhostRenderer {
 				stepOf[index] = parts.get(index).step();
 				layerOf[index] = steps.get(stepOf[index]).y();
 			}
-			planned = new Planned(parts, new GhostPlan(stepOf, layerOf));
+			planned = new Planned(parts, new GhostPlan(stepOf, layerOf), GhostEntities.collect(parts, steps));
 			PLANS.put(key, planned, planned.plan.chunks() + 1, frame);
 		}
-		return planned.plan;
+		return planned;
 	}
 
 	/** The baked chunk, or null when this frame's build budget is used up and it has to wait. */
-	private static Mesh mesh(String key, List<FarmFaces.Part> parts, GhostPlan plan, List<FarmStep> steps, int chunk, int window, long frame) {
+	private static Mesh mesh(String key, List<FarmFaces.Part> parts, GhostPlan plan, GhostEntities entities, List<FarmStep> steps, int chunk, int window, long frame) {
 		MeshKey meshKey = new MeshKey(key, window, chunk);
 		Mesh mesh = MESHES.get(meshKey, frame);
 		if (mesh != null) {
@@ -212,7 +213,7 @@ public final class GhostRenderer {
 			return null;
 		}
 		bakedThisFrame++;
-		mesh = bake(parts, plan, steps, chunk, window);
+		mesh = bake(parts, plan, entities, steps, chunk, window);
 		MESHES.put(meshKey, mesh, plan.chunkEnd(chunk) - plan.chunkStart(chunk), frame);
 		return mesh;
 	}
@@ -222,7 +223,7 @@ public final class GhostRenderer {
 	 * live rule does whatever the covering block's build state. A face covered by a block above the window depends on
 	 * whether that block is built, so it is recorded as a seam and drawn each frame instead.
 	 */
-	private static Mesh bake(List<FarmFaces.Part> parts, GhostPlan plan, List<FarmStep> steps, int chunk, int window) {
+	private static Mesh bake(List<FarmFaces.Part> parts, GhostPlan plan, GhostEntities entities, List<FarmStep> steps, int chunk, int window) {
 		//? if <1.21 {
 		/*BufferBuilder buffer = begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
 		*///?} elif 1.21.1 {
@@ -232,7 +233,7 @@ public final class GhostRenderer {
 		*///?}
 		List<Integer> seams = new ArrayList<>();
 		for (int index = plan.chunkStart(chunk); index < plan.chunkEnd(chunk); index++) {
-			if (plan.layer(index) > window) {
+			if (plan.layer(index) > window || entities.has(index)) {
 				continue;
 			}
 			FarmFaces.Part part = parts.get(index);
@@ -344,9 +345,9 @@ public final class GhostRenderer {
 	 * the baked chunks, which depend on what is built.
 	 */
 	//? if <1.21.11 {
-	private static void drawLive(MatrixStack matrices, List<FarmFaces.Part> parts, List<FarmStep> steps, GhostPlan plan, int chunk,
+	private static void drawLive(MatrixStack matrices, List<FarmFaces.Part> parts, List<FarmStep> steps, GhostPlan plan, GhostEntities entities, int chunk,
 	//?} else {
-	/*private static void drawLive(MatrixStack matrices, Matrix4f view, List<FarmFaces.Part> parts, List<FarmStep> steps, GhostPlan plan, int chunk,
+	/*private static void drawLive(MatrixStack matrices, Matrix4f view, List<FarmFaces.Part> parts, List<FarmStep> steps, GhostPlan plan, GhostEntities entities, int chunk,
 	*///?}
 			int shownPlaced, int window, boolean blocked, boolean refused, float wave) {
 		//? if <1.21 {
@@ -359,7 +360,7 @@ public final class GhostRenderer {
 		Matrix4f base = matrices.peek().getPositionMatrix();
 		for (int index = plan.chunkStart(chunk); index < plan.chunkEnd(chunk); index++) {
 			FarmFaces.Part part = parts.get(index);
-			if (part.step() < shownPlaced || plan.layer(index) > window) {
+			if (part.step() < shownPlaced || plan.layer(index) > window || entities.has(index)) {
 				continue;
 			}
 			emit(buffer, base, part, steps, shownPlaced, window, Tint.of(part.step() == shownPlaced, blocked, refused, wave));
@@ -387,7 +388,7 @@ public final class GhostRenderer {
 		//?}
 	}
 
-	private record Tint(float red, float green, float blue, int alpha) {
+	record Tint(float red, float green, float blue, int alpha) {
 		static Tint of(boolean next, boolean blocked, boolean refused, float wave) {
 			if (refused) {
 				return new Tint(1.0F, 0.42F, 0.38F, 150 + (int) (40 * wave));
@@ -405,7 +406,7 @@ public final class GhostRenderer {
 	private record MeshKey(String faces, int window, int chunk) {
 	}
 
-	private record Planned(List<FarmFaces.Part> parts, GhostPlan plan) {
+	private record Planned(List<FarmFaces.Part> parts, GhostPlan plan, GhostEntities entities) {
 	}
 
 	//? if <1.21.11 {

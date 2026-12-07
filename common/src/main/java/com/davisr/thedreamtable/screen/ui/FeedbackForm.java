@@ -162,7 +162,7 @@ public final class FeedbackForm {
 
 		@Override
 		public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
-			return ClickArea.hits(usable, bounds(), mouseX, mouseY) && super.mouseScrolled(mouseX, mouseY, amount);
+			return ClickArea.hits(usable, bounds(), mouseX, mouseY) && overflows() && super.mouseScrolled(mouseX, mouseY, amount);
 		}
 
 		@Override
@@ -205,7 +205,7 @@ public final class FeedbackForm {
 
 		@Override
 		public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-			return ClickArea.hits(usable, bounds(), mouseX, mouseY) && super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+			return ClickArea.hits(usable, bounds(), mouseX, mouseY) && overflows() && super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
 		}
 
 		@Override

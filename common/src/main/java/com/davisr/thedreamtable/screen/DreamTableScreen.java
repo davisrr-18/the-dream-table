@@ -319,7 +319,7 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 			return true;
 		}
 		//?} else {
-		/*if (feedback.takes(mouseX, mouseY)
+		/*if (feedback.takes(mouseX, mouseY) && feedback.widget().getMaxScrollY() > 0
 				&& feedback.widget().mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount)) {
 			return true;
 		}
@@ -330,9 +330,14 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		}
 		//? if <1.21 {
 		/*return super.mouseScrolled(mouseX, mouseY, verticalAmount);
-		*///?} else {
+		*///?} elif 1.21.1 {
 		return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
-		//?}
+		//?} else {
+		/*if (feedback.widget().isMouseOver(mouseX, mouseY)) {
+			return false;
+		}
+		return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+		*///?}
 	}
 
 	@Override

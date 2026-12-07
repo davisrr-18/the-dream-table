@@ -92,6 +92,17 @@ class FeedbackFormTest {
 		assertFalse(form.usable());
 	}
 
+	@Test
+	void wheelIsTakenOnlyWhenTextOverflows() {
+		FeedbackForm form = new FeedbackForm(font(), Text.empty());
+		form.place(0, 0, 200, 40, true);
+		form.widget().setText("short");
+		assertFalse(form.widget().mouseScrolled(10, 10, -1.0));
+
+		form.widget().setText(TEXT);
+		assertTrue(form.widget().mouseScrolled(10, 10, -1.0));
+	}
+
 	/^*
 	 * Every glyph is 6 pixels wide, so the wrap is exact and needs no game assets. The storage answers the glyph directly:
 	 * setting fonts up would bake the built-in glyph, which needs the render thread.
@@ -217,6 +228,17 @@ class FeedbackFormTest {
 		assertEquals(40, first.getHeight());
 		assertFalse(first.active);
 		assertFalse(form.usable());
+	}
+
+	@Test
+	void wheelIsTakenOnlyWhenTextOverflows() {
+		FeedbackForm form = new FeedbackForm(font(), Text.empty());
+		form.place(0, 0, 200, 40, true);
+		form.widget().setText("short");
+		assertFalse(form.widget().mouseScrolled(10, 10, 0.0, -1.0));
+
+		form.widget().setText(TEXT);
+		assertTrue(form.widget().mouseScrolled(10, 10, 0.0, -1.0));
 	}
 
 	/**
