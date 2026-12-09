@@ -46,9 +46,6 @@ public final class Painter {
 		context.fill(x, y + header - 1, x + w, y + header, HEADER_BORDER);
 
 		context.fill(x, y + header, x + w, y + height, PANEL);
-		if (Theme.isDark()) {
-			context.fill(x + 1, y + header, x + w - 2, y + header + ScreenGeometry.TABS_HEIGHT, DARK_TAB_STRIP);
-		}
 		context.fill(x, y + header, x + 1, y + height, PANEL_HIGHLIGHT);
 		context.fill(x + w - 2, y + header, x + w - 1, y + height, PANEL_RIGHT_SHADE);
 		context.fill(x + w - 1, y + header, x + w, y + height, PANEL_RIGHT_EDGE);
@@ -72,24 +69,11 @@ public final class Painter {
 	public static final int TAB_CHROME = 31;
 
 	public void tab(DrawContext context, ItemStack icon, Text label, UiRect bounds, boolean hovered, boolean selected, boolean compact) {
-		if (Theme.isDark()) {
-			// The selected tab is the panel itself, open at the bottom, so it reads as joined to the page; the others sit in the bronze strip.
-			context.fill(bounds.x(), bounds.y(), bounds.right() - 1, bounds.bottom(), selected ? PANEL : hovered ? DARK_TAB_HOVER : DARK_TAB_FILL);
-			if (selected) {
-				context.fill(bounds.x(), bounds.y(), bounds.right() - 1, bounds.y() + 2, SELECTED_EDGE);
-			}
-			tabContent(context, icon, label, bounds, compact, selected ? SELECTED_EDGE : SUBTITLE);
-			return;
-		}
 		int fill = selected ? CARD_FILL_SELECTED : hovered ? CARD_FILL_HOVER : CARD_FILL;
 		int edge = selected ? SELECTED_EDGE : EDGE;
 		ring(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), OUTLINE);
 		ring(context, bounds.x() + 1, bounds.y() + 1, bounds.width() - 2, bounds.height() - 2, edge);
 		context.fill(bounds.x() + 2, bounds.y() + 2, bounds.right() - 2, bounds.bottom() - 2, fill);
-		tabContent(context, icon, label, bounds, compact, NAME);
-	}
-
-	private void tabContent(DrawContext context, ItemStack icon, Text label, UiRect bounds, boolean compact, int labelColor) {
 		int iconX = compact ? bounds.x() + (bounds.width() - 16) / 2 : bounds.x() + 7;
 		if (icon.isEmpty()) {
 			//? if <1.21.11 {
@@ -101,7 +85,7 @@ public final class Painter {
 			context.drawItem(icon, iconX, bounds.y() + 7);
 		}
 		if (!compact) {
-			fitted(context, label, bounds.x() + 27, bounds.y() + 11, bounds.width() - TAB_CHROME, labelColor, false);
+			fitted(context, label, bounds.x() + 27, bounds.y() + 11, bounds.width() - TAB_CHROME, NAME, false);
 		}
 	}
 

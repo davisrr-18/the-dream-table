@@ -33,10 +33,6 @@ public final class Theme {
 	public static final int DESTRUCTIVE_HIGHLIGHT = 0xFFE97B74;
 	public static final int BAR_TRACK = 0xFF163E66;
 	public static final int ICON_BOX_EDGE = 0xFF6F95BA;
-	/** Dark theme tab strip: the strip behind the tabs, an idle tab and a hovered one, all in the header's bronze family. */
-	public static final int DARK_TAB_STRIP = 0xFF5E4412;
-	public static final int DARK_TAB_FILL = 0xFF7A5518;
-	public static final int DARK_TAB_HOVER = 0xFF8F6620;
 	/** Table notice colors, on a dark bar: bright green for success and information, bright red for problems (also outlined). */
 	public static final int NOTICE_INFO = 0x55FF55;
 	public static final int NOTICE_PROBLEM = 0xFF5555;
