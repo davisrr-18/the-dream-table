@@ -28,7 +28,7 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
  */
 public final class LoadedFarmsPage implements TablePage {
 	private static final int NOTE_HEIGHT = 36;
-	private static final int CHIP_HEIGHT = 14;
+	private static final int CHIP_HEIGHT = 18;
 	private static final int CHIP_GAP = 3;
 	private static final int CHIPS = 4;
 	private static final int SHOW = 0;
