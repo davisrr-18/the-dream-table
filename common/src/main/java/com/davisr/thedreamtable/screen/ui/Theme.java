@@ -23,12 +23,7 @@ public final class Theme {
 	public static final int BLUE_HOVER = 0xFF3F86C6;
 	public static final int CYAN = 0xFF38BEFB;
 	public static final int TITLE = 0xFFFFFFFF;
-	/** Accent fill used behind white text (such as primary buttons). */
-	public static final int ACCENT_FILL = 0xFF2B6DA7;
 	public static final int PANEL_SHADOW = 0x30000000;
-	public static final int PRIMARY_FILL_HOVER = 0xFF3B82BE;
-	public static final int PRIMARY_SHADE = 0xFF1F5E98;
-	public static final int PRIMARY_HIGHLIGHT = 0xFF63A8E0;
 	public static final int DESTRUCTIVE_OUTER = 0xFF5B1714;
 	public static final int DESTRUCTIVE_EDGE = 0xFFB53B35;
 	public static final int DESTRUCTIVE_EDGE_HOVER = 0xFFD65A52;
@@ -38,6 +33,10 @@ public final class Theme {
 	public static final int DESTRUCTIVE_HIGHLIGHT = 0xFFE97B74;
 	public static final int BAR_TRACK = 0xFF163E66;
 	public static final int ICON_BOX_EDGE = 0xFF6F95BA;
+	/** Dark theme tab strip: the strip behind the tabs, an idle tab and a hovered one, all in the header's bronze family. */
+	public static final int DARK_TAB_STRIP = 0xFF5E4412;
+	public static final int DARK_TAB_FILL = 0xFF7A5518;
+	public static final int DARK_TAB_HOVER = 0xFF8F6620;
 	/** Table notice colors, on a dark bar: bright green for success and information, bright red for problems (also outlined). */
 	public static final int NOTICE_INFO = 0x55FF55;
 	public static final int NOTICE_PROBLEM = 0xFF5555;
@@ -99,6 +98,10 @@ public final class Theme {
 	public static int THUMB_HOVER;
 	public static int THUMB_LIGHT;
 	public static int THUMB_DARK;
+	public static int ACCENT_FILL;
+	public static int PRIMARY_FILL_HOVER;
+	public static int PRIMARY_SHADE;
+	public static int PRIMARY_HIGHLIGHT;
 
 	public record Palette(
 			int headerColor,
@@ -153,7 +156,11 @@ public final class Theme {
 			int thumbFill,
 			int thumbHover,
 			int thumbLight,
-			int thumbDark) {
+			int thumbDark,
+			int primaryFill,
+			int primaryFillHover,
+			int primaryShade,
+			int primaryHighlight) {
 	}
 
 	public static final Palette LIGHT = new Palette(
@@ -209,7 +216,11 @@ public final class Theme {
 			0xFF2F78C4,
 			0xFF4A92DC,
 			0xFF5AAEF0,
-			0xFF1E5A9A);
+			0xFF1E5A9A,
+			0xFF2B6DA7,
+			0xFF3B82BE,
+			0xFF1F5E98,
+			0xFF63A8E0);
 
 	public static final Palette DARK = new Palette(
 			0xFF7A5518,
@@ -264,7 +275,11 @@ public final class Theme {
 			0xFFC99332,
 			0xFFD9A93F,
 			0xFFF2CD70,
-			0xFF8A5F1C);
+			0xFF8A5F1C,
+			0xFF8F6620,
+			0xFF9C7226,
+			0xFF5E4412,
+			0xFFD9A93F);
 
 	private static boolean dark;
 
@@ -335,5 +350,9 @@ public final class Theme {
 		THUMB_HOVER = palette.thumbHover();
 		THUMB_LIGHT = palette.thumbLight();
 		THUMB_DARK = palette.thumbDark();
+		ACCENT_FILL = palette.primaryFill();
+		PRIMARY_FILL_HOVER = palette.primaryFillHover();
+		PRIMARY_SHADE = palette.primaryShade();
+		PRIMARY_HIGHLIGHT = palette.primaryHighlight();
 	}
 }
