@@ -46,6 +46,10 @@ public final class Painter {
 		context.fill(x, y + header - 1, x + w, y + header, HEADER_BORDER);
 
 		context.fill(x, y + header, x + w, y + height, PANEL);
+		if (Theme.isDark()) {
+			// ring() leaves each tab's four corner pixels open; on the dark panel they showed as black notches between the tabs.
+			context.fill(x, y + header, x + w, y + header + ScreenGeometry.TABS_HEIGHT, OUTLINE);
+		}
 		context.fill(x, y + header, x + 1, y + height, PANEL_HIGHLIGHT);
 		context.fill(x + w - 2, y + header, x + w - 1, y + height, PANEL_RIGHT_SHADE);
 		context.fill(x + w - 1, y + header, x + w, y + height, PANEL_RIGHT_EDGE);
