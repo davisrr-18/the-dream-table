@@ -4,7 +4,7 @@ In development for Minecraft 1.20.1, 1.21.1 and 1.21.11.
 
 ## Additions
 
-- **Dark theme for the table menu.** Added a Dark Theme option in Settings (off by default) that switches the table menu immediately to a dark slate palette and saves with your client preferences.
+- **Dark theme for the table menu.** Added a Dark Theme option in Settings (off by default) that switches the table menu immediately to a dark palette taken from the table itself (slate, blueprint blue and brass) and saves with your client preferences.
 
 ## Fixes
 

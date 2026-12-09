@@ -35,8 +35,6 @@ public final class Theme {
 	public static final int HEADER_RIGHT_DARK = 0xFF1D4F85;
 	public static final int HEADER_BOTTOM_MID = 0xFF3C88C8;
 	public static final int HEADER_BOTTOM_DARK = 0xFF1B4E86;
-	public static final int SELECTED_OUTER = 0xFF1772B9;
-	public static final int SELECTED_INNER = 0xFF2A9AE0;
 	public static final int PRIMARY_EDGE = 0xFF3FA6E0;
 	public static final int PRIMARY_EDGE_HOVER = 0xFF5BB8F0;
 	public static final int PRIMARY_FILL_HOVER = 0xFF3B82BE;
@@ -50,7 +48,6 @@ public final class Theme {
 	public static final int DESTRUCTIVE_SHADE = 0xFF76221E;
 	public static final int DESTRUCTIVE_HIGHLIGHT = 0xFFE97B74;
 	public static final int BAR_TRACK = 0xFF163E66;
-	public static final int BAR_FILL = 0xFF3E86C4;
 	public static final int ICON_BOX_EDGE = 0xFF6F95BA;
 	/** Table notice colors, on a dark bar: bright green for success and information, bright red for problems (also outlined). */
 	public static final int NOTICE_INFO = 0x55FF55;
@@ -94,6 +91,10 @@ public final class Theme {
 	public static int TRACK_EDGE;
 	public static int TRACK_FILL;
 	public static int TRACK_HIGHLIGHT;
+	/** The contrast color: blue in the light theme, the table's brass in the dark one. */
+	public static int SELECTED_OUTER;
+	public static int SELECTED_INNER;
+	public static int BAR_FILL;
 
 	public record Palette(
 			int headerColor,
@@ -125,7 +126,10 @@ public final class Theme {
 			int error,
 			int trackEdge,
 			int trackFill,
-			int trackHighlight) {
+			int trackHighlight,
+			int selectedOuter,
+			int selectedInner,
+			int barFill) {
 	}
 
 	public static final Palette LIGHT = new Palette(
@@ -158,30 +162,33 @@ public final class Theme {
 			0xFFB53B35,
 			0xFF04203F,
 			0xFF0B3560,
-			0xFF0F4478);
+			0xFF0F4478,
+			0xFF1772B9,
+			0xFF2A9AE0,
+			0xFF3E86C4);
 
 	public static final Palette DARK = new Palette(
-			0xFF1F4E7A,
-			0xFF1B2330,
-			0xFF2A3648,
-			0xFF151C27,
-			0xFF0F151E,
-			0xFF101620,
-			0xFF0A0E14,
-			0xFF141B25,
-			0xFF243042,
-			0xFF2D3B50,
-			0xFF1F2A3A,
-			0xFF121923,
-			0xFF36475F,
-			0xFF1E2939,
-			0xFF465A75,
-			0xFF2F3B4C,
-			0xFF3D4B5E,
-			0xFF1A2330,
-			0xFF131A24,
-			0xFF243041,
-			0xFF5AAEF0,
+			0xFF1B4F8A,
+			0xFF1B2130,
+			0xFF333F56,
+			0xFF141925,
+			0xFF0E121B,
+			0xFF10141E,
+			0xFF0A0D14,
+			0xFF141925,
+			0xFF2A3244,
+			0xFF343E54,
+			0xFF232B3B,
+			0xFF141925,
+			0xFF3D475E,
+			0xFF232B3D,
+			0xFF4A5670,
+			0xFF3D475E,
+			0xFF4A5570,
+			0xFF1F2636,
+			0xFF171C29,
+			0xFF2A3244,
+			0xFFF2CD70,
 			0xFF9FC2E0,
 			0xFFE8EEF6,
 			0xFF9FB0C4,
@@ -190,7 +197,10 @@ public final class Theme {
 			0xFFFF7A70,
 			0xFF04101C,
 			0xFF0B1520,
-			0xFF142436);
+			0xFF142436,
+			0xFFC99332,
+			0xFFF2CD70,
+			0xFFC99332);
 
 	private static boolean dark;
 
@@ -238,5 +248,8 @@ public final class Theme {
 		TRACK_EDGE = palette.trackEdge();
 		TRACK_FILL = palette.trackFill();
 		TRACK_HIGHLIGHT = palette.trackHighlight();
+		SELECTED_OUTER = palette.selectedOuter();
+		SELECTED_INNER = palette.selectedInner();
+		BAR_FILL = palette.barFill();
 	}
 }

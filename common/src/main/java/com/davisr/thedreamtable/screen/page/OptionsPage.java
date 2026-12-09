@@ -79,7 +79,7 @@ public final class OptionsPage implements TablePage {
 		ui.cardAt("dark_theme", context, ItemStack.EMPTY,
 				Text.translatable(dark ? "gui.the_dream_table.dark_theme_on" : "gui.the_dream_table.dark_theme_off"),
 				Text.translatable("gui.the_dream_table.dark_theme_hint"),
-				ui.view().gridCardX(DARK_THEME), ui.view().gridCardY(DARK_THEME), mouseX, mouseY, dark, true);
+				ui.view().gridCardX(DARK_THEME), ui.view().gridCardY(DARK_THEME), darkWidth(), mouseX, mouseY, dark, true);
 		feedback.draw(context, mouseX, mouseY, sectionTop());
 	}
 
@@ -125,12 +125,17 @@ public final class OptionsPage implements TablePage {
 			ui.actions().click();
 			return true;
 		}
-		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(DARK_THEME), ui.view().gridCardY(DARK_THEME))) {
+		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(DARK_THEME), ui.view().gridCardY(DARK_THEME), darkWidth())) {
 			ClientSettings.setDarkTheme(!ClientSettings.darkTheme());
 			ui.actions().click();
 			return true;
 		}
 		return feedback.click(mouseX, mouseY, sectionTop());
+	}
+
+	/** The last card, left alone on its row in wide mode, spans both columns as on the other pages. */
+	private int darkWidth() {
+		return DARK_THEME == CARDS - 1 && DARK_THEME % ui.view().columnCount() == 0 ? ui.view().flowWidth() : CARD_WIDTH;
 	}
 
 	@Override
