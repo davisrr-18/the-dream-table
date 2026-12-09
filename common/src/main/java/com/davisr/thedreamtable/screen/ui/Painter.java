@@ -33,18 +33,19 @@ public final class Painter {
 		int header = ScreenGeometry.HEADER_HEIGHT;
 		context.fill(x + 3, y + 4, x + w + 3, y + height + 4, PANEL_SHADOW);
 
-		fillTop(context, x - 1, y - 1, x + w + 1, y + header, HEADER_BORDER);
-		fillTop(context, x, y, x + w, y + header - 1, HEADER_COLOR);
+		fillRounded(context, x - 1, y - 1, x + w + 1, y + header, HEADER_BORDER);
+		fillRounded(context, x, y, x + w, y + header - 1, HEADER_COLOR);
 		context.fill(x + 2, y, x + w - 2, y + 1, HEADER_TOP_GLINT);
 		context.fill(x + 1, y + 1, x + w - 1, y + 2, HEADER_TOP_LIGHT);
-		context.fill(x, y + 2, x + 1, y + header - 1, HEADER_LEFT_LIGHT);
-		context.fill(x + 1, y + 2, x + 2, y + header - 1, HEADER_LEFT_MID);
-		context.fill(x + w - 2, y + 2, x + w - 1, y + header - 1, HEADER_RIGHT_MID);
-		context.fill(x + w - 1, y + 2, x + w, y + header - 1, HEADER_RIGHT_DARK);
+		context.fill(x, y + 2, x + 1, y + header - 3, HEADER_LEFT_LIGHT);
+		context.fill(x + 1, y + 2, x + 2, y + header - 3, HEADER_LEFT_MID);
+		context.fill(x + w - 2, y + 2, x + w - 1, y + header - 3, HEADER_RIGHT_MID);
+		context.fill(x + w - 1, y + 2, x + w, y + header - 3, HEADER_RIGHT_DARK);
+		// The bottom mirrors the top: the side lines step in through one corner pixel and a line closes the frame under the header.
 		context.fill(x + 2, y + header - 4, x + w - 2, y + header - 1, HEADER_BOTTOM_DARK);
-		// The side lines run down to here, and this line closes the frame under the header.
+		context.fill(x + 1, y + header - 3, x + 2, y + header - 2, HEADER_BOTTOM_MID);
+		context.fill(x + w - 2, y + header - 3, x + w - 1, y + header - 2, HEADER_BOTTOM_MID);
 		context.fill(x + 2, y + header - 2, x + w - 2, y + header - 1, HEADER_BOTTOM_MID);
-		context.fill(x, y + header - 1, x + w, y + header, HEADER_BORDER);
 
 		context.fill(x, y + header, x + w, y + height, PANEL);
 		if (Theme.isDark()) {
@@ -266,9 +267,12 @@ public final class Painter {
 		context.fill(x + 1, y + 1, x + 19, y + 19, SLOT_FILL);
 	}
 
-	private void fillTop(DrawContext context, int x1, int y1, int x2, int y2, int color) {
+	/** A box with its four corners cut by two pixels, as the header is. */
+	private void fillRounded(DrawContext context, int x1, int y1, int x2, int y2, int color) {
 		context.fill(x1 + 2, y1, x2 - 2, y1 + 1, color);
 		context.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, color);
-		context.fill(x1, y1 + 2, x2, y2, color);
+		context.fill(x1, y1 + 2, x2, y2 - 2, color);
+		context.fill(x1 + 1, y2 - 2, x2 - 1, y2 - 1, color);
+		context.fill(x1 + 2, y2 - 1, x2 - 2, y2, color);
 	}
 }
