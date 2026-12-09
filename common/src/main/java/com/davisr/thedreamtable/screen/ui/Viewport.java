@@ -65,7 +65,7 @@ public final class Viewport {
 	}
 
 	public boolean beginDrag(double mouseX, double mouseY) {
-		if (maxScroll() <= 0 || !inside(mouseX, mouseY, trackX() - 3, trackY(), TRACK_WIDTH + 6, trackHeight())) {
+		if (maxScroll() <= 0 || !inside(mouseX, mouseY, trackX() - 2, trackY(), TRACK_WIDTH + 4, trackHeight())) {
 			return false;
 		}
 		dragging = true;
@@ -287,7 +287,8 @@ public final class Viewport {
 	}
 
 	private int trackX() {
-		return contentRight() + 2;
+		// The thumb's frame is 2 wider than the track; with the content edge and the panel's inner border it leaves one pixel each side.
+		return contentRight();
 	}
 
 	/** The track starts under the tabs on every page, also alongside a toolbar, which never reaches the gutter. */

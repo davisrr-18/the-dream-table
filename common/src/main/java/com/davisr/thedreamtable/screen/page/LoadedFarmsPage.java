@@ -35,7 +35,7 @@ public final class LoadedFarmsPage implements TablePage {
 	private static final int SORT = 1;
 	private static final int DIMENSION = 2;
 	private static final int FAVORITES = 3;
-	private static final int COUNT_HEIGHT = 12;
+	private static final int COUNT_HEIGHT = 24;
 
 	private final PageContext ui;
 	private final SearchBox search;
@@ -120,7 +120,14 @@ public final class LoadedFarmsPage implements TablePage {
 		chip(context, Text.translatable("gui.the_dream_table.favorites_filter", Text.translatable(favoritesKey)), FAVORITES, mouseX, mouseY);
 		Text count = shown == total ? Text.translatable(total == 1 ? "gui.the_dream_table.farm_count_one" : "gui.the_dream_table.farm_count", total)
 				: Text.translatable("gui.the_dream_table.farms_shown", shown, total);
-		ui.collectionNote(context, count, countY() + 1, HINT);
+		// An engraved line (shade, then highlight) above and below the count sets it apart from the filters and the list.
+		int left = ui.view().gridCardX(0);
+		int right = ui.view().gridCardX(filterColumns(ui.view()) - 1) + CARD_WIDTH;
+		context.fill(left, countY() + 1, right, countY() + 2, CARD_SHADE);
+		context.fill(left, countY() + 2, right, countY() + 3, CARD_HIGHLIGHT);
+		ui.collectionNote(context, count, countY() + 8, HINT);
+		context.fill(left, countY() + COUNT_HEIGHT - 2, right, countY() + COUNT_HEIGHT - 1, CARD_SHADE);
+		context.fill(left, countY() + COUNT_HEIGHT - 1, right, countY() + COUNT_HEIGHT, CARD_HIGHLIGHT);
 	}
 
 	private void chip(DrawContext context, Text label, int row, int mouseX, int mouseY) {
