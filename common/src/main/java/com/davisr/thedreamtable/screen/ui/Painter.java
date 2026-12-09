@@ -183,7 +183,7 @@ public final class Painter {
 
 	public void field(DrawContext context, int x, int y, int width, int height, boolean focused) {
 		ring(context, x, y, width, height, OUTLINE);
-		ring(context, x + 1, y + 1, width - 2, height - 2, focused ? CYAN : EDGE);
+		ring(context, x + 1, y + 1, width - 2, height - 2, focused ? SELECTED_EDGE : EDGE);
 		context.fill(x + 2, y + 2, x + width - 2, y + height - 2, CARD_FILL);
 	}
 
