@@ -46,7 +46,11 @@ class LoadedFarmsPageLayoutTest {
 		assertEquals(compact.gridCardX(0), LoadedFarmsPage.filterX(compact, 0));
 		assertEquals(compact.gridCardX(0), LoadedFarmsPage.filterX(compact, 1));
 		assertEquals(wide.gridCardX(0), LoadedFarmsPage.filterX(wide, 0));
-		assertEquals(wide.gridCardX(1), LoadedFarmsPage.filterX(wide, 1));
+		// Wide: both buttons of a row span the two card columns, the gap across equals the gap down.
+		assertEquals(wide.gridCardX(1) + 168, LoadedFarmsPage.filterX(wide, 1) + LoadedFarmsPage.chipWidth(wide, 1));
+		int across = LoadedFarmsPage.filterX(wide, 1) - (LoadedFarmsPage.filterX(wide, 0) + LoadedFarmsPage.chipWidth(wide, 0));
+		int down = LoadedFarmsPage.filterY(wide, 2) - LoadedFarmsPage.filterY(wide, 0) - 18;
+		assertEquals(down, across);
 		assertEquals(5, LoadedFarmsPage.filterRows(compact, 5));
 		assertEquals(3, LoadedFarmsPage.filterRows(wide, 5));
 		assertTrue(LoadedFarmsPage.listHeight(wide, 4) < LoadedFarmsPage.listHeight(compact, 4));

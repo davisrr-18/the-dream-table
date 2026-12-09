@@ -29,7 +29,8 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
 public final class LoadedFarmsPage implements TablePage {
 	private static final int NOTE_HEIGHT = 36;
 	private static final int CHIP_HEIGHT = 18;
-	private static final int CHIP_GAP = 3;
+	/** The space between filter buttons, the same across and down. */
+	private static final int CHIP_GAP = 5;
 	private static final int CHIPS = 4;
 	private static final int SHOW = 0;
 	private static final int SORT = 1;
@@ -131,11 +132,11 @@ public final class LoadedFarmsPage implements TablePage {
 	}
 
 	private void chip(DrawContext context, Text label, int row, int mouseX, int mouseY) {
-		ui.chipAt("filter." + row, context, label, filterX(ui.view(), row), chipY(row), CARD_WIDTH, CHIP_HEIGHT, mouseX, mouseY);
+		ui.chipAt("filter." + row, context, label, filterX(ui.view(), row), chipY(row), chipWidth(ui.view(), row), CHIP_HEIGHT, mouseX, mouseY);
 	}
 
 	private boolean chipHit(double mouseX, double mouseY, int row) {
-		return ui.view().hit(mouseX, mouseY, filterX(ui.view(), row), chipY(row), CARD_WIDTH, CHIP_HEIGHT);
+		return ui.view().hit(mouseX, mouseY, filterX(ui.view(), row), chipY(row), chipWidth(ui.view(), row), CHIP_HEIGHT);
 	}
 
 	static void card(PageContext ui, DrawContext context, FarmLoader.Entry farm, Text detail, int x, int y, int mouseX, int mouseY) {
@@ -272,8 +273,17 @@ public final class LoadedFarmsPage implements TablePage {
 		return ui.view().cardY(0) + filterRows(ui.view(), CHIPS) * (CHIP_HEIGHT + CHIP_GAP);
 	}
 
+	/** Side by side, the two buttons of a row share the width of both card columns, with the same gap as between rows. */
+	static int chipWidth(com.davisr.thedreamtable.screen.ui.Viewport view, int index) {
+		if (filterColumns(view) == 1) {
+			return CARD_WIDTH;
+		}
+		int total = view.gridCardX(1) + CARD_WIDTH - view.gridCardX(0) - CHIP_GAP;
+		return index % 2 == 0 ? total / 2 : total - total / 2;
+	}
+
 	static int filterX(com.davisr.thedreamtable.screen.ui.Viewport view, int index) {
-		return view.gridCardX(index);
+		return index % filterColumns(view) == 0 ? view.gridCardX(0) : view.gridCardX(0) + chipWidth(view, 0) + CHIP_GAP;
 	}
 
 	static int filterY(com.davisr.thedreamtable.screen.ui.Viewport view, int index) {
