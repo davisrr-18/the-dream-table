@@ -14,7 +14,7 @@ public final class Theme {
 	public static final int CARD_WIDTH = 168;
 	/** Room for a card's name and detail, right of its icon. */
 	public static final int CARD_TEXT_WIDTH = CARD_WIDTH - 46;
-	public static final int TRACK_WIDTH = 6;
+	public static final int TRACK_WIDTH = 4;
 	public static final int SEARCH_SPACE = 26;
 
 	/** Colors shared by both light and dark themes. */

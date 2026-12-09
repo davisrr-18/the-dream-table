@@ -265,7 +265,7 @@ public final class Viewport {
 		if (thumb >= 14) {
 			int grip = thumbTop + thumb / 2;
 			for (int line = -1; line <= 1; line++) {
-				context.fill(x + 2, grip + line * 3, x + TRACK_WIDTH - 2, grip + line * 3 + 1, THUMB_EDGE);
+				context.fill(x + 1, grip + line * 3, x + TRACK_WIDTH - 1, grip + line * 3 + 1, THUMB_EDGE);
 			}
 		}
 	}
@@ -287,8 +287,8 @@ public final class Viewport {
 	}
 
 	private int trackX() {
-		// The thumb's frame is 2 wider than the track; with the content edge and the panel's inner border it leaves one pixel each side.
-		return contentRight();
+		// The thumb's frame is 2 wider than the track; centred between the content edge and the panel's inner border it leaves two pixels each side.
+		return contentRight() + 1;
 	}
 
 	/** The track starts under the tabs on every page, also alongside a toolbar, which never reaches the gutter. */
