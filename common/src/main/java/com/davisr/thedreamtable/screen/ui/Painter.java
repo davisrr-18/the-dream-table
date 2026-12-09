@@ -39,13 +39,11 @@ public final class Painter {
 		context.fill(x + 1, y + 1, x + w - 1, y + 2, HEADER_TOP_LIGHT);
 		context.fill(x, y + 2, x + 1, y + header - 3, HEADER_LEFT_LIGHT);
 		context.fill(x + 1, y + 2, x + 2, y + header - 3, HEADER_LEFT_MID);
-		context.fill(x + w - 2, y + 2, x + w - 1, y + header - 3, HEADER_RIGHT_MID);
-		context.fill(x + w - 1, y + 2, x + w, y + header - 3, HEADER_RIGHT_DARK);
-		// The bottom mirrors the top: the side lines step in through one corner pixel and a line closes the frame under the header.
-		context.fill(x + 2, y + header - 4, x + w - 2, y + header - 1, HEADER_BOTTOM_DARK);
-		context.fill(x + 1, y + header - 3, x + 2, y + header - 2, HEADER_BOTTOM_MID);
-		context.fill(x + w - 2, y + header - 3, x + w - 1, y + header - 2, HEADER_BOTTOM_MID);
-		context.fill(x + 2, y + header - 2, x + w - 2, y + header - 1, HEADER_BOTTOM_MID);
+		context.fill(x + w - 2, y + 2, x + w - 1, y + header - 3, HEADER_LEFT_MID);
+		context.fill(x + w - 1, y + 2, x + w, y + header - 3, HEADER_LEFT_LIGHT);
+		// The right side and the bottom carry the same bright lines as the left side and the top, so the frame glows all around.
+		context.fill(x + 1, y + header - 3, x + w - 1, y + header - 2, HEADER_TOP_LIGHT);
+		context.fill(x + 2, y + header - 2, x + w - 2, y + header - 1, HEADER_TOP_GLINT);
 
 		context.fill(x, y + header, x + w, y + height, PANEL);
 		if (Theme.isDark()) {

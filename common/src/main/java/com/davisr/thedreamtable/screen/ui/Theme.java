@@ -83,10 +83,6 @@ public final class Theme {
 	public static int HEADER_TOP_LIGHT;
 	public static int HEADER_LEFT_LIGHT;
 	public static int HEADER_LEFT_MID;
-	public static int HEADER_RIGHT_MID;
-	public static int HEADER_RIGHT_DARK;
-	public static int HEADER_BOTTOM_MID;
-	public static int HEADER_BOTTOM_DARK;
 	public static int PRIMARY_EDGE;
 	public static int PRIMARY_EDGE_HOVER;
 	public static int THUMB_EDGE;
@@ -142,10 +138,6 @@ public final class Theme {
 			int headerTopLight,
 			int headerLeftLight,
 			int headerLeftMid,
-			int headerRightMid,
-			int headerRightDark,
-			int headerBottomMid,
-			int headerBottomDark,
 			int primaryEdge,
 			int primaryEdgeHover,
 			int thumbEdge,
@@ -202,10 +194,6 @@ public final class Theme {
 			0xFF3FA6E0,
 			0xFF4FB8F0,
 			0xFF3A8ED0,
-			0xFF2160A0,
-			0xFF1D4F85,
-			0xFF3C88C8,
-			0xFF2B6DA7,
 			0xFF3FA6E0,
 			0xFF5BB8F0,
 			0xFF0A2A52,
@@ -261,10 +249,6 @@ public final class Theme {
 			0xFFC99332,
 			0xFFD9A93F,
 			0xFFC99332,
-			0xFFA87A24,
-			0xFF8A5F1C,
-			0xFFA87A24,
-			0xFF7A5518,
 			0xFFC99332,
 			0xFFF2CD70,
 			0xFF5E4412,
@@ -335,10 +319,6 @@ public final class Theme {
 		HEADER_TOP_LIGHT = palette.headerTopLight();
 		HEADER_LEFT_LIGHT = palette.headerLeftLight();
 		HEADER_LEFT_MID = palette.headerLeftMid();
-		HEADER_RIGHT_MID = palette.headerRightMid();
-		HEADER_RIGHT_DARK = palette.headerRightDark();
-		HEADER_BOTTOM_MID = palette.headerBottomMid();
-		HEADER_BOTTOM_DARK = palette.headerBottomDark();
 		PRIMARY_EDGE = palette.primaryEdge();
 		PRIMARY_EDGE_HOVER = palette.primaryEdgeHover();
 		THUMB_EDGE = palette.thumbEdge();
