@@ -212,7 +212,7 @@ public final class Theme {
 			0xFF1E5A9A);
 
 	public static final Palette DARK = new Palette(
-			0xFF1B4F8A,
+			0xFF7A5518,
 			0xFF1B2130,
 			0xFF333F56,
 			0xFF141925,
@@ -233,7 +233,7 @@ public final class Theme {
 			0xFF171C29,
 			0xFF2A3244,
 			0xFFF2CD70,
-			0xFF9FC2E0,
+			0xFFFFEEB8,
 			0xFFE8EEF6,
 			0xFF9FB0C4,
 			0xFF6F7F92,
