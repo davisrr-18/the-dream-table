@@ -70,8 +70,8 @@ public final class Painter {
 
 	public void tab(DrawContext context, ItemStack icon, Text label, UiRect bounds, boolean hovered, boolean selected, boolean compact) {
 		int fill = selected ? CARD_FILL_SELECTED : hovered ? CARD_FILL_HOVER : CARD_FILL;
-		int edge = selected ? CYAN : BLUE;
-		ring(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), NAVY);
+		int edge = selected ? SELECTED_EDGE : EDGE;
+		ring(context, bounds.x(), bounds.y(), bounds.width(), bounds.height(), OUTLINE);
 		ring(context, bounds.x() + 1, bounds.y() + 1, bounds.width() - 2, bounds.height() - 2, edge);
 		context.fill(bounds.x() + 2, bounds.y() + 2, bounds.right() - 2, bounds.bottom() - 2, fill);
 		int iconX = compact ? bounds.x() + (bounds.width() - 16) / 2 : bounds.x() + 7;
@@ -95,12 +95,12 @@ public final class Painter {
 			disabledFrame(context, x, y, w, CARD_HEIGHT);
 		} else if (selected) {
 			ring(context, x, y, w, CARD_HEIGHT, SELECTED_OUTER);
-			ring(context, x + 1, y + 1, w - 2, CARD_HEIGHT - 2, CYAN);
+			ring(context, x + 1, y + 1, w - 2, CARD_HEIGHT - 2, SELECTED_EDGE);
 			ring(context, x + 2, y + 2, w - 4, CARD_HEIGHT - 4, SELECTED_INNER);
 			context.fill(x + 3, y + 3, x + w - 3, y + CARD_HEIGHT - 3, CARD_HIGHLIGHT);
 			context.fill(x + 4, y + 4, x + w - 4, y + CARD_HEIGHT - 4, CARD_FILL_SELECTED);
 		} else {
-			frame(context, x, y, w, CARD_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
+			frame(context, x, y, w, CARD_HEIGHT, OUTLINE, hover ? EDGE_HOVER : EDGE, OUTLINE, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
 		}
 		if (!icon.isEmpty()) {
 			iconBox(context, x + 7, y + 6);
@@ -133,10 +133,10 @@ public final class Painter {
 			disabledFrame(context, x, y, w, BUTTON_HEIGHT);
 			color = MUTED;
 		} else if (primary) {
-			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? PRIMARY_EDGE_HOVER : PRIMARY_EDGE, NAVY, hover ? PRIMARY_FILL_HOVER : ACCENT_FILL, PRIMARY_SHADE, PRIMARY_HIGHLIGHT);
+			frame(context, x, y, w, BUTTON_HEIGHT, OUTLINE, hover ? PRIMARY_EDGE_HOVER : PRIMARY_EDGE, OUTLINE, hover ? PRIMARY_FILL_HOVER : ACCENT_FILL, PRIMARY_SHADE, PRIMARY_HIGHLIGHT);
 			color = TITLE;
 		} else {
-			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
+			frame(context, x, y, w, BUTTON_HEIGHT, OUTLINE, hover ? EDGE_HOVER : EDGE, OUTLINE, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
 			color = NAME;
 		}
 		fitted(context, label, x + 8, y + 10, w - 16, color, true);
@@ -163,7 +163,7 @@ public final class Painter {
 
 	/** A small button, {@code height} pixels tall, for filters and sorting. */
 	public void chip(DrawContext context, Text label, int x, int y, int width, int height, boolean hovered) {
-		frame(context, x, y, width, height, NAVY, hovered ? BLUE_HOVER : BLUE, NAVY, hovered ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
+		frame(context, x, y, width, height, OUTLINE, hovered ? EDGE_HOVER : EDGE, OUTLINE, hovered ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
 		fitted(context, label, x + 6, y + (height - 8) / 2, width - 12, NAME, true);
 	}
 
@@ -178,8 +178,8 @@ public final class Painter {
 	}
 
 	public void field(DrawContext context, int x, int y, int width, int height, boolean focused) {
-		ring(context, x, y, width, height, NAVY);
-		ring(context, x + 1, y + 1, width - 2, height - 2, focused ? CYAN : BLUE);
+		ring(context, x, y, width, height, OUTLINE);
+		ring(context, x + 1, y + 1, width - 2, height - 2, focused ? CYAN : EDGE);
 		context.fill(x + 2, y + 2, x + width - 2, y + height - 2, CARD_FILL);
 	}
 
@@ -195,14 +195,14 @@ public final class Painter {
 	public void slider(DrawContext context, int x, int y, int width, float fraction, boolean active) {
 		int knob = x + Math.round((width - 6) * Math.max(0.0F, Math.min(1.0F, fraction)));
 		context.fill(x, y + 4, x + width, y + 8, BAR_TRACK);
-		context.fill(x, y + 4, knob + 3, y + 8, active ? CYAN : BAR_FILL);
-		context.fill(knob - 1, y - 1, knob + 7, y + 13, NAVY);
+		context.fill(x, y + 4, knob + 3, y + 8, active ? SELECTED_EDGE : BAR_FILL);
+		context.fill(knob - 1, y - 1, knob + 7, y + 13, OUTLINE);
 		context.fill(knob, y, knob + 6, y + 12, active ? SLIDER_KNOB_LIGHT : CARD_FILL);
 		context.fill(knob + 1, y + 1, knob + 5, y + 11, active ? CARD_FILL_SELECTED : SLIDER_KNOB_LIGHT);
 	}
 
 	public void slotFrame(DrawContext context, int x, int y) {
-		context.fill(x - 2, y - 2, x + 18, y + 18, BLUE);
+		context.fill(x - 2, y - 2, x + 18, y + 18, EDGE);
 		context.fill(x - 1, y - 1, x + 17, y + 17, SLOT_FILL);
 	}
 

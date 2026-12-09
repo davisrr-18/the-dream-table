@@ -26,17 +26,6 @@ public final class Theme {
 	/** Accent fill used behind white text (such as primary buttons). */
 	public static final int ACCENT_FILL = 0xFF2B6DA7;
 	public static final int PANEL_SHADOW = 0x30000000;
-	public static final int HEADER_BORDER = 0xFF0A2A4E;
-	public static final int HEADER_TOP_GLINT = 0xFF7FEBFD;
-	public static final int HEADER_TOP_LIGHT = 0xFF3FA6E0;
-	public static final int HEADER_LEFT_LIGHT = 0xFF4FB8F0;
-	public static final int HEADER_LEFT_MID = 0xFF3A8ED0;
-	public static final int HEADER_RIGHT_MID = 0xFF2160A0;
-	public static final int HEADER_RIGHT_DARK = 0xFF1D4F85;
-	public static final int HEADER_BOTTOM_MID = 0xFF3C88C8;
-	public static final int HEADER_BOTTOM_DARK = 0xFF1B4E86;
-	public static final int PRIMARY_EDGE = 0xFF3FA6E0;
-	public static final int PRIMARY_EDGE_HOVER = 0xFF5BB8F0;
 	public static final int PRIMARY_FILL_HOVER = 0xFF3B82BE;
 	public static final int PRIMARY_SHADE = 0xFF1F5E98;
 	public static final int PRIMARY_HIGHLIGHT = 0xFF63A8E0;
@@ -54,11 +43,6 @@ public final class Theme {
 	public static final int NOTICE_PROBLEM = 0xFF5555;
 	public static final int NOTICE_PROBLEM_EDGE = 0xFF5555;
 	public static final int NOTICE_INFO_EDGE = 0x55FF55;
-	public static final int THUMB_EDGE = 0xFF0A2A52;
-	public static final int THUMB_FILL = 0xFF2F78C4;
-	public static final int THUMB_HOVER = 0xFF4A92DC;
-	public static final int THUMB_LIGHT = 0xFF5AAEF0;
-	public static final int THUMB_DARK = 0xFF1E5A9A;
 
 	/** Theme-dependent colors; non-final so switching themes takes effect immediately without reopening the menu. */
 	public static int HEADER_COLOR;
@@ -95,6 +79,26 @@ public final class Theme {
 	public static int SELECTED_OUTER;
 	public static int SELECTED_INNER;
 	public static int BAR_FILL;
+	public static int OUTLINE;
+	public static int EDGE;
+	public static int EDGE_HOVER;
+	public static int SELECTED_EDGE;
+	public static int HEADER_BORDER;
+	public static int HEADER_TOP_GLINT;
+	public static int HEADER_TOP_LIGHT;
+	public static int HEADER_LEFT_LIGHT;
+	public static int HEADER_LEFT_MID;
+	public static int HEADER_RIGHT_MID;
+	public static int HEADER_RIGHT_DARK;
+	public static int HEADER_BOTTOM_MID;
+	public static int HEADER_BOTTOM_DARK;
+	public static int PRIMARY_EDGE;
+	public static int PRIMARY_EDGE_HOVER;
+	public static int THUMB_EDGE;
+	public static int THUMB_FILL;
+	public static int THUMB_HOVER;
+	public static int THUMB_LIGHT;
+	public static int THUMB_DARK;
 
 	public record Palette(
 			int headerColor,
@@ -129,7 +133,27 @@ public final class Theme {
 			int trackHighlight,
 			int selectedOuter,
 			int selectedInner,
-			int barFill) {
+			int barFill,
+			int outline,
+			int edge,
+			int edgeHover,
+			int selectedEdge,
+			int headerBorder,
+			int headerTopGlint,
+			int headerTopLight,
+			int headerLeftLight,
+			int headerLeftMid,
+			int headerRightMid,
+			int headerRightDark,
+			int headerBottomMid,
+			int headerBottomDark,
+			int primaryEdge,
+			int primaryEdgeHover,
+			int thumbEdge,
+			int thumbFill,
+			int thumbHover,
+			int thumbLight,
+			int thumbDark) {
 	}
 
 	public static final Palette LIGHT = new Palette(
@@ -165,7 +189,27 @@ public final class Theme {
 			0xFF0F4478,
 			0xFF1772B9,
 			0xFF2A9AE0,
-			0xFF3E86C4);
+			0xFF3E86C4,
+			0xFF06274F,
+			0xFF2C6CA9,
+			0xFF3F86C6,
+			0xFF38BEFB,
+			0xFF0A2A4E,
+			0xFF7FEBFD,
+			0xFF3FA6E0,
+			0xFF4FB8F0,
+			0xFF3A8ED0,
+			0xFF2160A0,
+			0xFF1D4F85,
+			0xFF3C88C8,
+			0xFF1B4E86,
+			0xFF3FA6E0,
+			0xFF5BB8F0,
+			0xFF0A2A52,
+			0xFF2F78C4,
+			0xFF4A92DC,
+			0xFF5AAEF0,
+			0xFF1E5A9A);
 
 	public static final Palette DARK = new Palette(
 			0xFF1B4F8A,
@@ -200,7 +244,27 @@ public final class Theme {
 			0xFF142436,
 			0xFFC99332,
 			0xFFF2CD70,
-			0xFFC99332);
+			0xFFC99332,
+			0xFF8A5F1C,
+			0xFFC99332,
+			0xFFF2CD70,
+			0xFFF2CD70,
+			0xFF8A5F1C,
+			0xFFF2CD70,
+			0xFFC99332,
+			0xFFD9A93F,
+			0xFFC99332,
+			0xFFA87A24,
+			0xFF8A5F1C,
+			0xFFA87A24,
+			0xFF8A5F1C,
+			0xFFC99332,
+			0xFFF2CD70,
+			0xFF5E4412,
+			0xFFC99332,
+			0xFFD9A93F,
+			0xFFF2CD70,
+			0xFF8A5F1C);
 
 	private static boolean dark;
 
@@ -251,5 +315,25 @@ public final class Theme {
 		SELECTED_OUTER = palette.selectedOuter();
 		SELECTED_INNER = palette.selectedInner();
 		BAR_FILL = palette.barFill();
+		OUTLINE = palette.outline();
+		EDGE = palette.edge();
+		EDGE_HOVER = palette.edgeHover();
+		SELECTED_EDGE = palette.selectedEdge();
+		HEADER_BORDER = palette.headerBorder();
+		HEADER_TOP_GLINT = palette.headerTopGlint();
+		HEADER_TOP_LIGHT = palette.headerTopLight();
+		HEADER_LEFT_LIGHT = palette.headerLeftLight();
+		HEADER_LEFT_MID = palette.headerLeftMid();
+		HEADER_RIGHT_MID = palette.headerRightMid();
+		HEADER_RIGHT_DARK = palette.headerRightDark();
+		HEADER_BOTTOM_MID = palette.headerBottomMid();
+		HEADER_BOTTOM_DARK = palette.headerBottomDark();
+		PRIMARY_EDGE = palette.primaryEdge();
+		PRIMARY_EDGE_HOVER = palette.primaryEdgeHover();
+		THUMB_EDGE = palette.thumbEdge();
+		THUMB_FILL = palette.thumbFill();
+		THUMB_HOVER = palette.thumbHover();
+		THUMB_LIGHT = palette.thumbLight();
+		THUMB_DARK = palette.thumbDark();
 	}
 }
