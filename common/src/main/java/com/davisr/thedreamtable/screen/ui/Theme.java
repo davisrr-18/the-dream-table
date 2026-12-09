@@ -276,10 +276,10 @@ public final class Theme {
 			0xFFD9A93F,
 			0xFFF2CD70,
 			0xFF8A5F1C,
-			0xFF8F6620,
-			0xFF9C7226,
-			0xFF5E4412,
-			0xFFD9A93F);
+			0xFF2B6DA7,
+			0xFF3B82BE,
+			0xFF1F5E98,
+			0xFF63A8E0);
 
 	private static boolean dark;
 
