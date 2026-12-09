@@ -31,30 +31,30 @@ public final class Painter {
 
 	public void panel(DrawContext context, int x, int y, int w, int height, Text title, Text subtitle) {
 		int header = ScreenGeometry.HEADER_HEIGHT;
-		context.fill(x + 3, y + 4, x + w + 3, y + height + 4, 0x30000000);
+		context.fill(x + 3, y + 4, x + w + 3, y + height + 4, PANEL_SHADOW);
 
-		fillTop(context, x - 1, y - 1, x + w + 1, y + header, 0xFF0A2A4E);
+		fillTop(context, x - 1, y - 1, x + w + 1, y + header, HEADER_BORDER);
 		fillTop(context, x, y, x + w, y + header - 1, HEADER_COLOR);
-		context.fill(x + 2, y, x + w - 2, y + 1, 0xFF7FEBFD);
-		context.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFF3FA6E0);
-		context.fill(x, y + 2, x + 1, y + header - 4, 0xFF4FB8F0);
-		context.fill(x + 1, y + 2, x + 2, y + header - 4, 0xFF3A8ED0);
-		context.fill(x + w - 2, y + 2, x + w - 1, y + header - 4, 0xFF2160A0);
-		context.fill(x + w - 1, y + 2, x + w, y + header - 1, 0xFF1D4F85);
-		context.fill(x + 2, y + header - 5, x + w - 2, y + header - 4, 0xFF3C88C8);
-		context.fill(x, y + header - 4, x + w, y + header - 1, 0xFF1B4E86);
-		context.fill(x, y + header - 1, x + w, y + header, 0xFF0A2A4E);
+		context.fill(x + 2, y, x + w - 2, y + 1, HEADER_TOP_GLINT);
+		context.fill(x + 1, y + 1, x + w - 1, y + 2, HEADER_TOP_LIGHT);
+		context.fill(x, y + 2, x + 1, y + header - 4, HEADER_LEFT_LIGHT);
+		context.fill(x + 1, y + 2, x + 2, y + header - 4, HEADER_LEFT_MID);
+		context.fill(x + w - 2, y + 2, x + w - 1, y + header - 4, HEADER_RIGHT_MID);
+		context.fill(x + w - 1, y + 2, x + w, y + header - 1, HEADER_RIGHT_DARK);
+		context.fill(x + 2, y + header - 5, x + w - 2, y + header - 4, HEADER_BOTTOM_MID);
+		context.fill(x, y + header - 4, x + w, y + header - 1, HEADER_BOTTOM_DARK);
+		context.fill(x, y + header - 1, x + w, y + header, HEADER_BORDER);
 
 		context.fill(x, y + header, x + w, y + height, PANEL);
-		context.fill(x, y + header, x + 1, y + height, 0xFFFFFAF0);
-		context.fill(x + w - 2, y + header, x + w - 1, y + height, 0xFFE6DCC9);
-		context.fill(x + w - 1, y + header, x + w, y + height, 0xFFC8BBA3);
-		context.fill(x, y + height - 2, x + w, y + height - 1, 0xFFC9BDA8);
-		context.fill(x, y + height - 1, x + w, y + height, 0xFF948877);
+		context.fill(x, y + header, x + 1, y + height, PANEL_HIGHLIGHT);
+		context.fill(x + w - 2, y + header, x + w - 1, y + height, PANEL_RIGHT_SHADE);
+		context.fill(x + w - 1, y + header, x + w, y + height, PANEL_RIGHT_EDGE);
+		context.fill(x, y + height - 2, x + w, y + height - 1, PANEL_BOTTOM_SHADE);
+		context.fill(x, y + height - 1, x + w, y + height, PANEL_BOTTOM_EDGE);
 		//? if <1.21.11 {
-		context.drawBorder(x + 3, y + header + 3, w - 6, height - header - 7, 0xFFE3D8C6);
+		context.drawBorder(x + 3, y + header + 3, w - 6, height - header - 7, PANEL_INNER_BORDER);
 		//?} else {
-		/*context.drawStrokedRectangle(x + 3, y + header + 3, w - 6, height - header - 7, 0xFFE3D8C6);
+		/*context.drawStrokedRectangle(x + 3, y + header + 3, w - 6, height - header - 7, PANEL_INNER_BORDER);
 		*///?}
 
 		int textLimit = w - 24;
@@ -94,13 +94,13 @@ public final class Painter {
 		if (!enabled) {
 			disabledFrame(context, x, y, w, CARD_HEIGHT);
 		} else if (selected) {
-			ring(context, x, y, w, CARD_HEIGHT, 0xFF1772B9);
+			ring(context, x, y, w, CARD_HEIGHT, SELECTED_OUTER);
 			ring(context, x + 1, y + 1, w - 2, CARD_HEIGHT - 2, CYAN);
-			ring(context, x + 2, y + 2, w - 4, CARD_HEIGHT - 4, 0xFF2A9AE0);
-			context.fill(x + 3, y + 3, x + w - 3, y + CARD_HEIGHT - 3, 0xFFFFFFFF);
+			ring(context, x + 2, y + 2, w - 4, CARD_HEIGHT - 4, SELECTED_INNER);
+			context.fill(x + 3, y + 3, x + w - 3, y + CARD_HEIGHT - 3, CARD_HIGHLIGHT);
 			context.fill(x + 4, y + 4, x + w - 4, y + CARD_HEIGHT - 4, CARD_FILL_SELECTED);
 		} else {
-			frame(context, x, y, w, CARD_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
+			frame(context, x, y, w, CARD_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
 		}
 		if (!icon.isEmpty()) {
 			iconBox(context, x + 7, y + 6);
@@ -133,10 +133,10 @@ public final class Painter {
 			disabledFrame(context, x, y, w, BUTTON_HEIGHT);
 			color = MUTED;
 		} else if (primary) {
-			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? 0xFF5BB8F0 : 0xFF3FA6E0, NAVY, hover ? 0xFF3B82BE : ACCENT, 0xFF1F5E98, 0xFF63A8E0);
+			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? PRIMARY_EDGE_HOVER : PRIMARY_EDGE, NAVY, hover ? PRIMARY_FILL_HOVER : ACCENT_FILL, PRIMARY_SHADE, PRIMARY_HIGHLIGHT);
 			color = TITLE;
 		} else {
-			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
+			frame(context, x, y, w, BUTTON_HEIGHT, NAVY, hover ? BLUE_HOVER : BLUE, NAVY, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
 			color = NAME;
 		}
 		fitted(context, label, x + 8, y + 10, w - 16, color, true);
@@ -155,15 +155,15 @@ public final class Painter {
 		if (!enabled) {
 			disabledFrame(context, x, y, w, BUTTON_HEIGHT);
 		} else {
-			frame(context, x, y, w, BUTTON_HEIGHT, 0xFF5B1714, hovered ? 0xFFD65A52 : ERROR,
-					0xFF5B1714, hovered ? 0xFFC64A43 : 0xFFA8322D, 0xFF76221E, 0xFFE97B74);
+			frame(context, x, y, w, BUTTON_HEIGHT, DESTRUCTIVE_OUTER, hovered ? DESTRUCTIVE_EDGE_HOVER : DESTRUCTIVE_EDGE,
+					DESTRUCTIVE_OUTER, hovered ? DESTRUCTIVE_FILL_HOVER : DESTRUCTIVE_FILL, DESTRUCTIVE_SHADE, DESTRUCTIVE_HIGHLIGHT);
 		}
 		fitted(context, label, x + 8, y + 10, w - 16, color, true);
 	}
 
 	/** A small button, {@code height} pixels tall, for filters and sorting. */
 	public void chip(DrawContext context, Text label, int x, int y, int width, int height, boolean hovered) {
-		frame(context, x, y, width, height, NAVY, hovered ? BLUE_HOVER : BLUE, NAVY, hovered ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, 0xFFFFFFFF);
+		frame(context, x, y, width, height, NAVY, hovered ? BLUE_HOVER : BLUE, NAVY, hovered ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
 		fitted(context, label, x + 6, y + (height - 8) / 2, width - 12, NAME, true);
 	}
 
@@ -184,26 +184,26 @@ public final class Painter {
 	}
 
 	public void progress(DrawContext context, int x, int y, int width, int done, int total) {
-		context.fill(x, y, x + width, y + 6, 0xFF163E66);
+		context.fill(x, y, x + width, y + 6, BAR_TRACK);
 		if (total > 0) {
 			int filled = Math.max(0, width * done / total);
-			context.fill(x, y, x + filled, y + 6, 0xFF3E86C4);
+			context.fill(x, y, x + filled, y + 6, BAR_FILL);
 		}
 	}
 
 	/** A horizontal slider: the filled part of the track up to {@code fraction}, and a knob there. 12 px tall. */
 	public void slider(DrawContext context, int x, int y, int width, float fraction, boolean active) {
 		int knob = x + Math.round((width - 6) * Math.max(0.0F, Math.min(1.0F, fraction)));
-		context.fill(x, y + 4, x + width, y + 8, 0xFF163E66);
-		context.fill(x, y + 4, knob + 3, y + 8, active ? CYAN : 0xFF3E86C4);
+		context.fill(x, y + 4, x + width, y + 8, BAR_TRACK);
+		context.fill(x, y + 4, knob + 3, y + 8, active ? CYAN : BAR_FILL);
 		context.fill(knob - 1, y - 1, knob + 7, y + 13, NAVY);
-		context.fill(knob, y, knob + 6, y + 12, active ? 0xFFFFFFFF : CARD_FILL);
-		context.fill(knob + 1, y + 1, knob + 5, y + 11, active ? CARD_FILL_SELECTED : 0xFFFFFFFF);
+		context.fill(knob, y, knob + 6, y + 12, active ? SLIDER_KNOB_LIGHT : CARD_FILL);
+		context.fill(knob + 1, y + 1, knob + 5, y + 11, active ? CARD_FILL_SELECTED : SLIDER_KNOB_LIGHT);
 	}
 
 	public void slotFrame(DrawContext context, int x, int y) {
 		context.fill(x - 2, y - 2, x + 18, y + 18, BLUE);
-		context.fill(x - 1, y - 1, x + 17, y + 17, 0xFFF3EEE4);
+		context.fill(x - 1, y - 1, x + 17, y + 17, SLOT_FILL);
 	}
 
 	public void ring(DrawContext context, int x, int y, int w, int h, int color) {
@@ -243,7 +243,7 @@ public final class Painter {
 	}
 
 	private void disabledFrame(DrawContext context, int x, int y, int w, int h) {
-		frame(context, x, y, w, h, 0xFF7C8794, 0xFFA9B3BE, 0xFF7C8794, 0xFFE4DDCF, 0xFFD3CBBB, 0xFFEFE9DD);
+		frame(context, x, y, w, h, DISABLED_OUTER, DISABLED_MIDDLE, DISABLED_OUTER, DISABLED_FILL, DISABLED_SHADE, DISABLED_HIGHLIGHT);
 	}
 
 	private void frame(DrawContext context, int x, int y, int w, int h, int outer, int middle, int inner, int fill, int shade, int highlight) {
@@ -257,8 +257,8 @@ public final class Painter {
 	}
 
 	private void iconBox(DrawContext context, int x, int y) {
-		context.fill(x, y, x + 20, y + 20, 0xFF6F95BA);
-		context.fill(x + 1, y + 1, x + 19, y + 19, 0xFFF3EEE4);
+		context.fill(x, y, x + 20, y + 20, ICON_BOX_EDGE);
+		context.fill(x + 1, y + 1, x + 19, y + 19, SLOT_FILL);
 	}
 
 	private void fillTop(DrawContext context, int x1, int y1, int x2, int y2, int color) {

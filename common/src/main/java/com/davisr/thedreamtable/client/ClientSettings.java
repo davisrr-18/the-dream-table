@@ -2,6 +2,7 @@ package com.davisr.thedreamtable.client;
 
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.platform.Platform;
+import com.davisr.thedreamtable.screen.ui.Theme;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -18,11 +19,13 @@ public final class ClientSettings {
 	private static final String DELIVER_NEARBY = "deliver_from_nearby";
 	private static final String HOLOGRAM_LEVEL = "hologram_level";
 	static final String FEEDBACK = "feedback_enabled";
+	static final String DARK_THEME = "dark_theme";
 
 	private static boolean showOtherFarms;
 	private static boolean showTrackedFarm = true;
 	private static boolean deliverFromNearby = true;
 	private static boolean feedbackEnabled = true;
+	private static boolean darkTheme;
 	private static int hologramLevel;
 
 	private ClientSettings() {
@@ -76,13 +79,32 @@ public final class ClientSettings {
 		save();
 	}
 
+	/** Whether the table menu uses the dark slate palette instead of the default light palette. */
+	public static boolean darkTheme() {
+		return darkTheme;
+	}
+
+	public static void setDarkTheme(boolean dark) {
+		darkTheme = dark;
+		Theme.apply(dark);
+		save();
+	}
+
 	static boolean readFeedbackEnabled(Properties properties) {
 		return Boolean.parseBoolean(properties.getProperty(FEEDBACK, "true"));
 	}
 
+	static boolean readDarkTheme(Properties properties) {
+		return Boolean.parseBoolean(properties.getProperty(DARK_THEME, "false"));
+	}
+
 	public static void load() {
-		Path path = path();
+		load(path());
+	}
+
+	static void load(Path path) {
 		if (!Files.isRegularFile(path)) {
+			Theme.apply(darkTheme);
 			return;
 		}
 		Properties properties = new Properties();
@@ -92,10 +114,12 @@ public final class ClientSettings {
 			showTrackedFarm = Boolean.parseBoolean(properties.getProperty(SHOW_TRACKED_FARM, "true"));
 			deliverFromNearby = Boolean.parseBoolean(properties.getProperty(DELIVER_NEARBY, "true"));
 			feedbackEnabled = readFeedbackEnabled(properties);
+			darkTheme = readDarkTheme(properties);
 			hologramLevel = Math.floorMod(parseLevel(properties.getProperty(HOLOGRAM_LEVEL)), 3);
 		} catch (IOException exception) {
 			TheDreamTableMod.LOGGER.warn("Could not read {}", path, exception);
 		}
+		Theme.apply(darkTheme);
 	}
 
 	private static int parseLevel(String value) {
@@ -107,12 +131,16 @@ public final class ClientSettings {
 	}
 
 	private static void save() {
-		Path path = path();
+		save(path());
+	}
+
+	static void save(Path path) {
 		Properties properties = new Properties();
 		properties.setProperty(SHOW_OTHER_FARMS, Boolean.toString(showOtherFarms));
 		properties.setProperty(SHOW_TRACKED_FARM, Boolean.toString(showTrackedFarm));
 		properties.setProperty(DELIVER_NEARBY, Boolean.toString(deliverFromNearby));
 		properties.setProperty(FEEDBACK, Boolean.toString(feedbackEnabled));
+		properties.setProperty(DARK_THEME, Boolean.toString(darkTheme));
 		properties.setProperty(HOLOGRAM_LEVEL, Integer.toString(hologramLevel));
 		try {
 			Files.createDirectories(path.getParent());

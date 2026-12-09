@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.screen.page;
 
+import com.davisr.thedreamtable.screen.ui.Theme;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 
@@ -22,6 +23,7 @@ final class HelpBody {
 	private final Function<String, List<FarmInfoText.Heading>> sections;
 	private String laidOutKey;
 	private int laidOutWidth;
+	private boolean laidOutDark;
 	private FarmInfoText.Layout layout = FarmInfoText.Layout.EMPTY;
 
 	/** {@code key} names what the text is about (a farm id); the sections are made again when it or the width changes. */
@@ -51,14 +53,16 @@ final class HelpBody {
 		return backY() - ui.view().cardY(0) + BUTTON_HEIGHT + PAD + 8;
 	}
 
-	/** Wrapped once per key and width: the lines are asked for several times per frame. */
+	/** Wrapped once per key, width and theme: the lines are asked for several times per frame. */
 	private FarmInfoText.Layout layout() {
 		String current = key.get();
 		int width = ui.view().flowWidth();
-		if (!current.equals(laidOutKey) || width != laidOutWidth) {
+		boolean dark = Theme.isDark();
+		if (!current.equals(laidOutKey) || width != laidOutWidth || dark != laidOutDark) {
 			layout = FarmInfoText.layout(sections.apply(current), width, (text, wrapWidth) -> ui.painter().text().wrapLines(text, wrapWidth));
 			laidOutKey = current;
 			laidOutWidth = width;
+			laidOutDark = dark;
 		}
 		return layout;
 	}

@@ -25,7 +25,8 @@ public final class OptionsPage implements TablePage {
 	private static final int NEARBY = 3;
 	private static final int PROTECT = 4;
 	private static final int HOLOGRAM = 5;
-	private static final int CARDS = 6;
+	private static final int DARK_THEME = 6;
+	private static final int CARDS = 7;
 
 	private final PageContext ui;
 	private final FeedbackSection feedback;
@@ -74,6 +75,11 @@ public final class OptionsPage implements TablePage {
 		ui.cardAt("hologram_level", context, ItemStack.EMPTY, Text.translatable("gui.the_dream_table.hologram_level_" + level),
 				Text.translatable("gui.the_dream_table.hologram_level_hint"),
 				ui.view().gridCardX(HOLOGRAM), ui.view().gridCardY(HOLOGRAM), mouseX, mouseY, level == 0, true);
+		boolean dark = ClientSettings.darkTheme();
+		ui.cardAt("dark_theme", context, ItemStack.EMPTY,
+				Text.translatable(dark ? "gui.the_dream_table.dark_theme_on" : "gui.the_dream_table.dark_theme_off"),
+				Text.translatable("gui.the_dream_table.dark_theme_hint"),
+				ui.view().gridCardX(DARK_THEME), ui.view().gridCardY(DARK_THEME), mouseX, mouseY, dark, true);
 		feedback.draw(context, mouseX, mouseY, sectionTop());
 	}
 
@@ -116,6 +122,11 @@ public final class OptionsPage implements TablePage {
 		}
 		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(HOLOGRAM), ui.view().gridCardY(HOLOGRAM))) {
 			ClientSettings.setHologramLevel(ClientSettings.hologramLevel() + 1);
+			ui.actions().click();
+			return true;
+		}
+		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(DARK_THEME), ui.view().gridCardY(DARK_THEME))) {
+			ClientSettings.setDarkTheme(!ClientSettings.darkTheme());
 			ui.actions().click();
 			return true;
 		}

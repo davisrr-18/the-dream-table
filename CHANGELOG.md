@@ -2,6 +2,10 @@
 
 In development for Minecraft 1.20.1, 1.21.1 and 1.21.11.
 
+## Additions
+
+- **Dark theme for the table menu.** Added a Dark Theme option in Settings (off by default) that switches the table menu immediately to a dark slate palette and saves with your client preferences.
+
 ## Fixes
 
 - **Closing the menu.** Closing the Dream Table with Escape, or with Back on the first page, now also closes it on the server. Before, the server kept the menu open after your screen was gone.

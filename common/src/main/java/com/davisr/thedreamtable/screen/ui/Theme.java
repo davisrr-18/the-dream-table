@@ -17,36 +17,226 @@ public final class Theme {
 	public static final int TRACK_WIDTH = 8;
 	public static final int SEARCH_SPACE = 26;
 
-	public static final int HEADER_COLOR = 0xFF2B6DA7;
-	public static final int PANEL = 0xFFF4ECDF;
-	public static final int CARD_FILL = 0xFFF5EFE4;
-	public static final int CARD_FILL_HOVER = 0xFFFBF8F1;
-	public static final int CARD_FILL_SELECTED = 0xFFEEE7DA;
-	public static final int CARD_SHADE = 0xFFDDD3C0;
+	/** Colors shared by both light and dark themes. */
 	public static final int NAVY = 0xFF06274F;
 	public static final int BLUE = 0xFF2C6CA9;
 	public static final int BLUE_HOVER = 0xFF3F86C6;
 	public static final int CYAN = 0xFF38BEFB;
-	public static final int ACCENT = 0xFF2B6DA7;
 	public static final int TITLE = 0xFFFFFFFF;
-	public static final int SUBTITLE = 0xFFC9DDEE;
-	public static final int NAME = 0xFF14213D;
-	public static final int HINT = 0xFF5F6E7E;
-	public static final int MUTED = 0xFF8A94A0;
-	public static final int SUCCESS = 0xFF2E8B57;
-	public static final int ERROR = 0xFFB53B35;
+	/** Accent fill used behind white text (such as primary buttons). */
+	public static final int ACCENT_FILL = 0xFF2B6DA7;
+	public static final int PANEL_SHADOW = 0x30000000;
+	public static final int HEADER_BORDER = 0xFF0A2A4E;
+	public static final int HEADER_TOP_GLINT = 0xFF7FEBFD;
+	public static final int HEADER_TOP_LIGHT = 0xFF3FA6E0;
+	public static final int HEADER_LEFT_LIGHT = 0xFF4FB8F0;
+	public static final int HEADER_LEFT_MID = 0xFF3A8ED0;
+	public static final int HEADER_RIGHT_MID = 0xFF2160A0;
+	public static final int HEADER_RIGHT_DARK = 0xFF1D4F85;
+	public static final int HEADER_BOTTOM_MID = 0xFF3C88C8;
+	public static final int HEADER_BOTTOM_DARK = 0xFF1B4E86;
+	public static final int SELECTED_OUTER = 0xFF1772B9;
+	public static final int SELECTED_INNER = 0xFF2A9AE0;
+	public static final int PRIMARY_EDGE = 0xFF3FA6E0;
+	public static final int PRIMARY_EDGE_HOVER = 0xFF5BB8F0;
+	public static final int PRIMARY_FILL_HOVER = 0xFF3B82BE;
+	public static final int PRIMARY_SHADE = 0xFF1F5E98;
+	public static final int PRIMARY_HIGHLIGHT = 0xFF63A8E0;
+	public static final int DESTRUCTIVE_OUTER = 0xFF5B1714;
+	public static final int DESTRUCTIVE_EDGE = 0xFFB53B35;
+	public static final int DESTRUCTIVE_EDGE_HOVER = 0xFFD65A52;
+	public static final int DESTRUCTIVE_FILL = 0xFFA8322D;
+	public static final int DESTRUCTIVE_FILL_HOVER = 0xFFC64A43;
+	public static final int DESTRUCTIVE_SHADE = 0xFF76221E;
+	public static final int DESTRUCTIVE_HIGHLIGHT = 0xFFE97B74;
+	public static final int BAR_TRACK = 0xFF163E66;
+	public static final int BAR_FILL = 0xFF3E86C4;
+	public static final int ICON_BOX_EDGE = 0xFF6F95BA;
 	/** Table notice colors, on a dark bar: bright green for success and information, bright red for problems (also outlined). */
 	public static final int NOTICE_INFO = 0x55FF55;
 	public static final int NOTICE_PROBLEM = 0xFF5555;
 	public static final int NOTICE_PROBLEM_EDGE = 0xFF5555;
 	public static final int NOTICE_INFO_EDGE = 0x55FF55;
-	public static final int TRACK_EDGE = 0xFF04203F;
-	public static final int TRACK_FILL = 0xFF0B3560;
 	public static final int THUMB_EDGE = 0xFF0A2A52;
 	public static final int THUMB_FILL = 0xFF2F78C4;
+	public static final int THUMB_HOVER = 0xFF4A92DC;
 	public static final int THUMB_LIGHT = 0xFF5AAEF0;
 	public static final int THUMB_DARK = 0xFF1E5A9A;
 
+	/** Theme-dependent colors; non-final so switching themes takes effect immediately without reopening the menu. */
+	public static int HEADER_COLOR;
+	public static int PANEL;
+	public static int PANEL_HIGHLIGHT;
+	public static int PANEL_RIGHT_SHADE;
+	public static int PANEL_RIGHT_EDGE;
+	public static int PANEL_BOTTOM_SHADE;
+	public static int PANEL_BOTTOM_EDGE;
+	public static int PANEL_INNER_BORDER;
+	public static int CARD_FILL;
+	public static int CARD_FILL_HOVER;
+	public static int CARD_FILL_SELECTED;
+	public static int CARD_SHADE;
+	public static int CARD_HIGHLIGHT;
+	public static int SLOT_FILL;
+	public static int SLIDER_KNOB_LIGHT;
+	public static int DISABLED_OUTER;
+	public static int DISABLED_MIDDLE;
+	public static int DISABLED_FILL;
+	public static int DISABLED_SHADE;
+	public static int DISABLED_HIGHLIGHT;
+	public static int ACCENT;
+	public static int SUBTITLE;
+	public static int NAME;
+	public static int HINT;
+	public static int MUTED;
+	public static int SUCCESS;
+	public static int ERROR;
+	public static int TRACK_EDGE;
+	public static int TRACK_FILL;
+	public static int TRACK_HIGHLIGHT;
+
+	public record Palette(
+			int headerColor,
+			int panel,
+			int panelHighlight,
+			int panelRightShade,
+			int panelRightEdge,
+			int panelBottomShade,
+			int panelBottomEdge,
+			int panelInnerBorder,
+			int cardFill,
+			int cardFillHover,
+			int cardFillSelected,
+			int cardShade,
+			int cardHighlight,
+			int slotFill,
+			int sliderKnobLight,
+			int disabledOuter,
+			int disabledMiddle,
+			int disabledFill,
+			int disabledShade,
+			int disabledHighlight,
+			int accent,
+			int subtitle,
+			int name,
+			int hint,
+			int muted,
+			int success,
+			int error,
+			int trackEdge,
+			int trackFill,
+			int trackHighlight) {
+	}
+
+	public static final Palette LIGHT = new Palette(
+			0xFF2B6DA7,
+			0xFFF4ECDF,
+			0xFFFFFAF0,
+			0xFFE6DCC9,
+			0xFFC8BBA3,
+			0xFFC9BDA8,
+			0xFF948877,
+			0xFFE3D8C6,
+			0xFFF5EFE4,
+			0xFFFBF8F1,
+			0xFFEEE7DA,
+			0xFFDDD3C0,
+			0xFFFFFFFF,
+			0xFFF3EEE4,
+			0xFFFFFFFF,
+			0xFF7C8794,
+			0xFFA9B3BE,
+			0xFFE4DDCF,
+			0xFFD3CBBB,
+			0xFFEFE9DD,
+			0xFF2B6DA7,
+			0xFFC9DDEE,
+			0xFF14213D,
+			0xFF5F6E7E,
+			0xFF8A94A0,
+			0xFF2E8B57,
+			0xFFB53B35,
+			0xFF04203F,
+			0xFF0B3560,
+			0xFF0F4478);
+
+	public static final Palette DARK = new Palette(
+			0xFF1F4E7A,
+			0xFF1B2330,
+			0xFF2A3648,
+			0xFF151C27,
+			0xFF0F151E,
+			0xFF101620,
+			0xFF0A0E14,
+			0xFF141B25,
+			0xFF243042,
+			0xFF2D3B50,
+			0xFF1F2A3A,
+			0xFF121923,
+			0xFF36475F,
+			0xFF1E2939,
+			0xFF465A75,
+			0xFF2F3B4C,
+			0xFF3D4B5E,
+			0xFF1A2330,
+			0xFF131A24,
+			0xFF243041,
+			0xFF5AAEF0,
+			0xFF9FC2E0,
+			0xFFE8EEF6,
+			0xFF9FB0C4,
+			0xFF6F7F92,
+			0xFF4CC38A,
+			0xFFFF7A70,
+			0xFF04101C,
+			0xFF0B1520,
+			0xFF142436);
+
+	private static boolean dark;
+
+	static {
+		apply(false);
+	}
+
 	private Theme() {
+	}
+
+	public static boolean isDark() {
+		return dark;
+	}
+
+	public static void apply(boolean darkTheme) {
+		dark = darkTheme;
+		Palette palette = darkTheme ? DARK : LIGHT;
+		HEADER_COLOR = palette.headerColor();
+		PANEL = palette.panel();
+		PANEL_HIGHLIGHT = palette.panelHighlight();
+		PANEL_RIGHT_SHADE = palette.panelRightShade();
+		PANEL_RIGHT_EDGE = palette.panelRightEdge();
+		PANEL_BOTTOM_SHADE = palette.panelBottomShade();
+		PANEL_BOTTOM_EDGE = palette.panelBottomEdge();
+		PANEL_INNER_BORDER = palette.panelInnerBorder();
+		CARD_FILL = palette.cardFill();
+		CARD_FILL_HOVER = palette.cardFillHover();
+		CARD_FILL_SELECTED = palette.cardFillSelected();
+		CARD_SHADE = palette.cardShade();
+		CARD_HIGHLIGHT = palette.cardHighlight();
+		SLOT_FILL = palette.slotFill();
+		SLIDER_KNOB_LIGHT = palette.sliderKnobLight();
+		DISABLED_OUTER = palette.disabledOuter();
+		DISABLED_MIDDLE = palette.disabledMiddle();
+		DISABLED_FILL = palette.disabledFill();
+		DISABLED_SHADE = palette.disabledShade();
+		DISABLED_HIGHLIGHT = palette.disabledHighlight();
+		ACCENT = palette.accent();
+		SUBTITLE = palette.subtitle();
+		NAME = palette.name();
+		HINT = palette.hint();
+		MUTED = palette.muted();
+		SUCCESS = palette.success();
+		ERROR = palette.error();
+		TRACK_EDGE = palette.trackEdge();
+		TRACK_FILL = palette.trackFill();
+		TRACK_HIGHLIGHT = palette.trackHighlight();
 	}
 }

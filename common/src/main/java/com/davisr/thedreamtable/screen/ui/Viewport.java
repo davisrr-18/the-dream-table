@@ -252,12 +252,12 @@ public final class Viewport {
 		boolean hovered = dragging || inside(mouseX, mouseY, x - 2, thumbTop, 12, thumb);
 		context.fill(x, y, x + TRACK_WIDTH, y + height, TRACK_EDGE);
 		context.fill(x + 1, y + 1, x + TRACK_WIDTH - 1, y + height - 1, TRACK_FILL);
-		context.fill(x + 1, y + 1, x + 2, y + height - 1, 0xFF0F4478);
+		context.fill(x + 1, y + 1, x + 2, y + height - 1, TRACK_HIGHLIGHT);
 
 		int left = x - 1;
 		int right = x + TRACK_WIDTH + 1;
 		painter.ring(context, left, thumbTop, right - left, thumb, THUMB_EDGE);
-		context.fill(left + 1, thumbTop + 1, right - 1, thumbTop + thumb - 1, hovered ? 0xFF4A92DC : THUMB_FILL);
+		context.fill(left + 1, thumbTop + 1, right - 1, thumbTop + thumb - 1, hovered ? THUMB_HOVER : THUMB_FILL);
 		context.fill(left + 1, thumbTop + 1, right - 1, thumbTop + 2, THUMB_LIGHT);
 		context.fill(left + 1, thumbTop + 1, left + 2, thumbTop + thumb - 1, THUMB_LIGHT);
 		context.fill(right - 2, thumbTop + 2, right - 1, thumbTop + thumb - 1, THUMB_DARK);
