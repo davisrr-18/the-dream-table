@@ -1,8 +1,8 @@
 package com.davisr.thedreamtable.screen.ui.layout;
 
 public enum LayoutMode {
-	COMPACT(196),
-	WIDE(384);
+	COMPACT(204),
+	WIDE(392);
 
 	public static final int WIDE_BREAKPOINT = 420;
 

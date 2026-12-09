@@ -36,7 +36,7 @@ class DreamTableLayoutTest {
 		// Two cards per row: even indexes left, odd indexes right, same row.
 		assertTrue(RequirementsLayout.cardX(1, 2) > RequirementsLayout.cardX(0, 2));
 		assertEquals(RequirementsLayout.cardY(0, 2), RequirementsLayout.cardY(1, 2));
-		assertEquals(17, RequirementsLayout.inventoryX(1));
+		assertEquals(ScreenGeometry.CONTENT_INSET + 3, RequirementsLayout.inventoryX(1));
 	}
 
 	@Test

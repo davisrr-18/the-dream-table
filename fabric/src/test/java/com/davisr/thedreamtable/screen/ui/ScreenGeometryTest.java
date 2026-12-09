@@ -37,10 +37,10 @@ class ScreenGeometryTest {
 
 	@Test
 	void centersTheChosenPanelAndCapsItsHeight() {
-		assertEquals(new UiRect(62, 4, 196, 232), ScreenGeometry.calculate(320, 240, 0, false).panel());
-		assertEquals(new UiRect(18, 4, 384, 232), ScreenGeometry.calculate(420, 240, 0, false).panel());
-		assertEquals(new UiRect(128, 52, 384, 256), ScreenGeometry.calculate(640, 360, 0, false).panel());
-		assertEquals(new UiRect(235, 112, 384, 256), ScreenGeometry.calculate(854, 480, 0, false).panel());
+		assertEquals(new UiRect(58, 4, 204, 232), ScreenGeometry.calculate(320, 240, 0, false).panel());
+		assertEquals(new UiRect(14, 4, 392, 232), ScreenGeometry.calculate(420, 240, 0, false).panel());
+		assertEquals(new UiRect(124, 52, 392, 256), ScreenGeometry.calculate(640, 360, 0, false).panel());
+		assertEquals(new UiRect(231, 112, 392, 256), ScreenGeometry.calculate(854, 480, 0, false).panel());
 	}
 
 	@Test
@@ -93,7 +93,7 @@ class ScreenGeometryTest {
 		ScreenGeometry compact = ScreenGeometry.calculate(320, 240, 0, true);
 		ScreenGeometry wide = ScreenGeometry.calculate(640, 360, 0, true);
 
-		assertEquals(196, compact.slotRegion().width());
+		assertEquals(204, compact.slotRegion().width());
 		assertEquals(compact.panel().x(), compact.slotRegion().x());
 		assertEquals(wide.panel().width(), wide.slotRegion().width());
 		assertEquals(wide.panel().x(), wide.slotRegion().x());
