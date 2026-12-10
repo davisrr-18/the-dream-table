@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Reads every bundled farm schematic and checks what the build relies on. */
 class BuiltInFarmsTest {
-	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm", "smoker_smelter", "raid_farm"};
+	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm", "smoker_smelter", "raid_farm", "xp_farm"};
 
 	@BeforeAll
 	static void setUp() {
@@ -84,7 +84,9 @@ class BuiltInFarmsTest {
 			FarmTemplate farm = read(file);
 			long withItem = java.util.stream.IntStream.range(0, farm.steps().size())
 					.filter(index -> farm.steps().get(index).item() != null && !FarmGrowth.isGrowth(farm, index))
-					.count();
+					// Double slabs and face blocks cost more than one item per step.
+					.mapToLong(index -> farm.steps().get(index).isEntity() ? 1 : com.davisr.thedreamtable.farm.schematic.BlockItems.units(farm.steps().get(index).state()))
+					.sum();
 			int listed = farm.materials().stream().mapToInt(MaterialSpec::count).sum();
 			assertEquals(withItem, listed, file);
 		}
@@ -95,14 +97,14 @@ class BuiltInFarmsTest {
 		for (FarmOptions.FarmOption option : FarmOptions.ALL) {
 			long categories = java.util.Arrays.stream(FarmOptions.Category.values()).filter(category -> category.farms().contains(option)).count();
 			//? if <1.21 {
-			/*assertEquals(option == FarmOptions.HONEY || option == FarmOptions.RAID ? 0 : 1, categories, option.id());
+			/*assertEquals(option == FarmOptions.HONEY || option == FarmOptions.RAID || option == FarmOptions.XP ? 0 : 1, categories, option.id());
 			*///?} else {
 			assertEquals(1, categories, option.id());
 			//?}
 		}
 		int listed = java.util.Arrays.stream(FarmOptions.Category.values()).mapToInt(category -> category.farms().size()).sum();
 		//? if <1.21 {
-		/*assertEquals(FarmOptions.ALL.size() - 2, listed);
+		/*assertEquals(FarmOptions.ALL.size() - 3, listed);
 		*///?} else {
 		assertEquals(FarmOptions.ALL.size(), listed);
 		//?}
@@ -178,6 +180,13 @@ class BuiltInFarmsTest {
 	void raidFarmIsBuiltEmptyAndWithoutVillagers() throws IOException {
 		FarmTemplate farm = read("raid_farm");
 		assertTrue(farm.steps().stream().noneMatch(FarmStep::isEntity), "the table places no villagers");
+		assertTrue(farm.steps().stream().noneMatch(step -> step.blockNbt() != null && step.blockNbt().contains("Items")), "a built farm gives no free items");
+	}
+
+	@Test
+	void xpFarmIsBuiltEmptyAndWithoutMobs() throws IOException {
+		FarmTemplate farm = read("xp_farm");
+		assertEquals(3, farm.steps().stream().filter(FarmStep::isEntity).count(), "two item frames and an armor stand, no mobs");
 		assertTrue(farm.steps().stream().noneMatch(step -> step.blockNbt() != null && step.blockNbt().contains("Items")), "a built farm gives no free items");
 	}
 
@@ -280,6 +289,9 @@ class BuiltInFarmsTest {
 					Identifier id = new Identifier(entry.getString("Name"));
 					// shortcut: 1.20.1 has no crafter or copper grate, so the raid farm is not offered there; drop this when it gets a 1.20.1 design.
 					if (file.equals("raid_farm") && (id.getPath().equals("crafter") || id.getPath().equals("waxed_oxidized_copper_grate"))) {
+						continue;
+					}
+					if (file.equals("xp_farm") && id.getPath().equals("waxed_copper_bulb")) {
 						continue;
 					}
 					assertTrue(Registries.BLOCK.containsId(id), file + ": " + id);

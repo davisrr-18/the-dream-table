@@ -4,6 +4,7 @@ In development for Minecraft 1.20.1, 1.21.1 and 1.21.11.
 
 ## Additions
 
+- **XP Farm.** New built-in farm under Mob Farms, for Minecraft 1.21.1 and newer. Armadillos hit with Infestation potions spawn silverfish for you to kill. You bring the armadillos and a zombie, and load the potions yourself.
 - **Raid Farm.** New built-in farm under Mob Farms, for Minecraft 1.21.1 and newer. You bring the villagers and load its droppers, dispenser and cauldron yourself.
 - **Dark theme for the table menu.** Added a Dark Theme option in Settings (off by default) that switches the table menu immediately to a dark palette taken from the table itself (slate, blueprint blue and brass) and saves with your client preferences.
 

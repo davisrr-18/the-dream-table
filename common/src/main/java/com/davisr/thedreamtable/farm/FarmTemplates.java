@@ -73,6 +73,7 @@ public final class FarmTemplates {
 		register(FarmOptions.TREE, "tree_farm");
 		register(FarmOptions.SMOKER_SMELTER, "smoker_smelter");
 		register(FarmOptions.RAID, "raid_farm");
+		register(FarmOptions.XP, "xp_farm");
 	}
 
 	private FarmTemplates() {
