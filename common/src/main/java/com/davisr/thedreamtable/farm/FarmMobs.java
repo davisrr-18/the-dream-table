@@ -86,6 +86,11 @@ public final class FarmMobs {
 	private FarmMobs() {
 	}
 
+	/** How many animals to feed: what was asked, no more than are ready or than the room for their babies, always even. */
+	public static int feedable(int wanted, int ready, int room) {
+		return Math.min(Math.min(wanted, ready), Math.max(0, Math.min(room, Integer.MAX_VALUE / 2)) * 2) & ~1;
+	}
+
 	/** The mobs sold for a farm, by its id; empty for a farm that needs none. */
 	public static List<Mob> of(String farmId) {
 		List<Mob> mobs = new ArrayList<>();

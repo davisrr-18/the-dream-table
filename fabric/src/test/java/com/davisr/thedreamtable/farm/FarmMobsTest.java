@@ -47,6 +47,14 @@ class FarmMobsTest {
 	}
 
 	@Test
+	void feedingIsEvenAndStopsAtTheRoomLeft() {
+		assertEquals(4, FarmMobs.feedable(8, 5, 100));
+		assertEquals(2, FarmMobs.feedable(8, 8, 1));
+		assertEquals(0, FarmMobs.feedable(8, 8, 0));
+		assertEquals(8, FarmMobs.feedable(8, 8, Integer.MAX_VALUE));
+	}
+
+	@Test
 	void farmsWithoutMobsSellNone() {
 		assertTrue(FarmMobs.of("sugarcane").isEmpty());
 		assertEquals(3, FarmMobs.of("animal").size());

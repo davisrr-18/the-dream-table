@@ -218,7 +218,13 @@ public final class FarmCare {
 			return false;
 		}
 		List<AnimalEntity> ready = readyToFeed(world, template, site, mob);
-		int toFeed = Math.min(count, ready.size()) & ~1;
+		// The Chicken Farm doesn't need breeding to run, so feeding never takes its flock past the limit (and the lag).
+		int room = mob == FarmMobs.Mob.CHICKEN ? mob.max() - flock(world, template, site, mob) : Integer.MAX_VALUE;
+		if (room <= 0) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.feed_full", mob.max(), mob.type().getName()));
+			return false;
+		}
+		int toFeed = FarmMobs.feedable(count, ready.size(), room);
 		if (toFeed < 2) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.feed_none_ready", mob.type().getName()));
 			return false;
@@ -247,6 +253,18 @@ public final class FarmCare {
 			present += beesInNests(world, template, site);
 		}
 		return present;
+	}
+
+	/**
+	 * The animals living where the farm keeps them, babies and the babies on the way included. Only from the height they
+	 * are put at upward: the chicks hatched from the farm's eggs are below, waiting for the lava, and are not part of it.
+	 */
+	private static int flock(ServerWorld world, FarmTemplate template, FarmSite site, FarmMobs.Mob mob) {
+		double floor = worldSpots(template, site, mob).stream().mapToInt(BlockPos::getY).min().orElse(0) - 0.5;
+		List<? extends Entity> living = world.getEntitiesByType(mob.type(), site.footprint(template).expand(2.0),
+				entity -> entity.isAlive() && entity.getY() >= floor);
+		long inLove = living.stream().filter(entity -> entity instanceof AnimalEntity animal && animal.isInLove()).count();
+		return living.size() + (int) (inLove / 2);
 	}
 
 	/** Adults of {@code mob} inside the farm's box that can breed right now (adult, breeding age 0, not in love). */
