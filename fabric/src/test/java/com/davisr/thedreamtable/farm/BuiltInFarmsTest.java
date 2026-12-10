@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Reads every bundled farm schematic and checks what the build relies on. */
 class BuiltInFarmsTest {
-	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm", "smoker_smelter"};
+	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm", "smoker_smelter", "raid_farm"};
 
 	@BeforeAll
 	static void setUp() {
@@ -95,14 +95,14 @@ class BuiltInFarmsTest {
 		for (FarmOptions.FarmOption option : FarmOptions.ALL) {
 			long categories = java.util.Arrays.stream(FarmOptions.Category.values()).filter(category -> category.farms().contains(option)).count();
 			//? if <1.21 {
-			/*assertEquals(option == FarmOptions.HONEY ? 0 : 1, categories, option.id());
+			/*assertEquals(option == FarmOptions.HONEY || option == FarmOptions.RAID ? 0 : 1, categories, option.id());
 			*///?} else {
 			assertEquals(1, categories, option.id());
 			//?}
 		}
 		int listed = java.util.Arrays.stream(FarmOptions.Category.values()).mapToInt(category -> category.farms().size()).sum();
 		//? if <1.21 {
-		/*assertEquals(FarmOptions.ALL.size() - 1, listed);
+		/*assertEquals(FarmOptions.ALL.size() - 2, listed);
 		*///?} else {
 		assertEquals(FarmOptions.ALL.size(), listed);
 		//?}
@@ -172,6 +172,13 @@ class BuiltInFarmsTest {
 		assertTrue(farm.steps().stream().noneMatch(FarmStep::isEntity), "the table places no animals");
 		List<FarmStep> dispensers = farm.steps().stream().filter(step -> step.state() != null && step.state().isOf(Blocks.DISPENSER)).toList();
 		assertEquals(5, dispensers.size());
+	}
+
+	@Test
+	void raidFarmIsBuiltEmptyAndWithoutVillagers() throws IOException {
+		FarmTemplate farm = read("raid_farm");
+		assertTrue(farm.steps().stream().noneMatch(FarmStep::isEntity), "the table places no villagers");
+		assertTrue(farm.steps().stream().noneMatch(step -> step.blockNbt() != null && step.blockNbt().contains("Items")), "a built farm gives no free items");
 	}
 
 	@Test
@@ -271,6 +278,10 @@ class BuiltInFarmsTest {
 				for (int index = 0; index < palette.size(); index++) {
 					NbtCompound entry = palette.getCompound(index);
 					Identifier id = new Identifier(entry.getString("Name"));
+					// shortcut: 1.20.1 has no crafter or copper grate, so the raid farm is not offered there; drop this when it gets a 1.20.1 design.
+					if (file.equals("raid_farm") && (id.getPath().equals("crafter") || id.getPath().equals("waxed_oxidized_copper_grate"))) {
+						continue;
+					}
 					assertTrue(Registries.BLOCK.containsId(id), file + ": " + id);
 					NbtCompound properties = entry.getCompound("Properties");
 					for (String propName : properties.getKeys()) {

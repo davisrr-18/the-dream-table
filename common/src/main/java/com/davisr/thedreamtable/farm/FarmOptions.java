@@ -58,18 +58,20 @@ public final class FarmOptions {
 
 	public static final FarmOption TREE = new FarmOption("tree", Items.OAK_SAPLING, "farm.the_dream_table.tree");
 	public static final FarmOption SMOKER_SMELTER = new FarmOption("smoker_smelter", Items.SMOKER, "farm.the_dream_table.smoker_smelter");
+	public static final FarmOption RAID = new FarmOption("raid", Items.TOTEM_OF_UNDYING, "farm.the_dream_table.raid");
 
 	/** The essential vanilla farms, one design each. Bigger or other versions belong in My Schematics. */
-	public static final List<FarmOption> ALL = List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP, HONEY, MOB_DARK_ROOM, CREEPER, IRON_GOLEM, GOLD, ANIMAL, CHICKEN, LAVA, FURNACE_SMELTER, BLAST_SMELTER, TREE, SMOKER_SMELTER);
+	public static final List<FarmOption> ALL = List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP, HONEY, MOB_DARK_ROOM, CREEPER, IRON_GOLEM, GOLD, ANIMAL, CHICKEN, LAVA, FURNACE_SMELTER, BLAST_SMELTER, TREE, SMOKER_SMELTER, RAID);
 
 	/** The first menu page, by what the farms produce; the categories from SMELTERS on are utilities, not farms. A new built-in farm goes in {@link #ALL} and one category. */
 	public enum Category {
 		PLANTS(Items.SUGAR_CANE, "category.the_dream_table.plants", List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP, TREE)),
-		MOBS(Items.BONE, "category.the_dream_table.mobs", List.of(MOB_DARK_ROOM, CREEPER, ANIMAL, CHICKEN)),
 		//? if <1.21 {
-		/*// HONEY stays in ALL for saved farms, but is not offered here: its design needs copper bulbs, which 1.20.1 lacks.
+		/*// RAID and HONEY stay in ALL for saved farms, but are not offered: their designs need blocks 1.20.1 lacks.
+		MOBS(Items.BONE, "category.the_dream_table.mobs", List.of(MOB_DARK_ROOM, CREEPER, ANIMAL, CHICKEN)),
 		RESOURCES(Items.IRON_INGOT, "category.the_dream_table.resources", List.of(IRON_GOLEM, GOLD, LAVA)),
 		*///?} else {
+		MOBS(Items.BONE, "category.the_dream_table.mobs", List.of(MOB_DARK_ROOM, CREEPER, ANIMAL, CHICKEN, RAID)),
 		RESOURCES(Items.IRON_INGOT, "category.the_dream_table.resources", List.of(HONEY, IRON_GOLEM, GOLD, LAVA)),
 		//?}
 		SMELTERS(Items.FURNACE, "category.the_dream_table.smelters", List.of(FURNACE_SMELTER, BLAST_SMELTER, SMOKER_SMELTER));
