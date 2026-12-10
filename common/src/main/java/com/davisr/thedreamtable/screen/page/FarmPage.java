@@ -60,7 +60,7 @@ public final class FarmPage implements TablePage {
 	private Layout layout;
 	/** How many of each mob the player picked to buy; one until changed. */
 	private final Map<FarmMobs.Mob, Integer> amounts = new EnumMap<>(FarmMobs.Mob.class);
-	private static final int STEP_WIDTH = 20;
+	private static final int STEP_WIDTH = 32;
 
 	public FarmPage(PageContext ui) {
 		this.ui = ui;
