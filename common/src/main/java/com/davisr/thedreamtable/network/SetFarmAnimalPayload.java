@@ -1,0 +1,59 @@
+package com.davisr.thedreamtable.network;
+
+import com.davisr.thedreamtable.Entities;
+import com.davisr.thedreamtable.Ids;
+import com.davisr.thedreamtable.TheDreamTableMod;
+import com.davisr.thedreamtable.block.entity.FarmCare;
+import com.davisr.thedreamtable.farm.FarmAction;
+import com.davisr.thedreamtable.farm.FarmLoader;
+import com.davisr.thedreamtable.farm.FarmMobs;
+import com.davisr.thedreamtable.platform.Platform;
+//? if <1.21 {
+/*import com.davisr.thedreamtable.network.codec.RegistryByteBuf;
+import com.davisr.thedreamtable.network.codec.PacketCodec;
+import com.davisr.thedreamtable.network.codec.CustomPayload;
+*///?} else {
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
+import net.minecraft.network.packet.CustomPayload;
+//?}
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+
+/** Chooses the animal (cow, sheep or pig) for a finished Animal Farm; the server validates and saves it. */
+public record SetFarmAnimalPayload(BlockPos table, String key, FarmMobs.Mob mob) implements CustomPayload {
+	private static final int MAX_KEY_LENGTH = 256;
+	static final RequestThrottle THROTTLE = new RequestThrottle(4, RequestThrottle.DEFAULT_WINDOW_TICKS);
+	public static final Id<SetFarmAnimalPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "set_farm_animal"));
+	public static final PacketCodec<RegistryByteBuf, SetFarmAnimalPayload> CODEC = PacketCodec.of(
+			(payload, buf) -> {
+				buf.writeBlockPos(payload.table());
+				buf.writeString(payload.key(), MAX_KEY_LENGTH);
+				buf.writeEnumConstant(payload.mob());
+			},
+			buf -> new SetFarmAnimalPayload(buf.readBlockPos(), buf.readString(MAX_KEY_LENGTH), buf.readEnumConstant(FarmMobs.Mob.class)));
+
+	public static void register() {
+		THROTTLE.forgetOnDisconnect();
+		Platform.network().registerClientToServer(ID, CODEC, (payload, player) -> handle(player, payload));
+	}
+
+	private static void handle(ServerPlayerEntity player, SetFarmAnimalPayload payload) {
+		if (!THROTTLE.allow(player.getUuid(), Entities.server(player).getTicks())) {
+			return;
+		}
+		FarmNetwork.Checked checked = FarmNetwork.authorize(player, payload.table(), payload.key(), FarmAction.REPAIR, FarmActionResultPayload.Action.REPAIR);
+		if (checked == null) {
+			return;
+		}
+		if (FarmCare.setAnimal(checked.table().session(player), player, FarmLoader.Located.of(checked.farm()), payload.mob())) {
+			FarmNetwork.refresh(player);
+			FarmDetailsPayload.send(player, checked);
+		}
+	}
+
+	@Override
+	public Id<? extends CustomPayload> getId() {
+		return ID;
+	}
+}

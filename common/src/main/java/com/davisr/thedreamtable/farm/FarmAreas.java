@@ -107,7 +107,7 @@ public final class FarmAreas extends PersistentState {
 	 * records saved before they existed have every step set.
 	 */
 	private record Built(UUID instanceId, String farmId, long signature, FarmSite site, Map<Item, Item> swaps,
-			@Nullable String customName, long finishedAt, @Nullable FarmTemplate layout, BitSet placed, BitSet paid,
+			@Nullable String customName, @Nullable FarmMobs.Mob animal, long finishedAt, @Nullable FarmTemplate layout, BitSet placed, BitSet paid,
 			BitSet faceCharged) {
 	}
 
@@ -116,7 +116,7 @@ public final class FarmAreas extends PersistentState {
 	 * the rest is what repairing or taking it down needs.
 	 */
 	public record Finished(String id, Key key, UUID instanceId, UUID ownerUuid, String farmId, long signature, FarmSite site, Map<Item, Item> swaps,
-			@Nullable String customName, BlockPos where, Box box, long finishedAt, @Nullable FarmTemplate layout, FarmOperation operation,
+			@Nullable String customName, @Nullable FarmMobs.Mob animal, BlockPos where, Box box, long finishedAt, @Nullable FarmTemplate layout, FarmOperation operation,
 			@Nullable RepairLease repairLease, BitSet placed, BitSet paid, BitSet faceCharged) {
 	}
 
@@ -187,16 +187,42 @@ public final class FarmAreas extends PersistentState {
 	/** Records a finished farm with the steps the table placed, paid for, and charged per face. Recording the same farm twice changes nothing. */
 	public void recordFinished(UUID player, FarmTemplate template, FarmSite site, Map<Item, Item> swaps, UUID instanceId,
 			@Nullable String customName, BitSet placed, BitSet paid, BitSet faceCharged) {
+		recordFinished(player, template, site, swaps, instanceId, customName, null, placed, paid, faceCharged);
+	}
+
+	/** Records a finished farm with its optional Animal Farm kind. Recording the same farm twice changes nothing. */
+	public void recordFinished(UUID player, FarmTemplate template, FarmSite site, Map<Item, Item> swaps, UUID instanceId,
+			@Nullable String customName, @Nullable FarmMobs.Mob animal, BitSet placed, BitSet paid, BitSet faceCharged) {
 		Key key = Key.finished(player, site);
 		if (!areas.containsKey(key)) {
 			String farmId = FarmTemplates.baseId(template.id());
 			String layoutId = FarmTemplates.isSaved(template.id()) ? template.id() : FarmTemplates.newSavedId(farmId, template.signature());
 			FarmTemplate layout = saved(layoutId, template);
-			areas.put(key, new Area(site.footprint(template), new Built(instanceId, FarmTemplates.baseId(template.id()), template.signature(), site, Map.copyOf(swaps),
-					customName, System.currentTimeMillis(), layout, (BitSet) placed.clone(), (BitSet) paid.clone(), (BitSet) faceCharged.clone())));
+			FarmMobs.Mob validAnimal = FarmMobs.isAnimalChoice(farmId, animal) ? animal : null;
+			areas.put(key, new Area(site.footprint(template), new Built(instanceId, farmId, template.signature(), site, Map.copyOf(swaps),
+					customName, validAnimal, System.currentTimeMillis(), layout, (BitSet) placed.clone(), (BitSet) paid.clone(), (BitSet) faceCharged.clone())));
 			byInstance = null;
 			markDirty();
 		}
+	}
+
+	/** Sets the chosen animal of a finished Animal Farm; returns false if the farm is missing, not an Animal Farm, or the mob is invalid. */
+	public boolean setAnimal(UUID instanceId, @Nullable FarmMobs.Mob animal) {
+		Key key = keyOf(instanceId);
+		if (key == null) {
+			return false;
+		}
+		Area area = areas.get(key);
+		Built built = area.built();
+		if (animal != null && !FarmMobs.isAnimalChoice(built.farmId(), animal)) {
+			return false;
+		}
+		if (animal == null && !FarmMobs.isAnimalChoice(built.farmId(), FarmMobs.Mob.COW)) {
+			return false;
+		}
+		updateBuilt(instanceId, current -> new Built(current.instanceId(), current.farmId(), current.signature(), current.site(), current.swaps(),
+				current.customName(), animal, current.finishedAt(), current.layout(), current.placed(), current.paid(), current.faceCharged()));
+		return true;
 	}
 
 	/** How many saved records could not be read and are being kept as they were. */
@@ -384,7 +410,7 @@ public final class FarmAreas extends PersistentState {
 				allFaceCharged.set(step, faceCharged.get(step));
 			}
 			return new Built(built.instanceId(), built.farmId(), built.signature(), built.site(), built.swaps(), built.customName(),
-					built.finishedAt(), built.layout(), allPlaced, allPaid, allFaceCharged);
+					built.animal(), built.finishedAt(), built.layout(), allPlaced, allPaid, allFaceCharged);
 		});
 	}
 
@@ -541,7 +567,7 @@ public final class FarmAreas extends PersistentState {
 		BlockPos where = built.site().anchor() != null ? built.site().anchor() : built.site().table();
 		RepairLease lease = repairLeases.get(built.instanceId());
 		return new Finished(key.table() + "/" + key.spot(), key, built.instanceId(), key.player(), built.farmId(), built.signature(), built.site(), built.swaps(),
-				built.customName(), where, area.box(), built.finishedAt(), built.layout(), lease == null ? FarmOperation.READY : FarmOperation.REPAIRING,
+				built.customName(), built.animal(), where, area.box(), built.finishedAt(), built.layout(), lease == null ? FarmOperation.READY : FarmOperation.REPAIRING,
 				lease, built.placed(), built.paid(), built.faceCharged());
 	}
 
@@ -854,6 +880,9 @@ public final class FarmAreas extends PersistentState {
 				if (built.customName() != null) {
 					item.putString("CustomName", built.customName());
 				}
+				if (built.animal() != null) {
+					item.putString("Animal", FarmMobs.animalKey(built.animal()));
+				}
 				RepairLease lease = repairLeases.get(built.instanceId());
 				if (lease != null) {
 					lease.write(item);
@@ -954,6 +983,10 @@ public final class FarmAreas extends PersistentState {
 				state.markDirty();
 			}
 		}
+		FarmMobs.Mob animal = Nbts.hasString(item, "Animal") ? FarmMobs.animalOf(Nbts.getString(item, "Animal")) : null;
+		if (animal != null && !FarmMobs.isAnimalChoice(farmId, animal)) {
+			animal = null;
+		}
 		RepairLease lease = RepairLease.read(item);
 		if (lease != null) {
 			state.repairLeases.put(instanceId, lease);
@@ -969,7 +1002,7 @@ public final class FarmAreas extends PersistentState {
 		BitSet paid = steps ? BitSet.valueOf(Nbts.longs(item, "PaidSteps")) : every(layout);
 		BitSet faceCharged = steps ? BitSet.valueOf(Nbts.longs(item, "FaceChargedSteps")) : new BitSet();
 		// Collaborator, invite and payer data saved by earlier versions is not read and is dropped on the next save.
-		return new Built(instanceId, farmId, signature, FarmSite.read(Nbts.getCompound(item, "Site")), MaterialLedger.readSwaps(item), customName,
+		return new Built(instanceId, farmId, signature, FarmSite.read(Nbts.getCompound(item, "Site")), MaterialLedger.readSwaps(item), customName, animal,
 				Nbts.getLong(item, "FinishedAt"), layout, placed, paid, faceCharged);
 	}
 

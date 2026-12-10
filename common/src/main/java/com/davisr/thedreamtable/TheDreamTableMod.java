@@ -23,6 +23,7 @@ import com.davisr.thedreamtable.network.FarmAlertAckPayload;
 import com.davisr.thedreamtable.network.FarmAlertsPayload;
 import com.davisr.thedreamtable.network.AddFarmMobsPayload;
 import com.davisr.thedreamtable.network.FeedFarmMobsPayload;
+import com.davisr.thedreamtable.network.SetFarmAnimalPayload;
 import com.davisr.thedreamtable.network.FarmCarePayload;
 import com.davisr.thedreamtable.network.FarmDetailsPayload;
 import com.davisr.thedreamtable.network.FarmPreferencePayload;
@@ -97,6 +98,7 @@ public final class TheDreamTableMod {
 		FarmCarePayload.register();
 		AddFarmMobsPayload.register();
 		FeedFarmMobsPayload.register();
+		SetFarmAnimalPayload.register();
 		TrackedFarmPayload.register();
 		FarmLoader.register();
 		FarmPreferences.register();

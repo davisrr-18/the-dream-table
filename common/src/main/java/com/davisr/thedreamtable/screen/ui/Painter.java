@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.screen.ui;
 
 import com.davisr.thedreamtable.Ids;
+import com.davisr.thedreamtable.farm.FarmMobs;
 import net.minecraft.client.font.TextRenderer;
 //? if <1.21.11 {
 //?} else {
@@ -15,6 +16,7 @@ import net.minecraft.util.Util;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.screen.ui.layout.UiRect;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
+import org.jetbrains.annotations.Nullable;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
@@ -94,6 +96,10 @@ public final class Painter {
 	}
 
 	public void card(DrawContext context, ItemStack icon, Text label, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
+		drawCard(context, icon, null, label, x, y, w, hovered, selected, enabled);
+	}
+
+	private void drawCard(DrawContext context, ItemStack icon, @Nullable FarmMobs.Mob face, Text label, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
 		boolean hover = enabled && hovered;
 		if (!enabled) {
 			disabledFrame(context, x, y, w, CARD_HEIGHT);
@@ -106,28 +112,53 @@ public final class Painter {
 		} else {
 			frame(context, x, y, w, CARD_HEIGHT, OUTLINE, hover ? EDGE_HOVER : EDGE, OUTLINE, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
 		}
-		if (!icon.isEmpty()) {
+		boolean hasPicture = face != null || !icon.isEmpty();
+		if (hasPicture) {
 			iconBox(context, x + 7, y + 6);
-			context.drawItem(icon, x + 9, y + 8);
+			if (face != null) {
+				AnimalFaces.draw(context, face, x + 9, y + 8);
+			} else {
+				context.drawItem(icon, x + 9, y + 8);
+			}
 		}
-		fitted(context, label, textX(icon, x), y + 12, textWidth(icon, w), enabled ? NAME : MUTED, false);
+		fitted(context, label, textX(hasPicture, x), y + 12, textWidth(hasPicture, w), enabled ? NAME : MUTED, false);
 	}
 
 	/** A card with no icon, like the settings, starts its text at the left edge and uses the room the icon would take. */
-	private static int textX(ItemStack icon, int x) {
-		return icon.isEmpty() ? x + 12 : x + 34;
+	private static int textX(boolean hasPicture, int x) {
+		return hasPicture ? x + 34 : x + 12;
 	}
 
-	private static int textWidth(ItemStack icon, int w) {
-		return w - (CARD_WIDTH - CARD_TEXT_WIDTH) + (icon.isEmpty() ? 22 : 0);
+	private static int textWidth(boolean hasPicture, int w) {
+		return w - (CARD_WIDTH - CARD_TEXT_WIDTH) + (hasPicture ? 0 : 22);
 	}
 
 	/** A card with a second, smaller line under the name, such as what an option does. */
 	public void card(DrawContext context, ItemStack icon, Text label, Text detail, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
-		card(context, icon, Text.empty(), x, y, w, hovered, selected, enabled);
-		int textWidth = textWidth(icon, w);
-		fitted(context, label, textX(icon, x), y + 7, textWidth, enabled ? NAME : MUTED, false);
-		fitted(context, detail, textX(icon, x), y + 19, textWidth, HINT, false);
+		card(context, icon, null, label, detail, x, y, w, hovered, selected, enabled);
+	}
+
+	public void card(DrawContext context, ItemStack icon, @Nullable FarmMobs.Mob face, Text label, Text detail, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
+		drawCard(context, icon, face, Text.empty(), x, y, w, hovered, selected, enabled);
+		boolean hasPicture = face != null || !icon.isEmpty();
+		int textWidth = textWidth(hasPicture, w);
+		fitted(context, label, textX(hasPicture, x), y + 7, textWidth, enabled ? NAME : MUTED, false);
+		fitted(context, detail, textX(hasPicture, x), y + 19, textWidth, HINT, false);
+	}
+
+	/** A button showing an animal's 16x16 face and name, used by the Animal Farm chooser. */
+	public void animalButton(DrawContext context, FarmMobs.Mob animal, Text label, int x, int y, int w, boolean hovered, boolean selected) {
+		if (selected) {
+			ring(context, x, y, w, BUTTON_HEIGHT, SELECTED_OUTER);
+			ring(context, x + 1, y + 1, w - 2, BUTTON_HEIGHT - 2, SELECTED_EDGE);
+			ring(context, x + 2, y + 2, w - 4, BUTTON_HEIGHT - 4, SELECTED_INNER);
+			context.fill(x + 3, y + 3, x + w - 3, y + BUTTON_HEIGHT - 3, CARD_HIGHLIGHT);
+			context.fill(x + 4, y + 4, x + w - 4, y + BUTTON_HEIGHT - 4, CARD_FILL_SELECTED);
+		} else {
+			frame(context, x, y, w, BUTTON_HEIGHT, OUTLINE, hovered ? EDGE_HOVER : EDGE, OUTLINE, hovered ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
+		}
+		AnimalFaces.draw(context, animal, x + 8, y + (BUTTON_HEIGHT - 16) / 2);
+		fitted(context, label, x + 30, y + 10, Math.max(0, w - 38), NAME, false);
 	}
 
 	public void button(DrawContext context, Text label, int x, int y, int w, boolean hovered, boolean enabled, boolean primary) {

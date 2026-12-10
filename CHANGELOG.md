@@ -7,6 +7,7 @@ For Minecraft 1.20.1, 1.21.1 and 1.21.11.
 - **Farm Controls.** Finished Iron, Chicken, Honey and Animal Farms have a new page in My Builds:
   - **Buy the mobs** the farm needs, straight to their places. Villager: 16 emeralds (up to 24). Zombie: 32 rotten flesh (up to 4). Chicken: 8 eggs (up to 16). Bee: 8 poppies (up to 10). Cow or sheep: 16 wheat, pig: 16 carrots (up to 16, one kind per Animal Farm).
   - **Feed** cows, sheep, pigs and chickens to breed them (2 food per animal). In the Chicken Farm it stops at 16 chickens.
+  - **Animal Farm identity.** Pick Cow, Sheep or Pig in Farm Controls to turn a finished Animal Farm into a Cow, Sheep or Pig Farm with that animal's face.
   - Free in Creative, no refunds. Servers can turn it off with `add_farm_mobs_enabled`.
 - **Dark theme** for the table menu, in Settings.
 

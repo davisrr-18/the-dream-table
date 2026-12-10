@@ -36,23 +36,48 @@ public final class FarmControlsPage implements TablePage {
 	static final int SECTION_GAP = 10;
 
 	record Layout(int mobsTop, int mobsHeight, int barY, int kindY, int buyAmountY, int buyButtonY,
-			int foodTop, int foodHeight, int feedAmountY, int feedButtonY, int backY) {
+			int foodTop, int foodHeight, int feedAmountY, int feedButtonY, int changeAnimalY, int backY) {
 		static Layout of(int top, boolean hasKinds, boolean canFeed) {
+			return of(top, hasKinds, canFeed, false);
+		}
+
+		static Layout of(int top, boolean hasKinds, boolean canFeed, boolean canChangeAnimal) {
 			int barY = top + HEADER_HEIGHT + 1 + INNER_GAP;
 			int kindY = hasKinds ? barY + BAR_HEIGHT + INNER_GAP : -1;
 			int buyAmountY = hasKinds ? kindY + ROW_HEIGHT + INNER_GAP : barY + BAR_HEIGHT + INNER_GAP;
 			int buyButtonY = buyAmountY + ROW_HEIGHT + INNER_GAP;
 			int mobsHeight = buyButtonY + BUTTON_HEIGHT + BOX_INSET - top;
-			if (!canFeed) {
-				return new Layout(top, mobsHeight, barY, kindY, buyAmountY, buyButtonY,
-						-1, 0, -1, -1, top + mobsHeight + SECTION_GAP);
+			int foodTop = -1;
+			int foodHeight = 0;
+			int feedAmountY = -1;
+			int feedButtonY = -1;
+			int afterBlocks;
+			if (canFeed) {
+				foodTop = top + mobsHeight + SECTION_GAP;
+				feedAmountY = foodTop + HEADER_HEIGHT + 1 + INNER_GAP;
+				feedButtonY = feedAmountY + ROW_HEIGHT + INNER_GAP;
+				foodHeight = feedButtonY + BUTTON_HEIGHT + BOX_INSET - foodTop;
+				afterBlocks = foodTop + foodHeight + SECTION_GAP;
+			} else {
+				afterBlocks = top + mobsHeight + SECTION_GAP;
 			}
-			int foodTop = top + mobsHeight + SECTION_GAP;
-			int feedAmountY = foodTop + HEADER_HEIGHT + 1 + INNER_GAP;
-			int feedButtonY = feedAmountY + ROW_HEIGHT + INNER_GAP;
-			int foodHeight = feedButtonY + BUTTON_HEIGHT + BOX_INSET - foodTop;
+			int changeAnimalY = canChangeAnimal ? afterBlocks : -1;
+			int backY = canChangeAnimal ? changeAnimalY + BUTTON_HEIGHT + BUTTON_GAP : afterBlocks;
 			return new Layout(top, mobsHeight, barY, kindY, buyAmountY, buyButtonY,
-					foodTop, foodHeight, feedAmountY, feedButtonY, foodTop + foodHeight + SECTION_GAP);
+					foodTop, foodHeight, feedAmountY, feedButtonY, changeAnimalY, backY);
+		}
+	}
+
+	record ChooserLayout(int boxTop, int boxHeight, int firstButtonY, int backY) {
+		static ChooserLayout of(int top, int count) {
+			int firstButtonY = top + HEADER_HEIGHT + 1 + INNER_GAP;
+			int buttonsHeight = count * BUTTON_HEIGHT + Math.max(0, count - 1) * INNER_GAP;
+			int boxHeight = firstButtonY + buttonsHeight + BOX_INSET - top;
+			return new ChooserLayout(top, boxHeight, firstButtonY, top + boxHeight + SECTION_GAP);
+		}
+
+		int buttonY(int index) {
+			return firstButtonY + index * (BUTTON_HEIGHT + INNER_GAP);
 		}
 	}
 
@@ -60,6 +85,8 @@ public final class FarmControlsPage implements TablePage {
 	private final Map<FarmMobs.Mob, Integer> addAmounts = new EnumMap<>(FarmMobs.Mob.class);
 	private final Map<FarmMobs.Mob, Integer> feedAmounts = new EnumMap<>(FarmMobs.Mob.class);
 	private String lastKey = "";
+	private FarmMobs.Mob lastAnimal;
+	private boolean choosingAnimal;
 	private int mobIndex;
 
 	public FarmControlsPage(PageContext ui) {
@@ -75,11 +102,24 @@ public final class FarmControlsPage implements TablePage {
 		return farm != null && farm.available() ? FarmMobs.of(FarmPage.infoId(farm)) : List.of();
 	}
 
+	private static boolean isAnimalFarm(FarmLoader.Entry farm) {
+		return farm != null && farm.available() && "animal".equals(FarmPage.infoId(farm));
+	}
+
+	private boolean showingChooser(FarmLoader.Entry farm) {
+		return isAnimalFarm(farm) && (farm.animal() == null || choosingAnimal);
+	}
+
 	private void syncSelection(FarmLoader.Entry farm) {
 		String key = farm == null ? "" : farm.key();
 		if (!key.equals(lastKey)) {
 			lastKey = key;
 			mobIndex = 0;
+			choosingAnimal = false;
+			lastAnimal = farm == null ? null : farm.animal();
+		} else if (farm != null && farm.animal() != lastAnimal) {
+			lastAnimal = farm.animal();
+			choosingAnimal = false;
 		}
 	}
 
@@ -100,16 +140,26 @@ public final class FarmControlsPage implements TablePage {
 			return;
 		}
 		List<FarmMobs.Mob> mobs = mobs(farm);
+		if (showingChooser(farm) && !mobs.isEmpty()) {
+			drawChooser(context, farm, mobs, x, width, mouseX, mouseY);
+			return;
+		}
 		if (!mobs.isEmpty()) {
-			int shownIndex = mobIndex % mobs.size();
+			boolean animalFarm = isAnimalFarm(farm);
+			int shownIndex = animalFarm ? Math.max(0, mobs.indexOf(farm.animal())) : mobIndex % mobs.size();
 			FarmMobs.Mob mob = mobs.get(shownIndex);
-			Layout layout = Layout.of(ui.view().cardY(0), mobs.size() > 1, mob.canFeed());
+			boolean hasKinds = !animalFarm && mobs.size() > 1;
+			Layout layout = Layout.of(ui.view().cardY(0), hasKinds, mob.canFeed(), animalFarm);
 			FarmDetailsPayload details = LoadedFarmsView.details();
 			int mobCount = details != null && shownIndex < details.mobCounts().size() ? details.mobCounts().get(shownIndex) : FarmLoader.UNKNOWN;
 			int readyCount = details != null && shownIndex < details.readyCounts().size() ? details.readyCounts().get(shownIndex) : FarmLoader.UNKNOWN;
-			drawMobs(context, mobs, shownIndex, mob, mobCount, layout, x, width, mouseX, mouseY);
+			drawMobs(context, mobs, shownIndex, mob, hasKinds, mobCount, layout, x, width, mouseX, mouseY);
 			if (mob.canFeed()) {
 				drawFood(context, mob, readyCount, layout, x, width, mouseX, mouseY);
+			}
+			if (animalFarm) {
+				ui.buttonAt("change_animal", context, Text.translatable("gui.the_dream_table.controls_change_animal"),
+						x, layout.changeAnimalY(), width, mouseX, mouseY, true, false);
 			}
 			ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), x, layout.backY(), width, mouseX, mouseY, true, false);
 			return;
@@ -117,7 +167,21 @@ public final class FarmControlsPage implements TablePage {
 		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), x, ui.view().cardY(0), width, mouseX, mouseY, true, false);
 	}
 
-	private void drawMobs(DrawContext context, List<FarmMobs.Mob> mobs, int shownIndex, FarmMobs.Mob mob, int mobCount,
+	private void drawChooser(DrawContext context, FarmLoader.Entry farm, List<FarmMobs.Mob> animals, int x, int width, int mouseX, int mouseY) {
+		ChooserLayout chooser = ChooserLayout.of(ui.view().cardY(0), animals.size());
+		ui.painter().section(context, x, chooser.boxTop(), width, chooser.boxHeight(), HEADER_HEIGHT,
+				Text.translatable("gui.the_dream_table.controls_which_animal"), Text.empty());
+		int innerX = x + BOX_INSET;
+		int innerWidth = width - BOX_INSET * 2;
+		for (int index = 0; index < animals.size(); index++) {
+			FarmMobs.Mob animal = animals.get(index);
+			ui.animalButtonAt("animal_" + index, context, animal, animal.type().getName(),
+					innerX, chooser.buttonY(index), innerWidth, mouseX, mouseY, animal == farm.animal());
+		}
+		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), x, chooser.backY(), width, mouseX, mouseY, true, false);
+	}
+
+	private void drawMobs(DrawContext context, List<FarmMobs.Mob> mobs, int shownIndex, FarmMobs.Mob mob, boolean hasKinds, int mobCount,
 			Layout layout, int x, int width, int mouseX, int mouseY) {
 		Text status = mobCount < 0 ? Text.literal("?") : Text.translatable("gui.the_dream_table.controls_count", mobCount, mob.max());
 		ui.painter().section(context, x, layout.mobsTop(), width, layout.mobsHeight(), HEADER_HEIGHT,
@@ -125,7 +189,7 @@ public final class FarmControlsPage implements TablePage {
 		int innerX = x + BOX_INSET;
 		int innerWidth = width - BOX_INSET * 2;
 		ui.painter().progress(context, innerX, layout.barY(), innerWidth, mobCount < 0 ? 0 : Math.min(mobCount, mob.max()), mob.max());
-		if (mobs.size() > 1) {
+		if (hasKinds) {
 			for (int index = 0; index < mobs.size(); index++) {
 				ui.chipAt("mob_kind_" + index, context, mobs.get(index).type().getName(),
 						kindX(innerX, innerWidth, mobs.size(), index), layout.kindY(),
@@ -170,6 +234,7 @@ public final class FarmControlsPage implements TablePage {
 		int x = flowX();
 		int width = ui.view().flowWidth();
 		if (ui.buttonHit(mouseX, mouseY, x, backY(farm), width)) {
+			choosingAnimal = false;
 			ui.go(DreamTableScreenHandler.PAGE_FARM, DreamTableScreenHandler.BUTTON_FARM_OPEN);
 			return true;
 		}
@@ -180,11 +245,36 @@ public final class FarmControlsPage implements TablePage {
 		if (mobs.isEmpty()) {
 			return false;
 		}
-		FarmMobs.Mob mob = mobs.get(mobIndex % mobs.size());
-		Layout layout = Layout.of(ui.view().cardY(0), mobs.size() > 1, mob.canFeed());
 		int innerX = x + BOX_INSET;
 		int innerWidth = width - BOX_INSET * 2;
-		if (clickMobs(farm, mobs, mob, layout, innerX, innerWidth, mouseX, mouseY)) {
+		if (showingChooser(farm)) {
+			ChooserLayout chooser = ChooserLayout.of(ui.view().cardY(0), mobs.size());
+			for (int index = 0; index < mobs.size(); index++) {
+				if (ui.buttonHit(mouseX, mouseY, innerX, chooser.buttonY(index), innerWidth)) {
+					FarmMobs.Mob picked = mobs.get(index);
+					if (picked == farm.animal()) {
+						choosingAnimal = false;
+					} else {
+						LoadedFarmsView.setAnimal(ui.handler().getTablePos(), farm.key(), picked);
+					}
+					ui.actions().click();
+					return true;
+				}
+			}
+			return false;
+		}
+		boolean animalFarm = isAnimalFarm(farm);
+		int shownIndex = animalFarm ? Math.max(0, mobs.indexOf(farm.animal())) : mobIndex % mobs.size();
+		FarmMobs.Mob mob = mobs.get(shownIndex);
+		boolean hasKinds = !animalFarm && mobs.size() > 1;
+		Layout layout = Layout.of(ui.view().cardY(0), hasKinds, mob.canFeed(), animalFarm);
+		if (animalFarm && ui.buttonHit(mouseX, mouseY, x, layout.changeAnimalY(), width)) {
+			choosingAnimal = true;
+			ui.view().resetScroll();
+			ui.actions().click();
+			return true;
+		}
+		if (clickMobs(farm, mobs, mob, hasKinds, layout, innerX, innerWidth, mouseX, mouseY)) {
 			ui.actions().click();
 			return true;
 		}
@@ -195,9 +285,9 @@ public final class FarmControlsPage implements TablePage {
 		return false;
 	}
 
-	private boolean clickMobs(FarmLoader.Entry farm, List<FarmMobs.Mob> mobs, FarmMobs.Mob mob, Layout layout,
+	private boolean clickMobs(FarmLoader.Entry farm, List<FarmMobs.Mob> mobs, FarmMobs.Mob mob, boolean hasKinds, Layout layout,
 			int innerX, int innerWidth, double mouseX, double mouseY) {
-		if (mobs.size() > 1) {
+		if (hasKinds) {
 			for (int index = 0; index < mobs.size(); index++) {
 				if (ui.view().hit(mouseX, mouseY, kindX(innerX, innerWidth, mobs.size(), index), layout.kindY(),
 						kindWidth(innerWidth, mobs.size(), index), ROW_HEIGHT)) {
@@ -331,7 +421,12 @@ public final class FarmControlsPage implements TablePage {
 		if (mobs.isEmpty()) {
 			return ui.view().cardY(0);
 		}
-		FarmMobs.Mob mob = mobs.get(mobIndex % mobs.size());
-		return Layout.of(ui.view().cardY(0), mobs.size() > 1, mob.canFeed()).backY();
+		if (showingChooser(farm)) {
+			return ChooserLayout.of(ui.view().cardY(0), mobs.size()).backY();
+		}
+		boolean animalFarm = isAnimalFarm(farm);
+		int shownIndex = animalFarm ? Math.max(0, mobs.indexOf(farm.animal())) : mobIndex % mobs.size();
+		FarmMobs.Mob mob = mobs.get(shownIndex);
+		return Layout.of(ui.view().cardY(0), !animalFarm && mobs.size() > 1, mob.canFeed(), animalFarm).backY();
 	}
 }

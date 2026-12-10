@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.screen.page;
 
+import com.davisr.thedreamtable.farm.FarmMobs;
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
@@ -13,6 +14,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -133,10 +135,22 @@ public final class PageContext {
 	}
 
 	public void cardAt(String stableKey, DrawContext context, ItemStack icon, Text label, Text detail, int x, int y, int width, int mouseX, int mouseY, boolean selected, boolean enabled) {
+		cardAt(stableKey, context, icon, null, label, detail, x, y, width, mouseX, mouseY, selected, enabled);
+	}
+
+	public void cardAt(String stableKey, DrawContext context, ItemStack icon, @Nullable FarmMobs.Mob face, Text label, Text detail, int x, int y, int width, int mouseX, int mouseY, boolean selected, boolean enabled) {
 		ControlId id = register(stableKey, label, detail, Text.empty(), x, y, width, CARD_HEIGHT, selected, enabled);
 		boolean hit = cardHit(mouseX, mouseY, x, y, width);
-		painter.card(context, icon, label, detail, x, y, width, hit, selected, enabled);
+		painter.card(context, icon, face, label, detail, x, y, width, hit, selected, enabled);
 		focusRing(context, id, x, y, width, CARD_HEIGHT);
+	}
+
+	/** An animal choice button with the animal's face and name. */
+	public void animalButtonAt(String stableKey, DrawContext context, FarmMobs.Mob animal, Text label, int x, int y, int width, int mouseX, int mouseY, boolean selected) {
+		ControlId id = register(stableKey, label, Text.empty(), Text.empty(), x, y, width, BUTTON_HEIGHT, selected, true);
+		boolean hit = view.hit(mouseX, mouseY, x, y, width, BUTTON_HEIGHT);
+		painter.animalButton(context, animal, label, x, y, width, hit, selected);
+		focusRing(context, id, x, y, width, BUTTON_HEIGHT);
 	}
 
 	public void button(DrawContext context, Text label, int y, int mouseX, int mouseY, boolean enabled, boolean primary) {

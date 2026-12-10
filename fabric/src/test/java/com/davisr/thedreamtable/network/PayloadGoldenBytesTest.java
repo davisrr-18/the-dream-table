@@ -2,6 +2,7 @@ package com.davisr.thedreamtable.network;
 
 import com.davisr.thedreamtable.GameSetup;
 import com.davisr.thedreamtable.farm.FarmLoader;
+import com.davisr.thedreamtable.farm.FarmMobs;
 import com.davisr.thedreamtable.farm.ImportNote;
 import com.davisr.thedreamtable.farm.ImportedStructures;
 import io.netty.buffer.ByteBufUtil;
@@ -137,6 +138,9 @@ class PayloadGoldenBytesTest {
 		golden(
 				"386d696e6563726166743a6f766572776f726c647c31303030303030302d303030302d303030302d303030302d3030303030303030303030310605",
 				FarmActionResultPayload.CODEC, new FarmActionResultPayload(KEY, FarmActionResultPayload.Action.KEEP_LOADED, FarmActionResultPayload.Result.INVALID_INPUT));
+		golden(
+				"fffecb800162e040386d696e6563726166743a6f766572776f726c647c31303030303030302d303030302d303030302d303030302d30303030303030303030303105",
+				SetFarmAnimalPayload.CODEC, new SetFarmAnimalPayload(TABLE, KEY, FarmMobs.Mob.SHEEP));
 	}
 
 	@Test
@@ -162,18 +166,21 @@ class PayloadGoldenBytesTest {
 		FarmLoader.Entry plain = new FarmLoader.Entry(KEY, "sugarcane", "", "", "minecraft:overworld", new BlockPos(-5, 64, 9),
 				false, false, false, false, 0, FarmLoader.UNKNOWN, true, FarmLoader.UNKNOWN);
 		FarmLoader.Entry full = new FarmLoader.Entry("minecraft:the_nether|20000000-0000-0000-0000-000000000002", "nbt:big", "saved:nbt:big@abc", "Gold",
-				"minecraft:the_nether", new BlockPos(100, 32, -300), true, true, true, true, 3, 12, false, 40, 2);
+				"minecraft:the_nether", new BlockPos(100, 32, -300), true, true, true, true, 3, 12, false, 40, 2, FarmMobs.Mob.COW);
 		golden(
-				"02386d696e6563726166743a6f766572776f726c647c31303030303030302d303030302d303030302d303030302d30303030303030303030303109737567617263616e650000136d696e6563726166743a6f766572776f726c64fffffec000009040000000000000010000396d696e6563726166743a7468655f6e65746865727c32303030303030302d303030302d303030302d303030302d303030303030303030303032076e62743a6269671173617665643a6e62743a6269674061626304476f6c64146d696e6563726166743a7468655f6e65746865720000193fffed402001010101030d00290208",
+				"02386d696e6563726166743a6f766572776f726c647c31303030303030302d303030302d303030302d303030302d30303030303030303030303109737567617263616e650000136d696e6563726166743a6f766572776f726c64fffffec00000904000000000000001000000396d696e6563726166743a7468655f6e65746865727c32303030303030302d303030302d303030302d303030302d303030303030303030303032076e62743a6269671173617665643a6e62743a6269674061626304476f6c64146d696e6563726166743a7468655f6e65746865720000193fffed402001010101030d00290203636f7708",
 				LoadedFarmsPayload.CODEC, new LoadedFarmsPayload(List.of(plain, full), 8));
 		golden(
 				"0000",
 				LoadedFarmsPayload.CODEC, new LoadedFarmsPayload(List.of(), 0));
 		golden(
-				"09737567617263616e65074d792063616e65136d696e6563726166743a6f766572776f726c64fffffec000009040",
+				"09737567617263616e65074d792063616e65136d696e6563726166743a6f766572776f726c64fffffec00000904000",
 				TrackedFarmPayload.CODEC, new TrackedFarmPayload("sugarcane", "My cane", "minecraft:overworld", new BlockPos(-5, 64, 9)));
 		golden(
-				"0000000000000000000000",
+				"06616e696d616c00136d696e6563726166743a6f766572776f726c64fffffec00000904003706967",
+				TrackedFarmPayload.CODEC, new TrackedFarmPayload("animal", "", "minecraft:overworld", new BlockPos(-5, 64, 9), FarmMobs.Mob.PIG));
+		golden(
+				"000000000000000000000000",
 				TrackedFarmPayload.CODEC, TrackedFarmPayload.NONE);
 	}
 

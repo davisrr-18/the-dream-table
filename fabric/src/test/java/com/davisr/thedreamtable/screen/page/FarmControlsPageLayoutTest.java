@@ -45,6 +45,18 @@ class FarmControlsPageLayoutTest {
 		assertEquals(-1, oneKindNoFood.foodTop());
 		assertTrue(oneKindNoFood.mobsHeight() < full.mobsHeight());
 		assertEquals(oneKindNoFood.mobsTop() + oneKindNoFood.mobsHeight() + FarmControlsPage.SECTION_GAP, oneKindNoFood.backY());
+
+		FarmControlsPage.Layout animalChosen = FarmControlsPage.Layout.of(20, false, true, true);
+		assertEquals(-1, animalChosen.kindY());
+		assertEquals(animalChosen.foodTop() + animalChosen.foodHeight() + FarmControlsPage.SECTION_GAP, animalChosen.changeAnimalY());
+		assertTrue(animalChosen.backY() >= animalChosen.changeAnimalY() + BUTTON_HEIGHT);
+
+		FarmControlsPage.ChooserLayout chooser = FarmControlsPage.ChooserLayout.of(20, 3);
+		assertTrue(chooser.firstButtonY() >= chooser.boxTop() + FarmControlsPage.HEADER_HEIGHT + 1);
+		assertTrue(chooser.buttonY(1) >= chooser.buttonY(0) + BUTTON_HEIGHT);
+		assertTrue(chooser.buttonY(2) >= chooser.buttonY(1) + BUTTON_HEIGHT);
+		assertTrue(chooser.boxTop() + chooser.boxHeight() >= chooser.buttonY(2) + BUTTON_HEIGHT);
+		assertEquals(chooser.boxTop() + chooser.boxHeight() + FarmControlsPage.SECTION_GAP, chooser.backY());
 	}
 
 	@Test

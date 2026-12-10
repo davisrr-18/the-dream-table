@@ -752,4 +752,65 @@ class FinishedFarmsTest {
 		assertTrue(finished.faceCharged().get(1));
 		assertFalse(finished.faceCharged().get(2));
 	}
+
+	@Test
+	void animalChoiceSavesLoadsIgnoresUnknownAndSurvivesRepairAndTakeDownIdentity() {
+		FarmTemplate animal = FarmTemplates.get(FarmOptions.ANIMAL.id());
+		FarmTemplate cane = FarmTemplates.get(FarmOptions.SUGAR_CANE.id());
+		UUID animalId = UUID.randomUUID();
+		UUID caneId = UUID.randomUUID();
+		FarmSite otherSite = new FarmSite(new BlockPos(50, 64, 50), new BlockPos(60, 64, 60), Direction.NORTH);
+
+		FarmAreas areas = new FarmAreas();
+		areas.recordFinished(PLAYER, animal, SITE, Map.of(), animalId, null);
+		areas.recordFinished(PLAYER, cane, otherSite, Map.of(), caneId, null);
+		assertNull(areas.finished(animalId).orElseThrow().animal());
+
+		// Old record without Animal loads with null animal.
+		//? if <1.21 {
+		/*NbtCompound oldNbt = areas.writeNbt(new NbtCompound());
+		*///?} else {
+		NbtCompound oldNbt = areas.writeNbt(new NbtCompound(), null);
+		//?}
+		assertNull(FarmAreas.read(oldNbt, null).finished(animalId).orElseThrow().animal());
+
+		// Non-animal farm or non-animal mob is refused.
+		assertFalse(areas.setAnimal(caneId, FarmMobs.Mob.COW));
+		assertFalse(areas.setAnimal(animalId, FarmMobs.Mob.VILLAGER));
+		assertTrue(areas.setAnimal(animalId, FarmMobs.Mob.SHEEP));
+		assertEquals(FarmMobs.Mob.SHEEP, areas.finished(animalId).orElseThrow().animal());
+
+		// Survives Repair (mergePlacement) and save/load.
+		BitSet repaired = new BitSet();
+		repaired.set(0);
+		areas.mergePlacement(animalId, repaired, repaired, new BitSet());
+		//? if <1.21 {
+		/*NbtCompound savedNbt = areas.writeNbt(new NbtCompound());
+		*///?} else {
+		NbtCompound savedNbt = areas.writeNbt(new NbtCompound(), null);
+		//?}
+		assertEquals(FarmMobs.Mob.SHEEP, FarmAreas.read(savedNbt, null).finished(animalId).orElseThrow().animal());
+
+		// Unknown saved Animal string is ignored.
+		NbtList list = com.davisr.thedreamtable.Nbts.list(savedNbt, "Areas", NbtCompound.class);
+		for (int index = 0; index < list.size(); index++) {
+			NbtCompound entry = com.davisr.thedreamtable.Nbts.getCompound(list, index);
+			if ("animal".equals(com.davisr.thedreamtable.Nbts.getString(entry, "Farm"))) {
+				entry.putString("Animal", "mooshroom");
+			}
+		}
+		assertNull(FarmAreas.read(savedNbt, null).finished(animalId).orElseThrow().animal());
+
+		// Survives FarmDismantler.Identity save/load.
+		FarmDismantler job = new FarmDismantler(PLAYER, animal, SITE, Map.of(), new BitSet(), new BitSet(),
+				SITE.table(), new FarmDismantler.Identity(animalId, PLAYER, "Woolly", FarmMobs.Mob.SHEEP, null, null));
+		NbtCompound jobNbt = new NbtCompound();
+		job.write(jobNbt);
+		assertEquals("sheep", com.davisr.thedreamtable.Nbts.getString(jobNbt, "Animal"));
+		FarmDismantler restoredJob = FarmDismantler.read(jobNbt);
+		assertNotNull(restoredJob);
+		NbtCompound jobNbt2 = new NbtCompound();
+		restoredJob.write(jobNbt2);
+		assertEquals("sheep", com.davisr.thedreamtable.Nbts.getString(jobNbt2, "Animal"));
+	}
 }

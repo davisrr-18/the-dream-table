@@ -5,6 +5,7 @@ import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmLoader;
+import com.davisr.thedreamtable.farm.FarmMobs;
 import com.davisr.thedreamtable.farm.FarmAction;
 import com.davisr.thedreamtable.platform.Platform;
 //? if <1.21 {
@@ -58,10 +59,13 @@ public record LoadedFarmsPayload(List<FarmLoader.Entry> farms, int limit) implem
 				buf.writeBoolean(entry.available());
 				buf.writeVarInt(entry.storage() + 1);
 				buf.writeVarInt(entry.alerts());
+				String animal = FarmMobs.animalKey(entry.animal());
+				buf.writeString(animal == null ? "" : animal, 16);
 			},
 			buf -> new FarmLoader.Entry(buf.readString(256), buf.readString(MAX_ID), buf.readString(MAX_ID), buf.readString(128), buf.readString(256), buf.readBlockPos(),
 					buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(),
-					buf.readVarInt(), buf.readVarInt() - 1, buf.readBoolean(), buf.readVarInt() - 1, buf.readVarInt()));
+					buf.readVarInt(), buf.readVarInt() - 1, buf.readBoolean(), buf.readVarInt() - 1, buf.readVarInt(),
+					FarmMobs.animalOf(buf.readString(16))));
 	public static final PacketCodec<RegistryByteBuf, LoadedFarmsPayload> CODEC = PacketCodec.tuple(
 			ENTRY.collect(PacketCodecs.toList(MAX_FARMS)), LoadedFarmsPayload::farms,
 			PacketCodecs.VAR_INT, LoadedFarmsPayload::limit,

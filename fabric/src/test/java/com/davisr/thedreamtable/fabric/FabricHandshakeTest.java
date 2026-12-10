@@ -65,10 +65,10 @@ class FabricHandshakeTest {
 		//?}
 	}
 
-	/** Version 8 added FeedFarmMobsPayload and mob/ready counts in FarmDetailsPayload. */
+	/** Version 9 added SetFarmAnimalPayload and the Animal Farm choice in LoadedFarmsPayload and TrackedFarmPayload. */
 	@Test
 	void theProtocolVersionIsPinned() {
-		assertEquals("8", NetworkProtocol.VERSION);
+		assertEquals("9", NetworkProtocol.VERSION);
 	}
 
 	@Test

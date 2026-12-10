@@ -33,6 +33,7 @@ import net.minecraft.world.Difficulty;
 /*import net.minecraft.entity.SpawnReason;
 *///?}
 
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import java.util.UUID;
@@ -117,13 +118,50 @@ public final class FarmCare {
 		NbtCompound production = areas.production(farm.farm().instanceId()).map(saved -> saved.write(new NbtCompound())).orElse(null);
 		FarmDismantler job = new FarmDismantler(player.getUuid(), template, site, farm.farm().swaps(), placed, farm.farm().paid(),
 				farm.farm().faceCharged(), session.table().getPos(),
-				new FarmDismantler.Identity(farm.farm().instanceId(), farm.farm().ownerUuid(), farm.farm().customName(), alerts, production));
+				new FarmDismantler.Identity(farm.farm().instanceId(), farm.farm().ownerUuid(), farm.farm().customName(), farm.farm().animal(), alerts, production));
 		areas.release(farm.farm().key());
 		// The claim keeps guarding the farm: it is released above, and a dismantling farm must stay protected too.
 		areas.claim(job.areaKey(), site.footprint(template), job.guard());
 		session.table().startDismantling(job);
 		TableNoticePayload.info(player, Text.translatable("gui.the_dream_table.taking_down"));
 		return true;
+	}
+
+	/**
+	 * Sets the animal of a finished Animal Farm. Refused for another farm, for a non-animal mob, while the farm is busy
+	 * or unloaded, or while any animal of another kind is alive inside the farm.
+	 */
+	public static boolean setAnimal(TableSession session, ServerPlayerEntity player, FarmLoader.Located farm, FarmMobs.Mob mob) {
+		if (farm.farm().operation() != FarmOperation.READY) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.repair_busy"));
+			return false;
+		}
+		FarmTemplate template = checked(session, player, farm);
+		if (template == null || !FarmMobs.isAnimalChoice(template.id(), mob)) {
+			return false;
+		}
+		ServerWorld world = farm.world();
+		FarmSite site = farm.farm().site();
+		List<BlockPos> spots = worldSpots(template, site, mob);
+		if (spots.isEmpty()) {
+			return false;
+		}
+		if (!spots.stream().allMatch(world::isChunkLoaded)) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_unloaded"));
+			return false;
+		}
+		List<FarmMobs.Mob> present = new ArrayList<>();
+		for (FarmMobs.Mob candidate : FarmMobs.of(mob.farmId())) {
+			if (!world.getEntitiesByType(candidate.type(), site.footprint(template).expand(2.0), Entity::isAlive).isEmpty()) {
+				present.add(candidate);
+			}
+		}
+		FarmMobs.Mob blocker = FarmMobs.otherAnimalPresent(mob, present);
+		if (blocker != null) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_one_kind", blocker.type().getName()));
+			return false;
+		}
+		return FarmAreas.of(world).setAnimal(farm.farm().instanceId(), mob);
 	}
 
 	/**
@@ -140,7 +178,8 @@ public final class FarmCare {
 			return false;
 		}
 		FarmTemplate template = checked(session, player, farm);
-		if (template == null || count <= 0 || !mob.farmId().equals(FarmTemplates.baseId(template.id()))) {
+		if (template == null || count <= 0 || !mob.farmId().equals(FarmTemplates.baseId(template.id()))
+				|| !FarmMobs.allowedForChoice(mob, farm.farm().animal())) {
 			return false;
 		}
 		ServerWorld world = farm.world();
@@ -186,6 +225,9 @@ public final class FarmCare {
 		if (!free) {
 			take(player, mob.item(), spawned * mob.price());
 		}
+		if (spawned > 0 && mob.exclusive() && farm.farm().animal() == null) {
+			FarmAreas.of(world).setAnimal(farm.farm().instanceId(), mob);
+		}
 		TableNoticePayload.info(player, Text.translatable("gui.the_dream_table.mobs_added", spawned, mob.type().getName()));
 		return spawned > 0;
 	}
@@ -204,7 +246,8 @@ public final class FarmCare {
 			return false;
 		}
 		FarmTemplate template = checked(session, player, farm);
-		if (template == null || count <= 0 || count % 2 != 0 || !mob.canFeed() || !mob.farmId().equals(FarmTemplates.baseId(template.id()))) {
+		if (template == null || count <= 0 || count % 2 != 0 || !mob.canFeed() || !mob.farmId().equals(FarmTemplates.baseId(template.id()))
+				|| !FarmMobs.allowedForChoice(mob, farm.farm().animal())) {
 			return false;
 		}
 		ServerWorld world = farm.world();
@@ -240,6 +283,9 @@ public final class FarmCare {
 		}
 		if (!free) {
 			take(player, mob.food(), cost);
+		}
+		if (mob.exclusive() && farm.farm().animal() == null) {
+			FarmAreas.of(world).setAnimal(farm.farm().instanceId(), mob);
 		}
 		TableNoticePayload.info(player, Text.translatable("gui.the_dream_table.mobs_fed", toFeed, mob.type().getName()));
 		return true;

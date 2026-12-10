@@ -48,8 +48,12 @@ public record AddFarmMobsPayload(BlockPos table, String key, FarmMobs.Mob mob, i
 		if (checked == null) {
 			return;
 		}
+		FarmMobs.Mob before = checked.farm().farm().animal();
 		if (FarmCare.addMobs(checked.table().session(player), player, FarmLoader.Located.of(checked.farm()), payload.mob(), payload.count())) {
 			FarmDetailsPayload.send(player, checked);
+			if (before == null && payload.mob().exclusive()) {
+				FarmNetwork.refresh(player);
+			}
 		}
 	}
 

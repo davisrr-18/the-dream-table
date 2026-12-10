@@ -65,7 +65,7 @@ public final class TrackedFarmHud {
 			Text heading = Text.translatable("gui.the_dream_table.direction." + direction(dx, dz).toLowerCase(Locale.ROOT));
 			detail = Text.translatable("gui.the_dream_table.tracked_distance", heading, distance);
 		}
-		Text text = Text.translatable("gui.the_dream_table.tracked_farm", LoadedFarmsPage.name(farm.customName(), farm.farmId()), detail);
+		Text text = Text.translatable("gui.the_dream_table.tracked_farm", LoadedFarmsPage.name(farm.customName(), farm.farmId(), farm.animal()), detail);
 		int screenWidth = context.getScaledWindowWidth();
 		int y = lineY(TableNotices.bottom(client.textRenderer, screenWidth));
 		// Wrapped to the window, so a long name never runs off the screen; each extra line stacks below.

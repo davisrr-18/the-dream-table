@@ -41,6 +41,7 @@ import net.minecraft.world.chunk.WorldChunk;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -100,11 +101,18 @@ public final class FarmLoader extends PersistentState {
 	 */
 	public record Entry(String key, String farmId, String layoutId, String customName, String dimension, BlockPos where,
 			boolean favorite, boolean tracked, boolean loaded, boolean ownerQuotaFull, int status, int missing, boolean available, int storage,
-			int alerts) {
-		/** An entry with no active alert. */
+			int alerts, @Nullable FarmMobs.Mob animal) {
+		/** An entry with no active alert and no chosen animal. */
 		public Entry(String key, String farmId, String layoutId, String customName, String dimension, BlockPos where,
 				boolean favorite, boolean tracked, boolean loaded, boolean ownerQuotaFull, int status, int missing, boolean available, int storage) {
-			this(key, farmId, layoutId, customName, dimension, where, favorite, tracked, loaded, ownerQuotaFull, status, missing, available, storage, 0);
+			this(key, farmId, layoutId, customName, dimension, where, favorite, tracked, loaded, ownerQuotaFull, status, missing, available, storage, 0, null);
+		}
+
+		/** An entry with no chosen animal. */
+		public Entry(String key, String farmId, String layoutId, String customName, String dimension, BlockPos where,
+				boolean favorite, boolean tracked, boolean loaded, boolean ownerQuotaFull, int status, int missing, boolean available, int storage,
+				int alerts) {
+			this(key, farmId, layoutId, customName, dimension, where, favorite, tracked, loaded, ownerQuotaFull, status, missing, available, storage, alerts, null);
 		}
 
 		/** The exact saved design when available, otherwise the base id for older list data and display fallbacks. */
@@ -265,7 +273,8 @@ public final class FarmLoader extends PersistentState {
 					preferences.tracked(player).filter(located.key()::equals).isPresent(), loaded,
 					!loaded && ownerSelections.size() >= DreamTableConfig.maxLoadedFarms(), storage.status(), missing(farm, layout), layout != null,
 					storagePercent(storage.contents()),
-					FarmAreas.of(located.world()).alerts(finished.instanceId()).map(alerts -> alerts.active().size()).orElse(0)));
+					FarmAreas.of(located.world()).alerts(finished.instanceId()).map(alerts -> alerts.active().size()).orElse(0),
+					finished.animal()));
 		}
 		entries.sort(Comparator.comparingLong((Entry entry) -> finishedAt.getOrDefault(entry.key(), 0L)).reversed());
 		return entries;
@@ -379,9 +388,7 @@ public final class FarmLoader extends PersistentState {
 		}
 		if (owner != null && reportedFull.add(farm.key())) {
 			BlockPos where = farm.farm().where();
-			String customName = farm.farm().customName();
-			Text name = customName != null && !customName.isBlank() ? Text.literal(customName)
-					: FarmOptions.byId(farm.farm().farmId()).map(FarmOptions.FarmOption::title).orElse(Text.literal(farm.farm().farmId()));
+			Text name = FarmMobs.finishedName(farm.farm().customName(), farm.farm().farmId(), farm.farm().animal());
 			owner.sendMessage(Text.translatable("gui.the_dream_table.storage_full", name, where.getX(), where.getY(), where.getZ()), false);
 		}
 	}

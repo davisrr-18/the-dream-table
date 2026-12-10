@@ -7,11 +7,15 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
 
@@ -100,6 +104,68 @@ public final class FarmMobs {
 			}
 		}
 		return mobs;
+	}
+
+	/** The Animal Farm mob for a saved or wire key ("cow", "sheep", "pig"), or null when absent or unknown. */
+	public static @Nullable Mob animalOf(@Nullable String key) {
+		if (key == null || key.isEmpty()) {
+			return null;
+		}
+		return switch (key.toLowerCase(Locale.ROOT)) {
+			case "cow" -> Mob.COW;
+			case "sheep" -> Mob.SHEEP;
+			case "pig" -> Mob.PIG;
+			default -> null;
+		};
+	}
+
+	/** Saved/wire key for an Animal Farm mob, or null for any other mob. */
+	public static @Nullable String animalKey(@Nullable Mob mob) {
+		return mob != null && mob.exclusive() ? mob.name().toLowerCase(Locale.ROOT) : null;
+	}
+
+	/** Whether {@code mob} is a valid animal identity for a farm of {@code farmId}. */
+	public static boolean isAnimalChoice(String farmId, @Nullable Mob mob) {
+		return mob != null && mob.exclusive() && mob.farmId.equals(FarmTemplates.baseId(farmId));
+	}
+
+	/** Another Animal Farm kind currently alive inside the farm that blocks {@code mob}, or null when none does. */
+	public static @Nullable Mob otherAnimalPresent(Mob mob, Collection<Mob> present) {
+		for (Mob other : present) {
+			if (other != null && other != mob && other.exclusive()) {
+				return other;
+			}
+		}
+		return null;
+	}
+
+	/** Whether {@code mob} may be chosen for a farm of {@code farmId} containing {@code present} animals. */
+	public static boolean canChooseAnimal(String farmId, @Nullable Mob mob, Collection<Mob> present) {
+		return isAnimalChoice(farmId, mob) && otherAnimalPresent(mob, present) == null;
+	}
+
+	/** Whether buying or feeding {@code mob} is allowed for a farm whose saved animal choice is {@code chosen}. */
+	public static boolean allowedForChoice(Mob mob, @Nullable Mob chosen) {
+		return !mob.exclusive() || chosen == null || chosen == mob;
+	}
+
+	/** The Animal Farm's title once {@code animal} is chosen ("Cow Farm", "Sheep Farm", "Pig Farm"). */
+	public static Text farmTitle(Mob animal) {
+		return Text.translatable("farm.the_dream_table.animal." + animal.name().toLowerCase(Locale.ROOT));
+	}
+
+	/** Finished farm display name: custom name wins, then chosen animal, then the farm's own name. */
+	public static Text finishedName(@Nullable String customName, String farmId, @Nullable Mob animal) {
+		if (customName != null && !customName.isBlank()) {
+			return Text.literal(customName);
+		}
+		if (isAnimalChoice(farmId, animal)) {
+			return farmTitle(animal);
+		}
+		FarmOptions.FarmOption option = FarmOptions.byId(farmId).orElse(null);
+		return option != null ? option.title() : FarmTemplates.isImported(farmId)
+				? Text.literal(farmId.substring(ImportedStructures.ID_PREFIX.length()))
+				: Text.translatable("gui.the_dream_table.retired_name");
 	}
 
 	/** Where the mob stands, in the design's own coordinates; empty when the design has no such place. */

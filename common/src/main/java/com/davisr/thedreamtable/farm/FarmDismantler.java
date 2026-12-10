@@ -85,13 +85,17 @@ public final class FarmDismantler {
 	 * {@code alerts} and {@code production} are the saved alert and production state, which releasing the record would
 	 * otherwise drop with it.
 	 */
-	public record Identity(UUID instanceId, UUID owner, @Nullable String customName, @Nullable NbtCompound alerts, @Nullable NbtCompound production) {
+	public record Identity(UUID instanceId, UUID owner, @Nullable String customName, @Nullable FarmMobs.Mob animal, @Nullable NbtCompound alerts, @Nullable NbtCompound production) {
 		public Identity(UUID instanceId, UUID owner, @Nullable String customName) {
-			this(instanceId, owner, customName, null, null);
+			this(instanceId, owner, customName, null, null, null);
 		}
 
 		public Identity(UUID instanceId, UUID owner, @Nullable String customName, @Nullable NbtCompound alerts) {
-			this(instanceId, owner, customName, alerts, null);
+			this(instanceId, owner, customName, null, alerts, null);
+		}
+
+		public Identity(UUID instanceId, UUID owner, @Nullable String customName, @Nullable NbtCompound alerts, @Nullable NbtCompound production) {
+			this(instanceId, owner, customName, null, alerts, production);
 		}
 	}
 
@@ -233,7 +237,7 @@ public final class FarmDismantler {
 		BitSet leftFaceCharged = (BitSet) faceCharged.clone();
 		leftFaceCharged.and(left);
 		FarmAreas areas = FarmAreas.of(world);
-		areas.recordFinished(identity.owner(), layout, site, swaps, identity.instanceId(), identity.customName(), left, leftPaid, leftFaceCharged);
+		areas.recordFinished(identity.owner(), layout, site, swaps, identity.instanceId(), identity.customName(), identity.animal(), left, leftPaid, leftFaceCharged);
 		if (identity.alerts() != null) {
 			areas.restoreAlerts(identity.instanceId(), FarmAlerts.read(identity.alerts()));
 		}
@@ -604,6 +608,9 @@ public final class FarmDismantler {
 			if (identity.customName() != null) {
 				nbt.putString("CustomName", identity.customName());
 			}
+			if (identity.animal() != null) {
+				nbt.putString("Animal", FarmMobs.animalKey(identity.animal()));
+			}
 			if (identity.alerts() != null) {
 				nbt.put("Alerts", identity.alerts().copy());
 			}
@@ -653,7 +660,8 @@ public final class FarmDismantler {
 		Identity identity = null;
 		if (Nbts.containsUuid(nbt, "Instance") && Nbts.containsUuid(nbt, "Owner")) {
 			String name = Nbts.hasString(nbt, "CustomName") ? Nbts.getString(nbt, "CustomName") : null;
-			identity = new Identity(Nbts.getUuid(nbt, "Instance"), Nbts.getUuid(nbt, "Owner"), name,
+			FarmMobs.Mob animal = Nbts.hasString(nbt, "Animal") ? FarmMobs.animalOf(Nbts.getString(nbt, "Animal")) : null;
+			identity = new Identity(Nbts.getUuid(nbt, "Instance"), Nbts.getUuid(nbt, "Owner"), name, animal,
 					Nbts.hasCompound(nbt, "Alerts") ? Nbts.getCompound(nbt, "Alerts") : null,
 					Nbts.hasCompound(nbt, "Production") ? Nbts.getCompound(nbt, "Production") : null);
 		}

@@ -75,6 +75,7 @@ class PayloadRegistrationTest {
 		FarmCarePayload.register();
 		AddFarmMobsPayload.register();
 		FeedFarmMobsPayload.register();
+		SetFarmAnimalPayload.register();
 		TrackedFarmPayload.register();
 		LoadedFarmsPayload.register();
 		ServerSchematicsPayload.register();
@@ -116,6 +117,7 @@ class PayloadRegistrationTest {
 				"the_dream_table:queue_farm",
 				"the_dream_table:request_session",
 				"the_dream_table:schematic_request",
+				"the_dream_table:set_farm_animal",
 				"the_dream_table:watch_areas")), new TreeSet<>(CLIENT_TO_SERVER));
 		assertEquals(new TreeSet<>(Set.of(
 				"the_dream_table:farm_action_result",
@@ -140,7 +142,7 @@ class PayloadRegistrationTest {
 
 	@Test
 	void directionsHoldTheExpectedCounts() {
-		assertEquals(15, CLIENT_TO_SERVER.size());
+		assertEquals(16, CLIENT_TO_SERVER.size());
 		assertEquals(11, SERVER_TO_CLIENT.size());
 	}
 

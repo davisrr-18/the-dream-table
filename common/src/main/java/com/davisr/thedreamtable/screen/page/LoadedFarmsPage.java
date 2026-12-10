@@ -3,16 +3,14 @@ package com.davisr.thedreamtable.screen.page;
 import com.davisr.thedreamtable.client.LoadedFarmsView;
 import com.davisr.thedreamtable.farm.FarmListing;
 import com.davisr.thedreamtable.farm.FarmLoader;
-import com.davisr.thedreamtable.farm.FarmOptions;
-import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
+import com.davisr.thedreamtable.farm.FarmMobs;
 import com.davisr.thedreamtable.farm.FarmStorage;
-import com.davisr.thedreamtable.farm.FarmTemplates;
-import com.davisr.thedreamtable.farm.ImportedStructures;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.SearchBox;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
@@ -144,22 +142,20 @@ public final class LoadedFarmsPage implements TablePage {
 	}
 
 	static void card(PageContext ui, DrawContext context, FarmLoader.Entry farm, Text detail, int x, int y, int width, int mouseX, int mouseY) {
-		ui.cardAt(farm.key(), context, FarmCards.icon(farm.farmId()), AlertText.listName(farm, name(farm)), detail, x, y, width, mouseX, mouseY, farm.loaded(), true);
+		ui.cardAt(farm.key(), context, FarmCards.icon(farm.farmId()), farm.animal(), AlertText.listName(farm, name(farm)), detail, x, y, width, mouseX, mouseY, farm.loaded(), true);
 	}
 
-	/** The farm's name, its schematic's file name, or "Removed Farm" for one the mod no longer has. */
+	/** The farm's name, its chosen animal's name, its schematic's file name, or "Removed Farm" for one the mod no longer has. */
 	public static Text name(FarmLoader.Entry farm) {
-		return name(farm.customName(), farm.farmId());
+		return name(farm.customName(), farm.farmId(), farm.animal());
 	}
 
 	public static Text name(String customName, String farmId) {
-		if (!customName.isEmpty()) {
-			return Text.literal(customName);
-		}
-		FarmOption option = FarmOptions.byId(farmId).orElse(null);
-		return option != null ? option.title() : FarmTemplates.isImported(farmId)
-				? Text.literal(farmId.substring(ImportedStructures.ID_PREFIX.length()))
-				: Text.translatable("gui.the_dream_table.retired_name");
+		return name(customName, farmId, null);
+	}
+
+	public static Text name(String customName, String farmId, @Nullable FarmMobs.Mob animal) {
+		return FarmMobs.finishedName(customName, farmId, animal);
 	}
 
 	/** "Running · 45% full · 12 missing · 120 m": its state, then what needs a look, then how far it is or where. */

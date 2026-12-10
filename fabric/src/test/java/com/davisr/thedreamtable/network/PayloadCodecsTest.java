@@ -68,6 +68,7 @@ class PayloadCodecsTest {
 	@Test
 	void trackedFarmRoundTripsWithAndWithoutAFarm() {
 		roundTrip(TrackedFarmPayload.CODEC, new TrackedFarmPayload("the_dream_table:sugar_cane", "My cane", "minecraft:overworld", new BlockPos(-5, 64, 9)));
+		roundTrip(TrackedFarmPayload.CODEC, new TrackedFarmPayload("animal", "", "minecraft:overworld", new BlockPos(-5, 64, 9), com.davisr.thedreamtable.farm.FarmMobs.Mob.COW));
 		roundTrip(TrackedFarmPayload.CODEC, TrackedFarmPayload.NONE);
 	}
 
@@ -111,6 +112,7 @@ class PayloadCodecsTest {
 		roundTrip(FarmCarePayload.CODEC, new FarmCarePayload(TABLE, KEY, FarmCarePayload.Action.TAKE_DOWN));
 		roundTrip(AddFarmMobsPayload.CODEC, new AddFarmMobsPayload(TABLE, KEY, com.davisr.thedreamtable.farm.FarmMobs.Mob.PIG, 8));
 		roundTrip(FeedFarmMobsPayload.CODEC, new FeedFarmMobsPayload(TABLE, KEY, com.davisr.thedreamtable.farm.FarmMobs.Mob.COW, 4));
+		roundTrip(SetFarmAnimalPayload.CODEC, new SetFarmAnimalPayload(TABLE, KEY, com.davisr.thedreamtable.farm.FarmMobs.Mob.SHEEP));
 		roundTrip(FarmActionResultPayload.CODEC, new FarmActionResultPayload(KEY, FarmActionResultPayload.Action.KEEP_LOADED,
 				FarmActionResultPayload.Result.LIMIT_REACHED));
 	}
@@ -141,7 +143,7 @@ class PayloadCodecsTest {
 		roundTrip(LoadedFarmsPayload.CODEC, new LoadedFarmsPayload(List.of(entry(old)), 3));
 		FarmLoader.Entry alerted = entry(old);
 		roundTrip(LoadedFarmsPayload.CODEC, new LoadedFarmsPayload(List.of(new FarmLoader.Entry(alerted.key(), alerted.farmId(), alerted.layoutId(), "", alerted.dimension(),
-				alerted.where(), false, false, false, false, 0, 0, true, 0, 2)), 3));
+				alerted.where(), false, false, false, false, 0, 0, true, 0, 2, com.davisr.thedreamtable.farm.FarmMobs.Mob.PIG)), 3));
 		roundTrip(LoadedFarmsPayload.CODEC, new LoadedFarmsPayload(List.of(entry("saved:nbt:" + "b".repeat(300) + "@" + UUID.randomUUID())), 3));
 	}
 

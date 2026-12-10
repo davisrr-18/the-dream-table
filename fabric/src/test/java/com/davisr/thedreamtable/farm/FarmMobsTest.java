@@ -2,6 +2,8 @@ package com.davisr.thedreamtable.farm;
 
 import com.davisr.thedreamtable.GameSetup;
 import net.minecraft.item.Items;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableTextContent;
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -77,5 +79,49 @@ class FarmMobsTest {
 		assertFalse(FarmMobs.Mob.VILLAGER.canFeed());
 		assertFalse(FarmMobs.Mob.ZOMBIE.canFeed());
 		assertFalse(FarmMobs.Mob.BEE.canFeed());
+	}
+
+	@Test
+	void animalChoiceValidationRefusesWrongFarmWrongMobOrAnotherAnimalInside() {
+		assertTrue(FarmMobs.canChooseAnimal("animal", FarmMobs.Mob.COW, List.of()));
+		assertTrue(FarmMobs.canChooseAnimal("animal", FarmMobs.Mob.SHEEP, List.of(FarmMobs.Mob.SHEEP)));
+		assertFalse(FarmMobs.canChooseAnimal("animal", FarmMobs.Mob.PIG, List.of(FarmMobs.Mob.COW)));
+		assertEquals(FarmMobs.Mob.COW, FarmMobs.otherAnimalPresent(FarmMobs.Mob.PIG, List.of(FarmMobs.Mob.COW)));
+		assertNull(FarmMobs.otherAnimalPresent(FarmMobs.Mob.COW, List.of(FarmMobs.Mob.COW)));
+
+		assertFalse(FarmMobs.canChooseAnimal("iron_golem", FarmMobs.Mob.COW, List.of()));
+		assertFalse(FarmMobs.canChooseAnimal("chicken", FarmMobs.Mob.COW, List.of()));
+		assertFalse(FarmMobs.canChooseAnimal("sugarcane", FarmMobs.Mob.COW, List.of()));
+		assertFalse(FarmMobs.canChooseAnimal("animal", FarmMobs.Mob.VILLAGER, List.of()));
+		assertFalse(FarmMobs.canChooseAnimal("animal", FarmMobs.Mob.CHICKEN, List.of()));
+		assertFalse(FarmMobs.canChooseAnimal("animal", FarmMobs.Mob.BEE, List.of()));
+		assertFalse(FarmMobs.canChooseAnimal("animal", null, List.of()));
+
+		assertTrue(FarmMobs.allowedForChoice(FarmMobs.Mob.COW, null));
+		assertTrue(FarmMobs.allowedForChoice(FarmMobs.Mob.COW, FarmMobs.Mob.COW));
+		assertFalse(FarmMobs.allowedForChoice(FarmMobs.Mob.PIG, FarmMobs.Mob.COW));
+		assertTrue(FarmMobs.allowedForChoice(FarmMobs.Mob.VILLAGER, FarmMobs.Mob.COW));
+
+		assertEquals(FarmMobs.Mob.COW, FarmMobs.animalOf("cow"));
+		assertEquals(FarmMobs.Mob.SHEEP, FarmMobs.animalOf("SHEEP"));
+		assertEquals(FarmMobs.Mob.PIG, FarmMobs.animalOf("pig"));
+		assertNull(FarmMobs.animalOf("villager"));
+		assertNull(FarmMobs.animalOf("dragon"));
+		assertNull(FarmMobs.animalOf(""));
+		assertNull(FarmMobs.animalOf(null));
+	}
+
+	@Test
+	void finishedNamePrefersCustomNameThenAnimalThenFarmName() {
+		assertEquals("Barn", FarmMobs.finishedName("Barn", "animal", FarmMobs.Mob.COW).getString());
+		assertEquals("farm.the_dream_table.animal.cow", key(FarmMobs.finishedName("", "animal", FarmMobs.Mob.COW)));
+		assertEquals("farm.the_dream_table.animal.sheep", key(FarmMobs.finishedName(null, "animal", FarmMobs.Mob.SHEEP)));
+		assertEquals("farm.the_dream_table.animal.pig", key(FarmMobs.finishedName("   ", "animal", FarmMobs.Mob.PIG)));
+		assertEquals("farm.the_dream_table.animal", key(FarmMobs.finishedName("", "animal", null)));
+		assertEquals("farm.the_dream_table.sugarcane", key(FarmMobs.finishedName("", "sugarcane", FarmMobs.Mob.COW)));
+	}
+
+	private static String key(Text text) {
+		return ((TranslatableTextContent) text.getContent()).getKey();
 	}
 }
