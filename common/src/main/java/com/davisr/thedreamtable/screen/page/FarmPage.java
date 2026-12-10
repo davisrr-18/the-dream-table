@@ -34,7 +34,7 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
  * Down removes it and hands the blocks back: the first click turns the same button into a confirmation, with a warning
  * that names the farm, and it turns back after five seconds. A farm the mod no longer has can only be forgotten. How It
  * Works, the first button, opens the same help page the Work page does. A farm that needs mobs sells them above it,
- * one row each with the amount between a minus and a plus.
+ * in one row with the amount between a minus and a plus, and a button that swaps to its other mobs.
  */
 public final class FarmPage implements TablePage {
 	static final int LOADED = 0;
@@ -60,7 +60,9 @@ public final class FarmPage implements TablePage {
 	private Layout layout;
 	/** How many of each mob the player picked to buy; one until changed. */
 	private final Map<FarmMobs.Mob, Integer> amounts = new EnumMap<>(FarmMobs.Mob.class);
-	private static final int STEP_WIDTH = 32;
+	private static final int STEP_WIDTH = 28;
+	/** Which of the farm's mobs the row shows. */
+	private int mobIndex;
 
 	public FarmPage(PageContext ui) {
 		this.ui = ui;
@@ -120,18 +122,28 @@ public final class FarmPage implements TablePage {
 		return farm != null && farm.available() ? FarmMobs.of(infoId(farm)) : List.of();
 	}
 
+	/** One row for all the farm's mobs: the shown one between minus and plus, and a swap button when there is another. */
 	private void drawMobs(DrawContext context, FarmLoader.Entry farm, int mouseX, int mouseY) {
 		List<FarmMobs.Mob> mobs = mobs(farm);
-		for (int index = 0; index < mobs.size(); index++) {
-			FarmMobs.Mob mob = mobs.get(index);
-			int amount = amounts.getOrDefault(mob, 1);
-			int y = mobY(index);
-			ui.buttonAt("mob_less_" + mob, context, Text.literal("-"), flowX(), y, STEP_WIDTH, mouseX, mouseY, true, false);
-			ui.buttonAt("mob_add_" + mob, context, Text.translatable("gui.the_dream_table.mobs_add", amount, mob.type().getName()),
-					Text.translatable("gui.the_dream_table.mobs_cost", amount * mob.price(), mob.item().getName()),
-					mobButtonX(), y, mobButtonWidth(), mouseX, mouseY, true, false);
-			ui.buttonAt("mob_more_" + mob, context, Text.literal("+"), moreX(), y, STEP_WIDTH, mouseX, mouseY, true, false);
+		if (mobs.isEmpty()) {
+			return;
 		}
+		FarmMobs.Mob mob = shown(mobs);
+		int amount = amounts.getOrDefault(mob, 1);
+		boolean swap = mobs.size() > 1;
+		int y = mobY();
+		ui.buttonAt("mob_less", context, Text.literal("-"), flowX(), y, STEP_WIDTH, mouseX, mouseY, true, false);
+		ui.buttonAt("mob_add", context, Text.translatable("gui.the_dream_table.mobs_add", amount, mob.type().getName()),
+				Text.translatable("gui.the_dream_table.mobs_cost", amount * mob.price(), mob.item().getName()),
+				mobButtonX(), y, mobButtonWidth(swap), mouseX, mouseY, true, false);
+		ui.buttonAt("mob_more", context, Text.literal("+"), moreX(swap), y, STEP_WIDTH, mouseX, mouseY, true, false);
+		if (swap) {
+			ui.buttonAt("mob_swap", context, Text.literal("\u21C4"), swapX(), y, STEP_WIDTH, mouseX, mouseY, true, false);
+		}
+	}
+
+	private FarmMobs.Mob shown(List<FarmMobs.Mob> mobs) {
+		return mobs.get(mobIndex % mobs.size());
 	}
 
 	/** The amount after a click on minus or plus, wrapping so one minus from 1 picks the most the farm takes. */
@@ -141,38 +153,46 @@ public final class FarmPage implements TablePage {
 
 	private boolean clickMobs(FarmLoader.Entry farm, double mouseX, double mouseY) {
 		List<FarmMobs.Mob> mobs = mobs(farm);
-		for (int index = 0; index < mobs.size(); index++) {
-			FarmMobs.Mob mob = mobs.get(index);
-			int amount = amounts.getOrDefault(mob, 1);
-			int y = mobY(index);
-			if (ui.buttonHit(mouseX, mouseY, flowX(), y, STEP_WIDTH)) {
-				amounts.put(mob, stepAmount(amount, -1, mob.max()));
-			} else if (ui.buttonHit(mouseX, mouseY, moreX(), y, STEP_WIDTH)) {
-				amounts.put(mob, stepAmount(amount, 1, mob.max()));
-			} else if (ui.buttonHit(mouseX, mouseY, mobButtonX(), y, mobButtonWidth())) {
-				LoadedFarmsView.addMobs(ui.handler().getTablePos(), farm.key(), mob, amount);
-			} else {
-				continue;
-			}
-			ui.actions().click();
-			return true;
+		if (mobs.isEmpty()) {
+			return false;
 		}
-		return false;
+		FarmMobs.Mob mob = shown(mobs);
+		int amount = amounts.getOrDefault(mob, 1);
+		boolean swap = mobs.size() > 1;
+		int y = mobY();
+		if (ui.buttonHit(mouseX, mouseY, flowX(), y, STEP_WIDTH)) {
+			amounts.put(mob, stepAmount(amount, -1, mob.max()));
+		} else if (ui.buttonHit(mouseX, mouseY, moreX(swap), y, STEP_WIDTH)) {
+			amounts.put(mob, stepAmount(amount, 1, mob.max()));
+		} else if (swap && ui.buttonHit(mouseX, mouseY, swapX(), y, STEP_WIDTH)) {
+			mobIndex = (mobIndex + 1) % mobs.size();
+		} else if (ui.buttonHit(mouseX, mouseY, mobButtonX(), y, mobButtonWidth(swap))) {
+			LoadedFarmsView.addMobs(ui.handler().getTablePos(), farm.key(), mob, amount);
+		} else {
+			return false;
+		}
+		ui.actions().click();
+		return true;
 	}
 
-	private int mobY(int index) {
-		return ui.view().cardY(0) + layout().mobs + index * (BUTTON_HEIGHT + BUTTON_GAP);
+	private int mobY() {
+		return ui.view().cardY(0) + layout().mobs;
 	}
 
 	private int mobButtonX() {
 		return flowX() + STEP_WIDTH + BUTTON_GAP;
 	}
 
-	private int mobButtonWidth() {
-		return ui.view().flowWidth() - 2 * (STEP_WIDTH + BUTTON_GAP);
+	private int mobButtonWidth(boolean swap) {
+		return moreX(swap) - BUTTON_GAP - mobButtonX();
 	}
 
-	private int moreX() {
+	private int moreX(boolean swap) {
+		return swap ? swapX() - BUTTON_GAP - STEP_WIDTH : swapX();
+	}
+
+	/** The last place of the row, which plus takes when there is no swap button. */
+	private int swapX() {
 		return flowX() + ui.view().flowWidth() - STEP_WIDTH;
 	}
 
@@ -553,7 +573,7 @@ public final class FarmPage implements TablePage {
 			needs = condition + (details == null ? 1 : lines(condition(details))) * LINE_HEIGHT + 2;
 			alerts = needs + Math.max(NEEDS_HEIGHT, itemHeight(details == null ? List.of() : details.needs()));
 			mobs = alerts + alertsHeight(farm, alertPage) + 4;
-			rows = mobs + mobs(farm).size() * (BUTTON_HEIGHT + BUTTON_GAP);
+			rows = mobs + (mobs(farm).isEmpty() ? 0 : BUTTON_HEIGHT + BUTTON_GAP);
 		}
 
 		private int alertsHeight(FarmLoader.Entry farm, FarmAlertsPayload alertPage) {
