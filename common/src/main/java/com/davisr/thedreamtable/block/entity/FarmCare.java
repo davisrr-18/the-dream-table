@@ -20,6 +20,8 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.ZombieEntity;
+import net.minecraft.entity.passive.AnimalEntity;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -128,59 +130,52 @@ public final class FarmCare {
 	 * Spawns up to {@code count} of a mob inside a finished farm and takes its price from the player's inventory, free in
 	 * Creative. The farm's limit counts the mobs of that kind already in it, so buying again only replaces the lost ones.
 	 */
-	public static void addMobs(TableSession session, ServerPlayerEntity player, FarmLoader.Located farm, FarmMobs.Mob mob, int count) {
+	public static boolean addMobs(TableSession session, ServerPlayerEntity player, FarmLoader.Located farm, FarmMobs.Mob mob, int count) {
 		if (!DreamTableConfig.addFarmMobs()) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_off"));
-			return;
+			return false;
 		}
 		if (farm.farm().operation() != FarmOperation.READY) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.repair_busy"));
-			return;
+			return false;
 		}
 		FarmTemplate template = checked(session, player, farm);
 		if (template == null || count <= 0 || !mob.farmId().equals(FarmTemplates.baseId(template.id()))) {
-			return;
+			return false;
 		}
 		ServerWorld world = farm.world();
 		if (mob == FarmMobs.Mob.ZOMBIE && world.getDifficulty() == Difficulty.PEACEFUL) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_peaceful"));
-			return;
+			return false;
 		}
 		FarmSite site = farm.farm().site();
-		List<BlockPos> spots = FarmMobs.spots(template, mob).stream()
-				.map(spot -> site.target(template, FarmStep.block(spot.getX(), spot.getY(), spot.getZ(), Blocks.AIR.getDefaultState(), null, null)))
-				.toList();
+		List<BlockPos> spots = worldSpots(template, site, mob);
 		if (spots.isEmpty()) {
-			return;
+			return false;
 		}
 		if (!spots.stream().allMatch(world::isChunkLoaded)) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_unloaded"));
-			return;
+			return false;
 		}
 		if (mob.exclusive()) {
 			for (FarmMobs.Mob other : FarmMobs.of(mob.farmId())) {
 				if (other != mob && !world.getEntitiesByType(other.type(), site.footprint(template).expand(2.0), Entity::isAlive).isEmpty()) {
 					TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_one_kind", other.type().getName()));
-					return;
+					return false;
 				}
 			}
 		}
-		// Babies don't count: a working farm is full of them, and they must not keep the player from replacing the adults.
-		int present = world.getEntitiesByType(mob.type(), site.footprint(template).expand(2.0),
-				entity -> entity.isAlive() && !(entity instanceof LivingEntity living && living.isBaby())).size();
-		if (mob == FarmMobs.Mob.BEE) {
-			present += beesInNests(world, template, site);
-		}
+		int present = countMobs(world, template, site, mob);
 		int wanted = Math.min(count, mob.max() - present);
 		if (wanted <= 0) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_full", mob.max(), mob.type().getName()));
-			return;
+			return false;
 		}
 		boolean free = player.isCreative();
 		int cost = wanted * mob.price();
-		if (!free && held(player, mob) < cost) {
+		if (!free && held(player, mob.item()) < cost) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_missing", cost, mob.item().getName()));
-			return;
+			return false;
 		}
 		int spawned = 0;
 		for (int index = 0; index < wanted; index++) {
@@ -189,9 +184,90 @@ public final class FarmCare {
 			}
 		}
 		if (!free) {
-			take(player, mob, spawned * mob.price());
+			take(player, mob.item(), spawned * mob.price());
 		}
 		TableNoticePayload.info(player, Text.translatable("gui.the_dream_table.mobs_added", spawned, mob.type().getName()));
+		return spawned > 0;
+	}
+
+	/**
+	 * Puts up to {@code count} ready adults of {@code mob} inside the farm into love mode, always an even number, taking
+	 * {@link FarmMobs#FOOD_PER_ANIMAL} food items per animal (free in Creative).
+	 */
+	public static boolean feed(TableSession session, ServerPlayerEntity player, FarmLoader.Located farm, FarmMobs.Mob mob, int count) {
+		if (!DreamTableConfig.addFarmMobs()) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_off"));
+			return false;
+		}
+		if (farm.farm().operation() != FarmOperation.READY) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.repair_busy"));
+			return false;
+		}
+		FarmTemplate template = checked(session, player, farm);
+		if (template == null || count <= 0 || count % 2 != 0 || !mob.canFeed() || !mob.farmId().equals(FarmTemplates.baseId(template.id()))) {
+			return false;
+		}
+		ServerWorld world = farm.world();
+		FarmSite site = farm.farm().site();
+		List<BlockPos> spots = worldSpots(template, site, mob);
+		if (spots.isEmpty()) {
+			return false;
+		}
+		if (!spots.stream().allMatch(world::isChunkLoaded)) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_unloaded"));
+			return false;
+		}
+		List<AnimalEntity> ready = readyToFeed(world, template, site, mob);
+		int toFeed = Math.min(count, ready.size()) & ~1;
+		if (toFeed < 2) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.feed_none_ready", mob.type().getName()));
+			return false;
+		}
+		boolean free = player.isCreative();
+		int cost = toFeed * FarmMobs.FOOD_PER_ANIMAL;
+		if (!free && held(player, mob.food()) < cost) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_missing", cost, mob.food().getName()));
+			return false;
+		}
+		for (int index = 0; index < toFeed; index++) {
+			ready.get(index).lovePlayer(player);
+		}
+		if (!free) {
+			take(player, mob.food(), cost);
+		}
+		TableNoticePayload.info(player, Text.translatable("gui.the_dream_table.mobs_fed", toFeed, mob.type().getName()));
+		return true;
+	}
+
+	/** Adults of {@code mob} inside the farm's box; babies don't count and bees include those resting in nests. */
+	public static int countMobs(ServerWorld world, FarmTemplate template, FarmSite site, FarmMobs.Mob mob) {
+		int present = world.getEntitiesByType(mob.type(), site.footprint(template).expand(2.0),
+				entity -> entity.isAlive() && !(entity instanceof LivingEntity living && living.isBaby())).size();
+		if (mob == FarmMobs.Mob.BEE) {
+			present += beesInNests(world, template, site);
+		}
+		return present;
+	}
+
+	/** Adults of {@code mob} inside the farm's box that can breed right now (adult, breeding age 0, not in love). */
+	public static List<AnimalEntity> readyToFeed(ServerWorld world, FarmTemplate template, FarmSite site, FarmMobs.Mob mob) {
+		if (!mob.canFeed()) {
+			return List.of();
+		}
+		return world.getEntitiesByType(mob.type(), site.footprint(template).expand(2.0), FarmCare::canFeed).stream()
+				.map(AnimalEntity.class::cast)
+				.toList();
+	}
+
+	private static boolean canFeed(Entity entity) {
+		return entity instanceof AnimalEntity animal && animal.isAlive() && !animal.isBaby()
+				&& animal.getBreedingAge() == 0 && !animal.isInLove();
+	}
+
+	private static List<BlockPos> worldSpots(FarmTemplate template, FarmSite site, FarmMobs.Mob mob) {
+		return FarmMobs.spots(template, mob).stream()
+				.map(spot -> site.target(template, FarmStep.block(spot.getX(), spot.getY(), spot.getZ(), Blocks.AIR.getDefaultState(), null, null)))
+				.toList();
 	}
 
 	/** Bees resting in a nest are data of the block, not entities in the world, so they are counted from the nests. */
@@ -223,22 +299,22 @@ public final class FarmCare {
 		return world.spawnEntity(living);
 	}
 
-	/** How many of the price's item the player carries; renamed or otherwise changed stacks are never taken. */
-	private static int held(ServerPlayerEntity player, FarmMobs.Mob mob) {
+	/** How many of {@code item} the player carries; renamed or otherwise changed stacks are never taken. */
+	private static int held(ServerPlayerEntity player, Item item) {
 		int total = 0;
 		for (int slot = 0; slot < player.getInventory().size(); slot++) {
 			ItemStack stack = player.getInventory().getStack(slot);
-			if (stack.isOf(mob.item()) && MaterialLedger.plain(stack)) {
+			if (stack.isOf(item) && MaterialLedger.plain(stack)) {
 				total += stack.getCount();
 			}
 		}
 		return total;
 	}
 
-	private static void take(ServerPlayerEntity player, FarmMobs.Mob mob, int amount) {
+	private static void take(ServerPlayerEntity player, Item item, int amount) {
 		for (int slot = 0; slot < player.getInventory().size() && amount > 0; slot++) {
 			ItemStack stack = player.getInventory().getStack(slot);
-			if (stack.isOf(mob.item()) && MaterialLedger.plain(stack)) {
+			if (stack.isOf(item) && MaterialLedger.plain(stack)) {
 				int taken = Math.min(amount, stack.getCount());
 				stack.decrement(taken);
 				amount -= taken;

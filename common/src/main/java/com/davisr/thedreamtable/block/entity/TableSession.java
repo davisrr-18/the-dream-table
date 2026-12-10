@@ -1009,7 +1009,7 @@ public final class TableSession {
 		return switch (page) {
 			case DreamTableScreenHandler.PAGE_FARM_INFO -> DreamTableScreenHandler.PAGE_WORK;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> DreamTableScreenHandler.PAGE_SCHEMES;
-			case DreamTableScreenHandler.PAGE_MY_FARM_INFO -> DreamTableScreenHandler.PAGE_FARM;
+			case DreamTableScreenHandler.PAGE_MY_FARM_INFO, DreamTableScreenHandler.PAGE_FARM_CONTROLS -> DreamTableScreenHandler.PAGE_FARM;
 			default -> page;
 		};
 	}

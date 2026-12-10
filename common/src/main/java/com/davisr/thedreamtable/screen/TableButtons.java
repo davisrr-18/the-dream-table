@@ -62,6 +62,7 @@ final class TableButtons {
 			case BUTTON_FARM_BACK -> page(table, PAGE_LOADED);
 			case BUTTON_FARM_OPEN -> page(table, PAGE_FARM);
 			case BUTTON_MY_FARM_INFO -> page(table, PAGE_MY_FARM_INFO);
+			case BUTTON_FARM_CONTROLS -> page(table, PAGE_FARM_CONTROLS);
 			case BUTTON_REQUIREMENTS -> page(table, PAGE_REQUIREMENTS);
 			case BUTTON_PACE, BUTTON_PACE + 1, BUTTON_PACE + 2 -> {
 				table.build().setPace(BuildPace.LEVELS[id - BUTTON_PACE]);

@@ -50,6 +50,8 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int PAGE_SCHEMES_HELP = 22;
 	/** How It Works opened from a finished farm's page in My Farms. */
 	public static final int PAGE_MY_FARM_INFO = 23;
+	/** Mobs and feeding controls for a finished farm in My Farms. */
+	public static final int PAGE_FARM_CONTROLS = 24;
 	/** Plus the category index, so a reopened menu returns to the same category. */
 	public static final int PAGE_CATEGORY = 10;
 
@@ -72,6 +74,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int BUTTON_QUEUE_START = 116;
 	public static final int BUTTON_QUEUE_CLEAR = 117;
 	public static final int BUTTON_MY_FARM_INFO = 118;
+	public static final int BUTTON_FARM_CONTROLS = 119;
 	public static final int BUTTON_SPEED_OPEN = 140;
 	public static final int BUTTON_SPEED_BACK = 141;
 	public static final int BUTTON_FARM_OPEN = 147;

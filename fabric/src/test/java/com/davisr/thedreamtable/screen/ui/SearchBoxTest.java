@@ -24,6 +24,8 @@ class SearchBoxTest {
 		search.sync(PAGE_FARM, false, PageRoutes::keepsSearch);
 		search.sync(PAGE_MY_FARM_INFO, false, PageRoutes::keepsSearch);
 		search.sync(PAGE_FARM, false, PageRoutes::keepsSearch);
+		search.sync(PAGE_FARM_CONTROLS, false, PageRoutes::keepsSearch);
+		search.sync(PAGE_FARM, false, PageRoutes::keepsSearch);
 		search.sync(PAGE_LOADED, true, PageRoutes::keepsSearch);
 
 		assertEquals("iron", search.text());

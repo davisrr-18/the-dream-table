@@ -26,13 +26,14 @@ class SavedPageTest {
 	@Test
 	void aFinishedFarmsHelpIsSavedAsTheFarmPage() {
 		assertEquals(DreamTableScreenHandler.PAGE_FARM, TableSession.savedPage(DreamTableScreenHandler.PAGE_MY_FARM_INFO));
+		assertEquals(DreamTableScreenHandler.PAGE_FARM, TableSession.savedPage(DreamTableScreenHandler.PAGE_FARM_CONTROLS));
 	}
 
 	@Test
 	void everyOtherPageIsSavedAsItIs() {
 		IntStream.rangeClosed(0, 40)
 				.filter(page -> page != DreamTableScreenHandler.PAGE_FARM_INFO && page != DreamTableScreenHandler.PAGE_SCHEMES_HELP
-						&& page != DreamTableScreenHandler.PAGE_MY_FARM_INFO)
+						&& page != DreamTableScreenHandler.PAGE_MY_FARM_INFO && page != DreamTableScreenHandler.PAGE_FARM_CONTROLS)
 				.forEach(page -> assertEquals(page, TableSession.savedPage(page), "page " + page));
 	}
 }

@@ -33,7 +33,8 @@ public final class PageRoutes {
 			route(PAGE_SPEED, SETTINGS, PAGE_OPTIONS, BUTTON_SPEED_BACK, false),
 			route(PAGE_LOADED, FARMS, NO_PARENT, 0, true),
 			route(PAGE_FARM, FARMS, PAGE_LOADED, BUTTON_FARM_BACK, false),
-			route(PAGE_MY_FARM_INFO, FARMS, PAGE_FARM, BUTTON_FARM_OPEN, false));
+			route(PAGE_MY_FARM_INFO, FARMS, PAGE_FARM, BUTTON_FARM_OPEN, false),
+			route(PAGE_FARM_CONTROLS, FARMS, PAGE_FARM, BUTTON_FARM_OPEN, false));
 
 	private PageRoutes() {
 	}

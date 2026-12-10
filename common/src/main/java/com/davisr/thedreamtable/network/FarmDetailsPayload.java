@@ -3,13 +3,16 @@ package com.davisr.thedreamtable.network;
 import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
+import com.davisr.thedreamtable.block.entity.FarmCare;
 import com.davisr.thedreamtable.farm.FarmAreas;
 import com.davisr.thedreamtable.farm.FarmAction;
 import com.davisr.thedreamtable.farm.FarmDirectory;
 import com.davisr.thedreamtable.farm.FarmLoader;
+import com.davisr.thedreamtable.farm.FarmMobs;
 import com.davisr.thedreamtable.farm.FarmProduction;
 import com.davisr.thedreamtable.farm.FarmStorage;
 import com.davisr.thedreamtable.farm.FarmTemplate;
+import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.platform.Platform;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -38,10 +41,12 @@ import java.util.Map;
  * gains per hour (up to eight, most first) and the minutes the server has watched it for.
  */
 public record FarmDetailsPayload(String key, boolean loaded, int stored, int capacity, int containers, int blocks, List<String> items, List<Integer> counts,
-		int missing, int changed, List<String> needs, List<Integer> needCounts, List<String> production, List<Integer> perHour, int productionMinutes)
+		int missing, int changed, List<String> needs, List<Integer> needCounts, List<String> production, List<Integer> perHour, int productionMinutes,
+		List<Integer> mobCounts, List<Integer> readyCounts)
 		implements CustomPayload {
 	public static final Id<FarmDetailsPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "farm_details"));
 	private static final int SHOWN_ITEMS = 8;
+	private static final int MAX_MOBS = FarmMobs.Mob.values().length;
 	/**
 	 * Each accepted request scans one farm's storage and presence. A page asks once per selection, so four a second is far
 	 * above a person's use. The answer is not cached: a repeat right after a change, like a repair, must
@@ -64,6 +69,7 @@ public record FarmDetailsPayload(String key, boolean loaded, int stored, int cap
 				writeItems(buf, details.needs(), details.needCounts());
 				writeItems(buf, details.production(), details.perHour());
 				buf.writeVarInt(details.productionMinutes());
+				writeMobCounts(buf, details.mobCounts(), details.readyCounts());
 			},
 			buf -> {
 				String key = buf.readString(256);
@@ -84,9 +90,31 @@ public record FarmDetailsPayload(String key, boolean loaded, int stored, int cap
 				List<Integer> perHour = new ArrayList<>();
 				readItems(buf, production, perHour);
 				int productionMinutes = buf.readVarInt();
+				List<Integer> mobCounts = new ArrayList<>();
+				List<Integer> readyCounts = new ArrayList<>();
+				readMobCounts(buf, mobCounts, readyCounts);
 				return new FarmDetailsPayload(key, loaded, stored, capacity, containers, blocks, items, counts, missing, changed, needs, needCounts,
-						production, perHour, productionMinutes);
+						production, perHour, productionMinutes, mobCounts, readyCounts);
 			});
+
+	private static void writeMobCounts(RegistryByteBuf buf, List<Integer> mobCounts, List<Integer> readyCounts) {
+		buf.writeVarInt(mobCounts.size());
+		for (int index = 0; index < mobCounts.size(); index++) {
+			buf.writeVarInt(mobCounts.get(index));
+			buf.writeVarInt(readyCounts.get(index));
+		}
+	}
+
+	private static void readMobCounts(RegistryByteBuf buf, List<Integer> mobCounts, List<Integer> readyCounts) {
+		int size = buf.readVarInt();
+		if (size < 0 || size > MAX_MOBS) {
+			throw new IllegalArgumentException("Invalid farm detail mob count: " + size);
+		}
+		for (int index = 0; index < size; index++) {
+			mobCounts.add(buf.readVarInt());
+			readyCounts.add(buf.readVarInt());
+		}
+	}
 
 	private static void writeItems(RegistryByteBuf buf, List<String> items, List<Integer> counts) {
 		buf.writeVarInt(items.size());
@@ -123,7 +151,7 @@ public record FarmDetailsPayload(String key, boolean loaded, int stored, int cap
 	}
 
 	/** Missing is {@link FarmLoader#UNKNOWN} while part of the farm is unloaded. */
-	private static void send(ServerPlayerEntity player, FarmNetwork.Checked checked) {
+	static void send(ServerPlayerEntity player, FarmNetwork.Checked checked) {
 		FarmDirectory.Located farm = checked.farm();
 		String key = farm.key().externalForm();
 			FarmTemplate template = farm.farm().layout();
@@ -166,10 +194,29 @@ public record FarmDetailsPayload(String key, boolean loaded, int stored, int cap
 					perHour.add(rate.perHour());
 				}
 			}
+			List<Integer> mobCounts = new ArrayList<>();
+			List<Integer> readyCounts = new ArrayList<>();
+			if (template != null) {
+				List<FarmMobs.Mob> mobs = FarmMobs.of(FarmTemplates.baseId(template.id()));
+				if (!mobs.isEmpty()) {
+					if (missing == FarmLoader.UNKNOWN) {
+						for (int index = 0; index < mobs.size(); index++) {
+							mobCounts.add(FarmLoader.UNKNOWN);
+							readyCounts.add(FarmLoader.UNKNOWN);
+						}
+					} else {
+						for (FarmMobs.Mob mob : mobs) {
+							mobCounts.add(FarmCare.countMobs(farm.world(), template, farm.farm().site(), mob));
+							readyCounts.add(mob.canFeed() ? FarmCare.readyToFeed(farm.world(), template, farm.farm().site(), mob).size() : 0);
+						}
+					}
+				}
+			}
 			Platform.network().send(player, contents == null
-					? new FarmDetailsPayload(key, false, 0, 0, 0, blocks, items, counts, missing, changed, needs, needCounts, production, perHour, productionMinutes)
+					? new FarmDetailsPayload(key, false, 0, 0, 0, blocks, items, counts, missing, changed, needs, needCounts, production, perHour, productionMinutes,
+							mobCounts, readyCounts)
 					: new FarmDetailsPayload(key, true, contents.stored(), contents.capacity(), contents.containers(), blocks, items, counts, missing, changed,
-							needs, needCounts, production, perHour, productionMinutes));
+							needs, needCounts, production, perHour, productionMinutes, mobCounts, readyCounts));
 	}
 
 	@Override

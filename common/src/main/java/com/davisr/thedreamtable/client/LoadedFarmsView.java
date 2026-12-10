@@ -5,6 +5,7 @@ import com.davisr.thedreamtable.farm.FarmListing;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmMobs;
 import com.davisr.thedreamtable.network.AddFarmMobsPayload;
+import com.davisr.thedreamtable.network.FeedFarmMobsPayload;
 import com.davisr.thedreamtable.network.FarmCarePayload;
 import com.davisr.thedreamtable.network.FarmActionResultPayload;
 import com.davisr.thedreamtable.network.TableNoticePayload;
@@ -233,6 +234,12 @@ public final class LoadedFarmsView {
 	public static void addMobs(BlockPos table, String key, FarmMobs.Mob mob, int count) {
 		if (Platform.clientNetwork().canSend(AddFarmMobsPayload.ID)) {
 			Platform.clientNetwork().send(new AddFarmMobsPayload(table, key, mob, count));
+		}
+	}
+
+	public static void feedMobs(BlockPos table, String key, FarmMobs.Mob mob, int count) {
+		if (Platform.clientNetwork().canSend(FeedFarmMobsPayload.ID)) {
+			Platform.clientNetwork().send(new FeedFarmMobsPayload(table, key, mob, count));
 		}
 	}
 

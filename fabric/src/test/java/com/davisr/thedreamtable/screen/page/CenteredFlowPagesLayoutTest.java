@@ -13,7 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CenteredFlowPagesLayoutTest {
-	private static final List<Class<?>> FLOW_PAGES = List.of(WorkPage.class, SpeedPage.class, FarmPage.class, FarmInfoPage.class);
+	private static final List<Class<?>> FLOW_PAGES = List.of(WorkPage.class, SpeedPage.class, FarmPage.class, FarmControlsPage.class, FarmInfoPage.class);
 
 	@BeforeAll
 	static void bootstrap() {

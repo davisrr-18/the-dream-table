@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.farm;
 
 import com.davisr.thedreamtable.GameSetup;
+import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The places the sold mobs spawn at are found in the bundled designs themselves. */
@@ -47,5 +50,24 @@ class FarmMobsTest {
 	void farmsWithoutMobsSellNone() {
 		assertTrue(FarmMobs.of("sugarcane").isEmpty());
 		assertEquals(3, FarmMobs.of("animal").size());
+	}
+
+	@Test
+	void onlyAnimalAndChickenFarmMobsCanBeFedWithTheirFood() {
+		assertEquals(2, FarmMobs.FOOD_PER_ANIMAL);
+		assertEquals(Items.WHEAT, FarmMobs.Mob.COW.food());
+		assertEquals(Items.WHEAT, FarmMobs.Mob.SHEEP.food());
+		assertEquals(Items.CARROT, FarmMobs.Mob.PIG.food());
+		assertEquals(Items.WHEAT_SEEDS, FarmMobs.Mob.CHICKEN.food());
+		assertTrue(FarmMobs.Mob.COW.canFeed());
+		assertTrue(FarmMobs.Mob.SHEEP.canFeed());
+		assertTrue(FarmMobs.Mob.PIG.canFeed());
+		assertTrue(FarmMobs.Mob.CHICKEN.canFeed());
+		assertNull(FarmMobs.Mob.VILLAGER.food());
+		assertNull(FarmMobs.Mob.ZOMBIE.food());
+		assertNull(FarmMobs.Mob.BEE.food());
+		assertFalse(FarmMobs.Mob.VILLAGER.canFeed());
+		assertFalse(FarmMobs.Mob.ZOMBIE.canFeed());
+		assertFalse(FarmMobs.Mob.BEE.canFeed());
 	}
 }

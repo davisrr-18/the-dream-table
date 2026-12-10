@@ -110,6 +110,7 @@ class PayloadCodecsTest {
 	void farmActionPayloadsRoundTrip() {
 		roundTrip(FarmCarePayload.CODEC, new FarmCarePayload(TABLE, KEY, FarmCarePayload.Action.TAKE_DOWN));
 		roundTrip(AddFarmMobsPayload.CODEC, new AddFarmMobsPayload(TABLE, KEY, com.davisr.thedreamtable.farm.FarmMobs.Mob.PIG, 8));
+		roundTrip(FeedFarmMobsPayload.CODEC, new FeedFarmMobsPayload(TABLE, KEY, com.davisr.thedreamtable.farm.FarmMobs.Mob.COW, 4));
 		roundTrip(FarmActionResultPayload.CODEC, new FarmActionResultPayload(KEY, FarmActionResultPayload.Action.KEEP_LOADED,
 				FarmActionResultPayload.Result.LIMIT_REACHED));
 	}

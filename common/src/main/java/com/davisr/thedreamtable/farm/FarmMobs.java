@@ -17,27 +17,32 @@ import java.util.function.Predicate;
 
 /** The mobs a built-in farm needs and a player can buy for a finished one: their price, limit and place in the design. */
 public final class FarmMobs {
+	/** How many food items feeding one animal costs (double the vanilla breeding cost). */
+	public static final int FOOD_PER_ANIMAL = 2;
+
 	public enum Mob {
-		VILLAGER("iron_golem", EntityType.VILLAGER, Items.EMERALD, 16, 24),
-		ZOMBIE("iron_golem", EntityType.ZOMBIE, Items.ROTTEN_FLESH, 32, 4),
-		CHICKEN("chicken", EntityType.CHICKEN, Items.EGG, 8, 16),
-		BEE("honey", EntityType.BEE, Items.POPPY, 8, 10),
-		COW("animal", EntityType.COW, Items.WHEAT, 16, 16),
-		SHEEP("animal", EntityType.SHEEP, Items.WHEAT, 16, 16),
-		PIG("animal", EntityType.PIG, Items.CARROT, 16, 16);
+		VILLAGER("iron_golem", EntityType.VILLAGER, Items.EMERALD, 16, 24, null),
+		ZOMBIE("iron_golem", EntityType.ZOMBIE, Items.ROTTEN_FLESH, 32, 4, null),
+		CHICKEN("chicken", EntityType.CHICKEN, Items.EGG, 8, 16, Items.WHEAT_SEEDS),
+		BEE("honey", EntityType.BEE, Items.POPPY, 8, 10, null),
+		COW("animal", EntityType.COW, Items.WHEAT, 16, 16, Items.WHEAT),
+		SHEEP("animal", EntityType.SHEEP, Items.WHEAT, 16, 16, Items.WHEAT),
+		PIG("animal", EntityType.PIG, Items.CARROT, 16, 16, Items.CARROT);
 
 		private final String farmId;
 		private final EntityType<?> type;
 		private final Item item;
 		private final int price;
 		private final int max;
+		private final Item food;
 
-		Mob(String farmId, EntityType<?> type, Item item, int price, int max) {
+		Mob(String farmId, EntityType<?> type, Item item, int price, int max, Item food) {
 			this.farmId = farmId;
 			this.type = type;
 			this.item = item;
 			this.price = price;
 			this.max = max;
+			this.food = food;
 		}
 
 		public String farmId() {
@@ -66,6 +71,15 @@ public final class FarmMobs {
 		/** The most of this mob one farm takes. */
 		public int max() {
 			return max;
+		}
+
+		/** The item that breeds this mob, or null when the mob can't be fed from Farm Controls. */
+		public Item food() {
+			return food;
+		}
+
+		public boolean canFeed() {
+			return food != null;
 		}
 	}
 

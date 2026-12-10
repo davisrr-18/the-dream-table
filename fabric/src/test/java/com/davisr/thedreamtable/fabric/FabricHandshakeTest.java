@@ -65,10 +65,10 @@ class FabricHandshakeTest {
 		//?}
 	}
 
-	/** Version 7 added the payload that buys a finished farm's mobs. */
+	/** Version 8 added FeedFarmMobsPayload and mob/ready counts in FarmDetailsPayload. */
 	@Test
 	void theProtocolVersionIsPinned() {
-		assertEquals("7", NetworkProtocol.VERSION);
+		assertEquals("8", NetworkProtocol.VERSION);
 	}
 
 	@Test

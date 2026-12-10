@@ -48,7 +48,9 @@ public record AddFarmMobsPayload(BlockPos table, String key, FarmMobs.Mob mob, i
 		if (checked == null) {
 			return;
 		}
-		FarmCare.addMobs(checked.table().session(player), player, FarmLoader.Located.of(checked.farm()), payload.mob(), payload.count());
+		if (FarmCare.addMobs(checked.table().session(player), player, FarmLoader.Located.of(checked.farm()), payload.mob(), payload.count())) {
+			FarmDetailsPayload.send(player, checked);
+		}
 	}
 
 	@Override

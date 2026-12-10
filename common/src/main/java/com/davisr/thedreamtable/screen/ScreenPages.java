@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.screen;
 
 import com.davisr.thedreamtable.screen.page.CategoryPage;
+import com.davisr.thedreamtable.screen.page.FarmControlsPage;
 import com.davisr.thedreamtable.screen.page.FarmInfoPage;
 import com.davisr.thedreamtable.screen.page.FarmPage;
 import com.davisr.thedreamtable.screen.page.LoadedFarmsPage;
@@ -32,6 +33,7 @@ final class ScreenPages {
 	private final TablePage materials;
 	private final TablePage swap;
 	private final TablePage farmInfo;
+	private final TablePage farmControls;
 	private final TablePage schemesHelp;
 
 	ScreenPages(PageContext ui, SearchBox search, FeedbackForm feedback) {
@@ -47,6 +49,7 @@ final class ScreenPages {
 		materials = new MaterialsPage(ui);
 		swap = new SwapPage(ui, search);
 		farmInfo = new FarmInfoPage(ui);
+		farmControls = new FarmControlsPage(ui);
 		schemesHelp = new SchemesHelpPage(ui);
 	}
 
@@ -66,6 +69,7 @@ final class ScreenPages {
 			case DreamTableScreenHandler.PAGE_MATERIALS -> materials;
 			case DreamTableScreenHandler.PAGE_SWAP -> swap;
 			case DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.PAGE_MY_FARM_INFO -> farmInfo;
+			case DreamTableScreenHandler.PAGE_FARM_CONTROLS -> farmControls;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> schemesHelp;
 			default -> selection;
 		};
