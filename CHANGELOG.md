@@ -4,7 +4,7 @@ In development for Minecraft 1.20.1, 1.21.1 and 1.21.11.
 
 ## Additions
 
-- **Buy your farm's mobs.** A finished Iron, Chicken, Honey or Animal Farm now has buttons in My Builds to add the mobs it needs, in the amount you choose, straight to their places. Villagers cost 16 emeralds each (up to 24), zombies 32 rotten flesh (up to 4), chickens 8 eggs (up to 16), bees 8 poppies (up to 10), cows and sheep 16 wheat and pigs 16 carrots (up to 8 of each). Free in Creative, no refunds, and servers can turn it off with `add_farm_mobs_enabled`.
+- **Buy your farm's mobs.** A finished Iron, Chicken, Honey or Animal Farm now has buttons in My Builds to add the mobs it needs, in the amount you choose, straight to their places. Villagers cost 16 emeralds each (up to 24), zombies 32 rotten flesh (up to 4), chickens 8 eggs (up to 16), bees 8 poppies (up to 10), cows and sheep 16 wheat and pigs 16 carrots (up to 16). The Animal Farm takes one kind of animal at a time. Free in Creative, no refunds, and servers can turn it off with `add_farm_mobs_enabled`.
 - **Dark theme for the table menu.** Added a Dark Theme option in Settings (off by default) that switches the table menu immediately to a dark palette taken from the table itself (slate, blueprint blue and brass) and saves with your client preferences.
 
 ## Fixes

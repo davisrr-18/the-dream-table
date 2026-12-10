@@ -157,6 +157,14 @@ public final class FarmCare {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_unloaded"));
 			return;
 		}
+		if (mob.exclusive()) {
+			for (FarmMobs.Mob other : FarmMobs.of(mob.farmId())) {
+				if (other != mob && !world.getEntitiesByType(other.type(), site.footprint(template).expand(2.0), Entity::isAlive).isEmpty()) {
+					TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_one_kind", other.type().getName()));
+					return;
+				}
+			}
+		}
 		// Babies don't count: a working farm is full of them, and they must not keep the player from replacing the adults.
 		int present = world.getEntitiesByType(mob.type(), site.footprint(template).expand(2.0),
 				entity -> entity.isAlive() && !(entity instanceof LivingEntity living && living.isBaby())).size();

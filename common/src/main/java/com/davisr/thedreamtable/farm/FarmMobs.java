@@ -22,9 +22,9 @@ public final class FarmMobs {
 		ZOMBIE("iron_golem", EntityType.ZOMBIE, Items.ROTTEN_FLESH, 32, 4),
 		CHICKEN("chicken", EntityType.CHICKEN, Items.EGG, 8, 16),
 		BEE("honey", EntityType.BEE, Items.POPPY, 8, 10),
-		COW("animal", EntityType.COW, Items.WHEAT, 16, 8),
-		SHEEP("animal", EntityType.SHEEP, Items.WHEAT, 16, 8),
-		PIG("animal", EntityType.PIG, Items.CARROT, 16, 8);
+		COW("animal", EntityType.COW, Items.WHEAT, 16, 16),
+		SHEEP("animal", EntityType.SHEEP, Items.WHEAT, 16, 16),
+		PIG("animal", EntityType.PIG, Items.CARROT, 16, 16);
 
 		private final String farmId;
 		private final EntityType<?> type;
@@ -46,6 +46,11 @@ public final class FarmMobs {
 
 		public EntityType<?> type() {
 			return type;
+		}
+
+		/** Whether the farm takes only one of its animals at a time: with this one in it, the others are refused. */
+		public boolean exclusive() {
+			return farmId.equals("animal");
 		}
 
 		/** The item the player pays with. */
