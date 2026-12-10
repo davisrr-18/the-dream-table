@@ -28,6 +28,9 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.Difficulty;
 //? if >=1.21.11 {
 /*import net.minecraft.entity.SpawnReason;
@@ -37,6 +40,8 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
 /**
  * Repairing and taking down a player's finished farm from My Farms, at the table they are using.
@@ -46,6 +51,8 @@ import java.util.UUID;
  * placed that still match the farm and hands back the ones it was paid for, a few per tick like any other take-apart.
  */
 public final class FarmCare {
+	private static final double COUNT_MARGIN = 2.0;
+
 	private FarmCare() {
 	}
 
@@ -146,17 +153,11 @@ public final class FarmCare {
 		if (spots.isEmpty()) {
 			return false;
 		}
-		if (!spots.stream().allMatch(world::isChunkLoaded)) {
+		if (!mobsLoaded(world, template, site)) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_unloaded"));
 			return false;
 		}
-		List<FarmMobs.Mob> present = new ArrayList<>();
-		for (FarmMobs.Mob candidate : FarmMobs.of(mob.farmId())) {
-			if (!world.getEntitiesByType(candidate.type(), site.footprint(template).expand(2.0), Entity::isAlive).isEmpty()) {
-				present.add(candidate);
-			}
-		}
-		FarmMobs.Mob blocker = FarmMobs.otherAnimalPresent(mob, present);
+		FarmMobs.Mob blocker = FarmMobs.otherAnimalPresent(mob, presentKinds(world, template, site, farm.farm().instanceId(), mob.farmId()));
 		if (blocker != null) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_one_kind", blocker.type().getName()));
 			return false;
@@ -192,19 +193,19 @@ public final class FarmCare {
 		if (spots.isEmpty()) {
 			return false;
 		}
-		if (!spots.stream().allMatch(world::isChunkLoaded)) {
+		if (!mobsLoaded(world, template, site)) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_unloaded"));
 			return false;
 		}
+		UUID self = farm.farm().instanceId();
 		if (mob.exclusive()) {
-			for (FarmMobs.Mob other : FarmMobs.of(mob.farmId())) {
-				if (other != mob && !world.getEntitiesByType(other.type(), site.footprint(template).expand(2.0), Entity::isAlive).isEmpty()) {
-					TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_one_kind", other.type().getName()));
-					return false;
-				}
+			FarmMobs.Mob blocker = FarmMobs.otherAnimalPresent(mob, presentKinds(world, template, site, self, mob.farmId()));
+			if (blocker != null) {
+				TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_one_kind", blocker.type().getName()));
+				return false;
 			}
 		}
-		int present = countMobs(world, template, site, mob);
+		int present = countMobs(world, template, site, self, mob);
 		int wanted = Math.min(count, mob.max() - present);
 		if (wanted <= 0) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_full", mob.max(), mob.type().getName()));
@@ -256,13 +257,14 @@ public final class FarmCare {
 		if (spots.isEmpty()) {
 			return false;
 		}
-		if (!spots.stream().allMatch(world::isChunkLoaded)) {
+		if (!mobsLoaded(world, template, site)) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_unloaded"));
 			return false;
 		}
-		List<AnimalEntity> ready = readyToFeed(world, template, site, mob);
+		UUID self = farm.farm().instanceId();
+		List<AnimalEntity> ready = readyToFeed(world, template, site, self, mob);
 		// The Chicken Farm doesn't need breeding to run, so feeding never takes its flock past the limit (and the lag).
-		int room = mob == FarmMobs.Mob.CHICKEN ? mob.max() - flock(world, template, site, mob) : Integer.MAX_VALUE;
+		int room = mob == FarmMobs.Mob.CHICKEN ? mob.max() - flock(world, template, site, self, mob) : Integer.MAX_VALUE;
 		if (room <= 0) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.feed_full", mob.max(), mob.type().getName()));
 			return false;
@@ -284,17 +286,45 @@ public final class FarmCare {
 		if (!free) {
 			take(player, mob.food(), cost);
 		}
-		if (mob.exclusive() && farm.farm().animal() == null) {
-			FarmAreas.of(world).setAnimal(farm.farm().instanceId(), mob);
+		if (mob.exclusive() && farm.farm().animal() == null
+				&& FarmMobs.canChooseAnimal(template.id(), mob, presentKinds(world, template, site, self, mob.farmId()))) {
+			FarmAreas.of(world).setAnimal(self, mob);
 		}
 		TableNoticePayload.info(player, Text.translatable("gui.the_dream_table.mobs_fed", toFeed, mob.type().getName()));
 		return true;
 	}
 
-	/** Adults of {@code mob} inside the farm's box; babies don't count and bees include those resting in nests. */
-	public static int countMobs(ServerWorld world, FarmTemplate template, FarmSite site, FarmMobs.Mob mob) {
-		int present = world.getEntitiesByType(mob.type(), site.footprint(template).expand(2.0),
-				entity -> entity.isAlive() && !(entity instanceof LivingEntity living && living.isBaby())).size();
+	/** Whether every chunk the counting box touches has both its blocks and its entities loaded. */
+	public static boolean mobsLoaded(ServerWorld world, FarmTemplate template, FarmSite site) {
+		return chunksLoaded(countingBox(template, site),
+				(cx, cz) -> world.isChunkLoaded(cx, cz) && world.isChunkLoaded(ChunkPos.toLong(cx, cz)));
+	}
+
+	static boolean chunksLoaded(Box box, BiPredicate<Integer, Integer> loaded) {
+		int minChunkX = MathHelper.floor(box.minX) >> 4;
+		int maxChunkX = MathHelper.floor(box.maxX - 1.0E-6) >> 4;
+		int minChunkZ = MathHelper.floor(box.minZ) >> 4;
+		int maxChunkZ = MathHelper.floor(box.maxZ - 1.0E-6) >> 4;
+		for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+			for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+				if (!loaded.test(cx, cz)) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Mobs of {@code mob} counted toward the farm's limit: for chickens, the whole flock above the hopper floor (babies
+	 * and babies on the way included); otherwise adults, with bees resting in nests added.
+	 */
+	public static int countMobs(ServerWorld world, FarmTemplate template, FarmSite site, UUID self, FarmMobs.Mob mob) {
+		if (mob == FarmMobs.Mob.CHICKEN) {
+			return flock(world, template, site, self, mob);
+		}
+		int present = mobsInFarm(world, template, site, self, mob,
+				entity -> !(entity instanceof LivingEntity living && living.isBaby())).size();
 		if (mob == FarmMobs.Mob.BEE) {
 			present += beesInNests(world, template, site);
 		}
@@ -305,22 +335,47 @@ public final class FarmCare {
 	 * The animals living where the farm keeps them, babies and the babies on the way included. Only from the height they
 	 * are put at upward: the chicks hatched from the farm's eggs are below, waiting for the lava, and are not part of it.
 	 */
-	private static int flock(ServerWorld world, FarmTemplate template, FarmSite site, FarmMobs.Mob mob) {
+	private static int flock(ServerWorld world, FarmTemplate template, FarmSite site, UUID self, FarmMobs.Mob mob) {
 		double floor = worldSpots(template, site, mob).stream().mapToInt(BlockPos::getY).min().orElse(0) - 0.5;
-		List<? extends Entity> living = world.getEntitiesByType(mob.type(), site.footprint(template).expand(2.0),
-				entity -> entity.isAlive() && entity.getY() >= floor);
+		List<? extends Entity> living = mobsInFarm(world, template, site, self, mob, entity -> entity.getY() >= floor);
 		long inLove = living.stream().filter(entity -> entity instanceof AnimalEntity animal && animal.isInLove()).count();
-		return living.size() + (int) (inLove / 2);
+		return flockSize(living.size(), inLove);
+	}
+
+	static int flockSize(int living, long inLove) {
+		return living + (int) (inLove / 2);
 	}
 
 	/** Adults of {@code mob} inside the farm's box that can breed right now (adult, breeding age 0, not in love). */
-	public static List<AnimalEntity> readyToFeed(ServerWorld world, FarmTemplate template, FarmSite site, FarmMobs.Mob mob) {
+	public static List<AnimalEntity> readyToFeed(ServerWorld world, FarmTemplate template, FarmSite site, UUID self, FarmMobs.Mob mob) {
 		if (!mob.canFeed()) {
 			return List.of();
 		}
-		return world.getEntitiesByType(mob.type(), site.footprint(template).expand(2.0), FarmCare::canFeed).stream()
+		return mobsInFarm(world, template, site, self, mob, FarmCare::canFeed).stream()
 				.map(AnimalEntity.class::cast)
 				.toList();
+	}
+
+	/** Alive mobs of {@code mob} inside this farm's counting box, skipping any standing inside another finished farm. */
+	private static List<? extends Entity> mobsInFarm(ServerWorld world, FarmTemplate template, FarmSite site, UUID self, FarmMobs.Mob mob,
+			Predicate<Entity> extra) {
+		FarmAreas areas = FarmAreas.of(world);
+		return world.getEntitiesByType(mob.type(), countingBox(template, site),
+				entity -> entity.isAlive() && !areas.inOtherFinished(entity.getBlockPos(), self) && extra.test(entity));
+	}
+
+	private static List<FarmMobs.Mob> presentKinds(ServerWorld world, FarmTemplate template, FarmSite site, UUID self, String farmId) {
+		List<FarmMobs.Mob> present = new ArrayList<>();
+		for (FarmMobs.Mob candidate : FarmMobs.of(farmId)) {
+			if (!mobsInFarm(world, template, site, self, candidate, entity -> true).isEmpty()) {
+				present.add(candidate);
+			}
+		}
+		return present;
+	}
+
+	private static Box countingBox(FarmTemplate template, FarmSite site) {
+		return site.footprint(template).expand(COUNT_MARGIN);
 	}
 
 	private static boolean canFeed(Entity entity) {

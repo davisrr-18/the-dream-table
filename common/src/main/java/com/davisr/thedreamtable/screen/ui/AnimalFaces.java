@@ -27,23 +27,35 @@ public final class AnimalFaces {
 
 	/** Draws the animal's 16x16 face at (x, y); does nothing for non-animal mobs or null. */
 	public static void draw(DrawContext context, FarmMobs.Mob animal, int x, int y) {
-		if (animal == null) {
+		draw(context, animal, x, y, 16);
+	}
+
+	/** Draws the animal's {@code size}x{@code size} face at (x, y); does nothing for non-animal mobs or null. */
+	public static void draw(DrawContext context, FarmMobs.Mob animal, int x, int y, int size) {
+		if (animal == null || size <= 0) {
 			return;
 		}
 		switch (animal) {
 			case COW -> {
-				blit(context, COW, x, y, 16, 16, 6, 6, 8, 8, 64, COW_PIG_HEIGHT);
+				blit(context, COW, x, y, size, size, 6, 6, 8, 8, 64, COW_PIG_HEIGHT);
 				//? if >=1.21.11 {
-				/*blit(context, COW, x + 2, y + 10, 12, 6, 2, 34, 6, 3, 64, COW_PIG_HEIGHT);
+				/*blit(context, COW, x + size / 8, y + size * 5 / 8, size * 3 / 4, size * 3 / 8, 2, 34, 6, 3, 64, COW_PIG_HEIGHT);
 				*///?}
 			}
 			case PIG -> {
-				blit(context, PIG, x, y, 16, 16, 8, 8, 8, 8, 64, COW_PIG_HEIGHT);
-				blit(context, PIG, x + 4, y + 8, 8, 6, 17, 17, 4, 3, 64, COW_PIG_HEIGHT);
+				blit(context, PIG, x, y, size, size, 8, 8, 8, 8, 64, COW_PIG_HEIGHT);
+				blit(context, PIG, x + size / 4, y + size / 2, size / 2, size * 3 / 8, 17, 17, 4, 3, 64, COW_PIG_HEIGHT);
 			}
-			case SHEEP -> blit(context, SHEEP, x, y, 16, 16, 8, 8, 6, 6, 64, 32);
+			case SHEEP -> blit(context, SHEEP, x, y, size, size, 8, 8, 6, 6, 64, 32);
 			default -> { }
 		}
+	}
+
+	/** Draws the unchosen Animal Farm icon (16x16): cow top left, pig top right, sheep bottom centre, 8x8 each. */
+	public static void drawGroup(DrawContext context, int x, int y) {
+		draw(context, FarmMobs.Mob.COW, x, y, 8);
+		draw(context, FarmMobs.Mob.PIG, x + 8, y, 8);
+		draw(context, FarmMobs.Mob.SHEEP, x + 4, y + 8, 8);
 	}
 
 	private static void blit(DrawContext context, Identifier texture, int x, int y, int width, int height,

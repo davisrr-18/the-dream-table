@@ -200,6 +200,10 @@ final class ScreenControls {
 
 	/** Makes the vanilla widgets match the controls the page registered this frame, and moves focus when the page changed. */
 	void syncPageControls(PageContext ui) {
+		syncPageControls(ui, handler.getPage());
+	}
+
+	void syncPageControls(PageContext ui, int page) {
 		List<ControlSpec> pageSpecs = ui.controls();
 		Map<ControlId, ControlSpec> desired = new LinkedHashMap<>();
 		for (ControlSpec spec : pageSpecs) {
@@ -208,6 +212,9 @@ final class ScreenControls {
 		for (ControlId id : List.copyOf(pageControls.keySet())) {
 			if (!desired.containsKey(id)) {
 				UiControl removed = pageControls.remove(id);
+				if (host.getFocused() == removed) {
+					host.setFocused(null);
+				}
 				host.removeControl(removed);
 			}
 		}
@@ -230,7 +237,6 @@ final class ScreenControls {
 
 		List<ControlSpec> all = new ArrayList<>(chrome);
 		all.addAll(pageSpecs);
-		int page = handler.getPage();
 		boolean changed = controlsPage != page;
 		registry.reconcile(all);
 		controlsPage = page;

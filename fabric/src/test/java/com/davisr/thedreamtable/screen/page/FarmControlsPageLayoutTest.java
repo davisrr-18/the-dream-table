@@ -1,7 +1,10 @@
 package com.davisr.thedreamtable.screen.page;
 
 import com.davisr.thedreamtable.GameSetup;
+import com.davisr.thedreamtable.client.LoadedFarmsView;
+import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmMobs;
+import com.davisr.thedreamtable.farm.FarmStorage;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 //? if <1.21 {
@@ -13,11 +16,16 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.text.TranslatableTextContent;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
+import java.util.List;
+
 import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_HEIGHT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FarmControlsPageLayoutTest {
@@ -114,6 +122,86 @@ class FarmControlsPageLayoutTest {
 		assertEquals("gui.the_dream_table.controls_feed_cost", key(FarmControlsPage.feedDetail(FarmMobs.Mob.COW, 4, false)));
 		assertEquals("gui.the_dream_table.controls_feed_free_one", key(FarmControlsPage.feedDetail(FarmMobs.Mob.COW, 2, true)));
 		assertEquals("gui.the_dream_table.controls_feed_free", key(FarmControlsPage.feedDetail(FarmMobs.Mob.COW, 4, true)));
+	}
+
+	@Test
+	void stepperNarrationNamesWhatChangesAndTheCurrentAmount() {
+		Text label = Text.translatable("gui.the_dream_table.controls_amount");
+		Text less = FarmControlsPage.stepperNarration(false, label, 4);
+		Text more = FarmControlsPage.stepperNarration(true, label, 4);
+		assertEquals("gui.the_dream_table.controls_decrease", key(less));
+		assertEquals("gui.the_dream_table.controls_increase", key(more));
+		assertEquals(label, ((TranslatableTextContent) less.getContent()).getArgs()[0]);
+		assertEquals(4, ((TranslatableTextContent) less.getContent()).getArgs()[1]);
+		assertEquals(label, ((TranslatableTextContent) more.getContent()).getArgs()[0]);
+		assertEquals(4, ((TranslatableTextContent) more.getContent()).getArgs()[1]);
+	}
+
+	@Test
+	void leavingFarmControlsResetsTheAnimalChooser() throws ReflectiveOperationException {
+		Viewport view = new Viewport();
+		view.layout(ScreenGeometry.calculate(480, 600, 0, false), 0, 300);
+		ScreenActions actions = new ScreenActions() {
+			@Override
+			public void press(int buttonId) {
+			}
+
+			@Override
+			public void click() {
+			}
+
+			@Override
+			public void message(Text text) {
+			}
+
+			@Override
+			public void hint(Text text) {
+			}
+
+			@Override
+			public void close() {
+			}
+
+			@Override
+			public void capture() {
+			}
+
+			@Override
+			public boolean creative() {
+				return false;
+			}
+		};
+		FarmLoader.Entry entry = new FarmLoader.Entry("minecraft:overworld|test-animal", "animal", "animal", "",
+				"minecraft:overworld", BlockPos.ORIGIN, false, false, false, false, FarmStorage.RUNNING, 0, true, 0,
+				0, FarmMobs.Mob.COW);
+		Field farmsField = LoadedFarmsView.class.getDeclaredField("farms");
+		farmsField.setAccessible(true);
+		farmsField.set(null, List.of(entry));
+		LoadedFarmsView.select(entry.key());
+		try {
+			FarmControlsPage page = new FarmControlsPage(new PageContext(null, view, null, actions));
+			assertFalse(page.showingChooser(entry));
+			FarmControlsPage.Layout layout = FarmControlsPage.Layout.of(view.cardY(0), false, true, true);
+			view.reveal(new com.davisr.thedreamtable.screen.ui.layout.UiRect(view.flowX(), layout.changeAnimalY(), view.flowWidth(), BUTTON_HEIGHT));
+			FarmControlsPage.Layout scrolled = FarmControlsPage.Layout.of(view.cardY(0), false, true, true);
+			assertTrue(page.click(view.flowX() + 4, scrolled.changeAnimalY() + 4));
+			assertTrue(page.showingChooser(entry));
+			page.flush();
+			assertFalse(page.showingChooser(entry));
+		} finally {
+			LoadedFarmsView.invalidate();
+		}
+	}
+
+	@Test
+	void animalGroupIconAppliesOnlyToUnchosenAnimalFarms() {
+		String savedAnimal = com.davisr.thedreamtable.farm.FarmTemplates.newSavedId("animal", 12345L);
+		assertTrue(FarmCards.animalGroup("animal", null));
+		assertTrue(FarmCards.animalGroup(savedAnimal, null));
+		assertFalse(FarmCards.animalGroup("animal", FarmMobs.Mob.COW));
+		assertFalse(FarmCards.animalGroup(savedAnimal, FarmMobs.Mob.PIG));
+		assertFalse(FarmCards.animalGroup("chicken", null));
+		assertFalse(FarmCards.animalGroup("iron_golem", null));
 	}
 
 	private static String key(Text text) {

@@ -51,6 +51,8 @@
 	"gui.the_dream_table.controls_change_animal": "Change Animal",
 	"gui.the_dream_table.controls_count": "%1$s / %2$s",
 	"gui.the_dream_table.controls_amount": "Amount",
+	"gui.the_dream_table.controls_decrease": "Decrease %1$s (%2$s)",
+	"gui.the_dream_table.controls_increase": "Increase %1$s (%2$s)",
 	"gui.the_dream_table.controls_buy_cost": "%1$s %2$s · you have %3$s",
 	"gui.the_dream_table.controls_free": "Free in Creative",
 	"gui.the_dream_table.controls_ready": "%1$s ready to breed",

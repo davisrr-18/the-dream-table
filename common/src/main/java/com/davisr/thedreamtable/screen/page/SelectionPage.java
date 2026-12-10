@@ -51,7 +51,7 @@ public final class SelectionPage implements TablePage {
 		DreamTableScreenHandler handler = ui.handler();
 		Text detail = currentDetail(handler.getPhase(), handler.getBuildIndex(), handler.getTotal());
 		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.group_current"), ui.view().collectionX(), ui.view().cardY(0) + 3, ACCENT, false);
-		ui.cardAt("current", context, FarmCards.icon(farm), SessionQueue.name(farm), detail, ui.view().collectionX(), currentY(), ui.view().flowWidth(), mouseX, mouseY, true, true);
+		ui.cardAt("current", context, FarmCards.icon(farm), null, FarmCards.animalGroup(farm, null), SessionQueue.name(farm), detail, ui.view().collectionX(), currentY(), ui.view().flowWidth(), mouseX, mouseY, true, true);
 	}
 
 	static boolean hasCurrent(String farm) {
@@ -101,7 +101,7 @@ public final class SelectionPage implements TablePage {
 		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.group_queue"), ui.view().collectionX(), ui.view().cardY(0) + top + 3, ACCENT, false);
 		for (int index = 0; index < queued.size(); index++) {
 			String farm = queued.get(index);
-			ui.cardAt("queued_" + index, context, FarmCards.icon(farm), Text.translatable("gui.the_dream_table.queue_entry", SessionQueue.name(farm), index + 1),
+			ui.cardAt("queued_" + index, context, FarmCards.icon(farm), null, FarmCards.animalGroup(farm, null), Text.translatable("gui.the_dream_table.queue_entry", SessionQueue.name(farm), index + 1),
 					Text.translatable(index == 0 ? "gui.the_dream_table.queue_entry_next" : "gui.the_dream_table.queue_entry_waiting"),
 					ui.view().collectionX(), queueCardY(ui.view(), index) + top, ui.view().flowWidth(), mouseX, mouseY, false, true);
 		}

@@ -96,10 +96,14 @@ public final class Painter {
 	}
 
 	public void card(DrawContext context, ItemStack icon, Text label, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
-		drawCard(context, icon, null, label, x, y, w, hovered, selected, enabled);
+		card(context, icon, null, false, label, x, y, w, hovered, selected, enabled);
 	}
 
-	private void drawCard(DrawContext context, ItemStack icon, @Nullable FarmMobs.Mob face, Text label, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
+	public void card(DrawContext context, ItemStack icon, @Nullable FarmMobs.Mob face, boolean animalGroup, Text label, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
+		drawCard(context, icon, face, animalGroup, label, x, y, w, hovered, selected, enabled);
+	}
+
+	private void drawCard(DrawContext context, ItemStack icon, @Nullable FarmMobs.Mob face, boolean animalGroup, Text label, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
 		boolean hover = enabled && hovered;
 		if (!enabled) {
 			disabledFrame(context, x, y, w, CARD_HEIGHT);
@@ -112,11 +116,13 @@ public final class Painter {
 		} else {
 			frame(context, x, y, w, CARD_HEIGHT, OUTLINE, hover ? EDGE_HOVER : EDGE, OUTLINE, hover ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
 		}
-		boolean hasPicture = face != null || !icon.isEmpty();
+		boolean hasPicture = face != null || animalGroup || !icon.isEmpty();
 		if (hasPicture) {
 			iconBox(context, x + 7, y + 6);
 			if (face != null) {
 				AnimalFaces.draw(context, face, x + 9, y + 8);
+			} else if (animalGroup) {
+				AnimalFaces.drawGroup(context, x + 9, y + 8);
 			} else {
 				context.drawItem(icon, x + 9, y + 8);
 			}
@@ -135,12 +141,16 @@ public final class Painter {
 
 	/** A card with a second, smaller line under the name, such as what an option does. */
 	public void card(DrawContext context, ItemStack icon, Text label, Text detail, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
-		card(context, icon, null, label, detail, x, y, w, hovered, selected, enabled);
+		card(context, icon, null, false, label, detail, x, y, w, hovered, selected, enabled);
 	}
 
 	public void card(DrawContext context, ItemStack icon, @Nullable FarmMobs.Mob face, Text label, Text detail, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
-		drawCard(context, icon, face, Text.empty(), x, y, w, hovered, selected, enabled);
-		boolean hasPicture = face != null || !icon.isEmpty();
+		card(context, icon, face, false, label, detail, x, y, w, hovered, selected, enabled);
+	}
+
+	public void card(DrawContext context, ItemStack icon, @Nullable FarmMobs.Mob face, boolean animalGroup, Text label, Text detail, int x, int y, int w, boolean hovered, boolean selected, boolean enabled) {
+		drawCard(context, icon, face, animalGroup, Text.empty(), x, y, w, hovered, selected, enabled);
+		boolean hasPicture = face != null || animalGroup || !icon.isEmpty();
 		int textWidth = textWidth(hasPicture, w);
 		fitted(context, label, textX(hasPicture, x), y + 7, textWidth, enabled ? NAME : MUTED, false);
 		fitted(context, detail, textX(hasPicture, x), y + 19, textWidth, HINT, false);

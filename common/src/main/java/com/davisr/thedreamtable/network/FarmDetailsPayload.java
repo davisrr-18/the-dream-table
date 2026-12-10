@@ -199,15 +199,15 @@ public record FarmDetailsPayload(String key, boolean loaded, int stored, int cap
 			if (template != null) {
 				List<FarmMobs.Mob> mobs = FarmMobs.of(FarmTemplates.baseId(template.id()));
 				if (!mobs.isEmpty()) {
-					if (missing == FarmLoader.UNKNOWN) {
+					if (missing == FarmLoader.UNKNOWN || !FarmCare.mobsLoaded(farm.world(), template, farm.farm().site())) {
 						for (int index = 0; index < mobs.size(); index++) {
 							mobCounts.add(FarmLoader.UNKNOWN);
 							readyCounts.add(FarmLoader.UNKNOWN);
 						}
 					} else {
 						for (FarmMobs.Mob mob : mobs) {
-							mobCounts.add(FarmCare.countMobs(farm.world(), template, farm.farm().site(), mob));
-							readyCounts.add(mob.canFeed() ? FarmCare.readyToFeed(farm.world(), template, farm.farm().site(), mob).size() : 0);
+							mobCounts.add(FarmCare.countMobs(farm.world(), template, farm.farm().site(), farm.farm().instanceId(), mob));
+							readyCounts.add(mob.canFeed() ? FarmCare.readyToFeed(farm.world(), template, farm.farm().site(), farm.farm().instanceId(), mob).size() : 0);
 						}
 					}
 				}

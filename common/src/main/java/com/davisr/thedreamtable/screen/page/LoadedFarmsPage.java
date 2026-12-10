@@ -142,7 +142,7 @@ public final class LoadedFarmsPage implements TablePage {
 	}
 
 	static void card(PageContext ui, DrawContext context, FarmLoader.Entry farm, Text detail, int x, int y, int width, int mouseX, int mouseY) {
-		ui.cardAt(farm.key(), context, FarmCards.icon(farm.farmId()), farm.animal(), AlertText.listName(farm, name(farm)), detail, x, y, width, mouseX, mouseY, farm.loaded(), true);
+		ui.cardAt(farm.key(), context, FarmCards.icon(farm.farmId()), farm.animal(), FarmCards.animalGroup(farm.farmId(), farm.animal()), AlertText.listName(farm, name(farm)), detail, x, y, width, mouseX, mouseY, farm.loaded(), true);
 	}
 
 	/** The farm's name, its chosen animal's name, its schematic's file name, or "Removed Farm" for one the mod no longer has. */

@@ -2,6 +2,7 @@ package com.davisr.thedreamtable.screen.page;
 
 import com.davisr.thedreamtable.client.LoadedFarmsView;
 import com.davisr.thedreamtable.farm.FarmInfo;
+import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
@@ -27,7 +28,12 @@ public final class FarmInfoPage implements TablePage {
 		if (fromMyFarms()) {
 			LoadedFarmsView.ensure();
 		}
-		FarmCards.header(ui, context, farm(), flowX(), mouseX, mouseY);
+		FarmLoader.Entry entry = entry();
+		if (entry != null) {
+			FarmCards.header(ui, context, entry.farmId(), entry.animal(), LoadedFarmsPage.name(entry), flowX(), mouseX, mouseY);
+		} else {
+			FarmCards.header(ui, context, farm(), flowX(), mouseX, mouseY);
+		}
 		body.draw(context, mouseX, mouseY);
 	}
 
@@ -58,13 +64,21 @@ public final class FarmInfoPage implements TablePage {
 		return ui.handler().getPage() == DreamTableScreenHandler.PAGE_MY_FARM_INFO;
 	}
 
+	private FarmLoader.Entry entry() {
+		if (!fromMyFarms()) {
+			return null;
+		}
+		int index = LoadedFarmsView.selectedIndex();
+		return index < 0 ? null : LoadedFarmsView.farms().get(index);
+	}
+
 	/** The farm the help is about; empty while My Farms has not listed the opened farm. */
 	private String farm() {
 		if (!fromMyFarms()) {
 			return ui.farm();
 		}
-		int index = LoadedFarmsView.selectedIndex();
-		return index < 0 ? "" : FarmPage.infoId(LoadedFarmsView.farms().get(index));
+		FarmLoader.Entry entry = entry();
+		return entry == null ? "" : FarmPage.infoId(entry);
 	}
 
 	private static List<FarmInfoText.Heading> sections(String farm) {

@@ -124,9 +124,13 @@ public final class PageContext {
 
 	/** A card of a given width: a single-column page passes {@code view.flowWidth()} so it spans the area like its buttons. */
 	public void cardAt(String stableKey, DrawContext context, ItemStack icon, Text label, int x, int y, int width, int mouseX, int mouseY, boolean selected, boolean enabled) {
+		cardAt(stableKey, context, icon, null, false, label, x, y, width, mouseX, mouseY, selected, enabled);
+	}
+
+	public void cardAt(String stableKey, DrawContext context, ItemStack icon, @Nullable FarmMobs.Mob face, boolean animalGroup, Text label, int x, int y, int width, int mouseX, int mouseY, boolean selected, boolean enabled) {
 		ControlId id = register(stableKey, label, Text.empty(), Text.empty(), x, y, width, CARD_HEIGHT, selected, enabled);
 		boolean hit = cardHit(mouseX, mouseY, x, y, width);
-		painter.card(context, icon, label, x, y, width, hit, selected, enabled);
+		painter.card(context, icon, face, animalGroup, label, x, y, width, hit, selected, enabled);
 		focusRing(context, id, x, y, width, CARD_HEIGHT);
 	}
 
@@ -135,13 +139,17 @@ public final class PageContext {
 	}
 
 	public void cardAt(String stableKey, DrawContext context, ItemStack icon, Text label, Text detail, int x, int y, int width, int mouseX, int mouseY, boolean selected, boolean enabled) {
-		cardAt(stableKey, context, icon, null, label, detail, x, y, width, mouseX, mouseY, selected, enabled);
+		cardAt(stableKey, context, icon, null, false, label, detail, x, y, width, mouseX, mouseY, selected, enabled);
 	}
 
 	public void cardAt(String stableKey, DrawContext context, ItemStack icon, @Nullable FarmMobs.Mob face, Text label, Text detail, int x, int y, int width, int mouseX, int mouseY, boolean selected, boolean enabled) {
+		cardAt(stableKey, context, icon, face, false, label, detail, x, y, width, mouseX, mouseY, selected, enabled);
+	}
+
+	public void cardAt(String stableKey, DrawContext context, ItemStack icon, @Nullable FarmMobs.Mob face, boolean animalGroup, Text label, Text detail, int x, int y, int width, int mouseX, int mouseY, boolean selected, boolean enabled) {
 		ControlId id = register(stableKey, label, detail, Text.empty(), x, y, width, CARD_HEIGHT, selected, enabled);
 		boolean hit = cardHit(mouseX, mouseY, x, y, width);
-		painter.card(context, icon, face, label, detail, x, y, width, hit, selected, enabled);
+		painter.card(context, icon, face, animalGroup, label, detail, x, y, width, hit, selected, enabled);
 		focusRing(context, id, x, y, width, CARD_HEIGHT);
 	}
 
@@ -246,10 +254,14 @@ public final class PageContext {
 	}
 
 	public void chipAt(String stableKey, DrawContext context, Text label, int x, int y, int width, int height, int mouseX, int mouseY, boolean selected) {
+		chipAt(stableKey, context, label, label, x, y, width, height, mouseX, mouseY, selected);
+	}
+
+	public void chipAt(String stableKey, DrawContext context, Text label, Text narrationLabel, int x, int y, int width, int height, int mouseX, int mouseY, boolean selected) {
 		int index = controlIndex++;
 		ControlId id = ControlId.of("page." + pageId, stableKey == null ? Integer.toString(index) : stableKey);
 		UiRect bounds = new UiRect(x, y, width, height);
-		controls.add(new ControlSpec(id, ControlGroup.CONTENT, bounds, label, Text.empty(), true, selected, Text.empty(), y, bounds.x()));
+		controls.add(new ControlSpec(id, ControlGroup.CONTENT, bounds, narrationLabel, Text.empty(), true, selected, Text.empty(), y, bounds.x()));
 		controlActions.put(id, () -> page.click(bounds.x() + bounds.width() / 2.0, bounds.y() + bounds.height() / 2.0));
 		boolean hit = view.hit(mouseX, mouseY, bounds.x(), bounds.y(), bounds.width(), bounds.height());
 		painter.chip(context, label, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hit, selected);

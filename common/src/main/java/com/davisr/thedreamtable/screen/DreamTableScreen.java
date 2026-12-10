@@ -504,6 +504,9 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 
 	private void layout() {
 		int current = this.handler.getPage();
+		if (laidOutPage >= 0 && laidOutPage != current) {
+			pages.of(laidOutPage).flush();
+		}
 		laidOutPage = current;
 		search.setHint(Text.translatable("gui.the_dream_table.search"));
 		if (search.sync(current, PageRoutes.searches(current), PageRoutes::keepsSearch)

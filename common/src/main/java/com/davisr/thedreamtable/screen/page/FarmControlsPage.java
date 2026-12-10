@@ -106,7 +106,7 @@ public final class FarmControlsPage implements TablePage {
 		return farm != null && farm.available() && "animal".equals(FarmPage.infoId(farm));
 	}
 
-	private boolean showingChooser(FarmLoader.Entry farm) {
+	boolean showingChooser(FarmLoader.Entry farm) {
 		return isAnimalFarm(farm) && (farm.animal() == null || choosingAnimal);
 	}
 
@@ -222,9 +222,13 @@ public final class FarmControlsPage implements TablePage {
 		int plusX = plusX(innerX, innerWidth);
 		int textY = y + (ROW_HEIGHT - 8) / 2;
 		ui.painter().fitted(context, label, innerX, textY, Math.max(0, minusX - INNER_GAP - innerX), NAME, false);
-		ui.chipAt(prefix + "_less", context, Text.literal("-"), minusX, y, STEP_WIDTH, ROW_HEIGHT, mouseX, mouseY);
+		ui.chipAt(prefix + "_less", context, Text.literal("-"), stepperNarration(false, label, amount), minusX, y, STEP_WIDTH, ROW_HEIGHT, mouseX, mouseY, false);
 		ui.painter().fitted(context, Text.literal(Integer.toString(amount)), valueX, textY, VALUE_WIDTH, NAME, true);
-		ui.chipAt(prefix + "_more", context, Text.literal("+"), plusX, y, STEP_WIDTH, ROW_HEIGHT, mouseX, mouseY);
+		ui.chipAt(prefix + "_more", context, Text.literal("+"), stepperNarration(true, label, amount), plusX, y, STEP_WIDTH, ROW_HEIGHT, mouseX, mouseY, false);
+	}
+
+	static Text stepperNarration(boolean increase, Text label, int amount) {
+		return Text.translatable(increase ? "gui.the_dream_table.controls_increase" : "gui.the_dream_table.controls_decrease", label, amount);
 	}
 
 	@Override
@@ -394,6 +398,11 @@ public final class FarmControlsPage implements TablePage {
 	private static int heldInInventory(Item item) {
 		MinecraftClient client = MinecraftClient.getInstance();
 		return client.player == null ? 0 : held(client.player.getInventory(), item);
+	}
+
+	@Override
+	public void flush() {
+		choosingAnimal = false;
 	}
 
 	@Override

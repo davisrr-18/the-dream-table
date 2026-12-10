@@ -86,6 +86,7 @@ class FarmMobsTest {
 		assertTrue(FarmMobs.canChooseAnimal("animal", FarmMobs.Mob.COW, List.of()));
 		assertTrue(FarmMobs.canChooseAnimal("animal", FarmMobs.Mob.SHEEP, List.of(FarmMobs.Mob.SHEEP)));
 		assertFalse(FarmMobs.canChooseAnimal("animal", FarmMobs.Mob.PIG, List.of(FarmMobs.Mob.COW)));
+		assertFalse(FarmMobs.canChooseAnimal("animal", FarmMobs.Mob.COW, List.of(FarmMobs.Mob.COW, FarmMobs.Mob.SHEEP)));
 		assertEquals(FarmMobs.Mob.COW, FarmMobs.otherAnimalPresent(FarmMobs.Mob.PIG, List.of(FarmMobs.Mob.COW)));
 		assertNull(FarmMobs.otherAnimalPresent(FarmMobs.Mob.COW, List.of(FarmMobs.Mob.COW)));
 

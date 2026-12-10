@@ -622,6 +622,20 @@ public final class FarmAreas extends PersistentState {
 		return views;
 	}
 
+	/** True when {@code pos} lies inside the box of any finished farm other than {@code self}. */
+	public boolean inOtherFinished(BlockPos pos, @Nullable UUID self) {
+		double x = pos.getX() + 0.5;
+		double y = pos.getY() + 0.5;
+		double z = pos.getZ() + 0.5;
+		for (Area area : areas.values()) {
+			Built built = area.built();
+			if (built != null && !built.instanceId().equals(self) && area.box().contains(x, y, z)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** True when the spot lies inside a farm other than the asker's own. Cheap enough to ask for every block. */
 	public boolean reservedByOther(ServerWorld world, Key asker, BlockPos pos) {
 		return reservedByOther(world, asker, pos, null);
