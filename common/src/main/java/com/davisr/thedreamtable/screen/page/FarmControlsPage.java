@@ -1,11 +1,16 @@
 package com.davisr.thedreamtable.screen.page;
 
+import com.davisr.thedreamtable.block.entity.MaterialLedger;
 import com.davisr.thedreamtable.client.LoadedFarmsView;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmMobs;
 import com.davisr.thedreamtable.network.FarmDetailsPayload;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 
 import java.util.EnumMap;
@@ -19,9 +24,37 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
  * in even numbers to breed them. Opened from {@link FarmPage}; Back returns there.
  */
 public final class FarmControlsPage implements TablePage {
-	private static final int STEP_WIDTH = 28;
-	private static final int TITLE_HEIGHT = 12;
-	private static final int SECTION_GAP = 10;
+	static final int HEADER_HEIGHT = 18;
+	static final int BOX_INSET = 6;
+	static final int INNER_GAP = 6;
+	static final int BAR_HEIGHT = 6;
+	static final int ROW_HEIGHT = 20;
+	static final int KIND_GAP = 4;
+	static final int STEP_WIDTH = 20;
+	static final int VALUE_WIDTH = 24;
+	static final int STEP_GAP = 2;
+	static final int SECTION_GAP = 10;
+
+	record Layout(int mobsTop, int mobsHeight, int barY, int kindY, int buyAmountY, int buyButtonY,
+			int foodTop, int foodHeight, int feedAmountY, int feedButtonY, int backY) {
+		static Layout of(int top, boolean hasKinds, boolean canFeed) {
+			int barY = top + HEADER_HEIGHT + 1 + INNER_GAP;
+			int kindY = hasKinds ? barY + BAR_HEIGHT + INNER_GAP : -1;
+			int buyAmountY = hasKinds ? kindY + ROW_HEIGHT + INNER_GAP : barY + BAR_HEIGHT + INNER_GAP;
+			int buyButtonY = buyAmountY + ROW_HEIGHT + INNER_GAP;
+			int mobsHeight = buyButtonY + BUTTON_HEIGHT + BOX_INSET - top;
+			if (!canFeed) {
+				return new Layout(top, mobsHeight, barY, kindY, buyAmountY, buyButtonY,
+						-1, 0, -1, -1, top + mobsHeight + SECTION_GAP);
+			}
+			int foodTop = top + mobsHeight + SECTION_GAP;
+			int feedAmountY = foodTop + HEADER_HEIGHT + 1 + INNER_GAP;
+			int feedButtonY = feedAmountY + ROW_HEIGHT + INNER_GAP;
+			int foodHeight = feedButtonY + BUTTON_HEIGHT + BOX_INSET - foodTop;
+			return new Layout(top, mobsHeight, barY, kindY, buyAmountY, buyButtonY,
+					foodTop, foodHeight, feedAmountY, feedButtonY, foodTop + foodHeight + SECTION_GAP);
+		}
+	}
 
 	private final PageContext ui;
 	private final Map<FarmMobs.Mob, Integer> addAmounts = new EnumMap<>(FarmMobs.Mob.class);
@@ -70,53 +103,64 @@ public final class FarmControlsPage implements TablePage {
 		if (!mobs.isEmpty()) {
 			int shownIndex = mobIndex % mobs.size();
 			FarmMobs.Mob mob = mobs.get(shownIndex);
+			Layout layout = Layout.of(ui.view().cardY(0), mobs.size() > 1, mob.canFeed());
 			FarmDetailsPayload details = LoadedFarmsView.details();
 			int mobCount = details != null && shownIndex < details.mobCounts().size() ? details.mobCounts().get(shownIndex) : FarmLoader.UNKNOWN;
 			int readyCount = details != null && shownIndex < details.readyCounts().size() ? details.readyCounts().get(shownIndex) : FarmLoader.UNKNOWN;
-			drawMobs(context, mob, mobs.size() > 1, mobCount, mouseX, mouseY);
+			drawMobs(context, mobs, shownIndex, mob, mobCount, layout, x, width, mouseX, mouseY);
 			if (mob.canFeed()) {
-				drawFood(context, mob, readyCount, mouseX, mouseY);
+				drawFood(context, mob, readyCount, layout, x, width, mouseX, mouseY);
+			}
+			ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), x, layout.backY(), width, mouseX, mouseY, true, false);
+			return;
+		}
+		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), x, ui.view().cardY(0), width, mouseX, mouseY, true, false);
+	}
+
+	private void drawMobs(DrawContext context, List<FarmMobs.Mob> mobs, int shownIndex, FarmMobs.Mob mob, int mobCount,
+			Layout layout, int x, int width, int mouseX, int mouseY) {
+		Text status = mobCount < 0 ? Text.literal("?") : Text.translatable("gui.the_dream_table.controls_count", mobCount, mob.max());
+		ui.painter().section(context, x, layout.mobsTop(), width, layout.mobsHeight(), HEADER_HEIGHT,
+				Text.translatable("gui.the_dream_table.controls_mobs"), status);
+		int innerX = x + BOX_INSET;
+		int innerWidth = width - BOX_INSET * 2;
+		ui.painter().progress(context, innerX, layout.barY(), innerWidth, mobCount < 0 ? 0 : Math.min(mobCount, mob.max()), mob.max());
+		if (mobs.size() > 1) {
+			for (int index = 0; index < mobs.size(); index++) {
+				ui.chipAt("mob_kind_" + index, context, mobs.get(index).type().getName(),
+						kindX(innerX, innerWidth, mobs.size(), index), layout.kindY(),
+						kindWidth(innerWidth, mobs.size(), index), ROW_HEIGHT, mouseX, mouseY, index == shownIndex);
 			}
 		}
-		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), x, backY(farm), width, mouseX, mouseY, true, false);
-	}
-
-	private void drawMobs(DrawContext context, FarmMobs.Mob mob, boolean swap, int mobCount, int mouseX, int mouseY) {
-		int x = flowX();
-		int width = ui.view().flowWidth();
-		int headerY = mobsHeaderY();
-		Text count = mobCount < 0 ? Text.literal("?") : Text.translatable("gui.the_dream_table.controls_count", mobCount, mob.max());
-		int countWidth = ui.painter().text().getWidth(count);
-		ui.painter().fitted(context, Text.translatable("gui.the_dream_table.controls_mobs"), x, headerY, Math.max(0, width - countWidth - 6), NAME, false);
-		context.drawText(ui.painter().text(), count, x + width - countWidth, headerY, HINT, false);
-
-		int y = mobsRowY();
 		int amount = addAmounts.getOrDefault(mob, 1);
-		ui.buttonAt("mob_less", context, Text.literal("-"), x, y, STEP_WIDTH, mouseX, mouseY, true, false);
+		drawStepper(context, "mob", Text.translatable("gui.the_dream_table.controls_amount"), amount, innerX, innerWidth, layout.buyAmountY(), mouseX, mouseY);
+		Text detail = buyDetail(mob, amount, heldInInventory(mob.item()), ui.actions().creative());
 		ui.buttonAt("mob_add", context, Text.translatable("gui.the_dream_table.mobs_add", amount, mob.type().getName()),
-				Text.translatable("gui.the_dream_table.mobs_cost", amount * mob.price(), mob.item().getName()),
-				mobButtonX(), y, mobButtonWidth(swap), mouseX, mouseY, true, false);
-		ui.buttonAt("mob_more", context, Text.literal("+"), moreX(swap), y, STEP_WIDTH, mouseX, mouseY, true, false);
-		if (swap) {
-			ui.buttonAt("mob_swap", context, Text.literal("\u21C4"), swapX(), y, STEP_WIDTH, mouseX, mouseY, true, false);
-		}
+				detail, innerX, layout.buyButtonY(), innerWidth, mouseX, mouseY, true, true);
 	}
 
-	private void drawFood(DrawContext context, FarmMobs.Mob mob, int readyCount, int mouseX, int mouseY) {
-		int x = flowX();
-		int width = ui.view().flowWidth();
-		ui.painter().fitted(context, Text.translatable("gui.the_dream_table.controls_food"), x, foodHeaderY(), width, NAME, false);
-
-		int y = foodRowY();
+	private void drawFood(DrawContext context, FarmMobs.Mob mob, int readyCount, Layout layout, int x, int width, int mouseX, int mouseY) {
+		Text status = readyCount < 0 ? Text.empty() : Text.translatable("gui.the_dream_table.controls_ready", readyCount);
+		ui.painter().section(context, x, layout.foodTop(), width, layout.foodHeight(), HEADER_HEIGHT,
+				Text.translatable("gui.the_dream_table.controls_food"), status);
+		int innerX = x + BOX_INSET;
+		int innerWidth = width - BOX_INSET * 2;
 		int amount = feedAmounts.getOrDefault(mob, 2);
-		int cost = amount * FarmMobs.FOOD_PER_ANIMAL;
-		Text detail = readyCount < 0
-				? Text.translatable("gui.the_dream_table.mobs_cost", cost, mob.food().getName())
-				: Text.translatable("gui.the_dream_table.mobs_feed_cost_ready", cost, mob.food().getName(), readyCount);
-		ui.buttonAt("feed_less", context, Text.literal("-"), x, y, STEP_WIDTH, mouseX, mouseY, true, false);
+		drawStepper(context, "feed", Text.translatable("gui.the_dream_table.controls_feed_amount"), amount, innerX, innerWidth, layout.feedAmountY(), mouseX, mouseY);
+		Text detail = feedDetail(mob, amount, ui.actions().creative());
 		ui.buttonAt("feed_run", context, Text.translatable("gui.the_dream_table.mobs_feed", amount, mob.type().getName()),
-				detail, mobButtonX(), y, mobButtonWidth(false), mouseX, mouseY, true, false);
-		ui.buttonAt("feed_more", context, Text.literal("+"), moreX(false), y, STEP_WIDTH, mouseX, mouseY, true, false);
+				detail, innerX, layout.feedButtonY(), innerWidth, mouseX, mouseY, true, true);
+	}
+
+	private void drawStepper(DrawContext context, String prefix, Text label, int amount, int innerX, int innerWidth, int y, int mouseX, int mouseY) {
+		int minusX = minusX(innerX, innerWidth);
+		int valueX = valueX(innerX, innerWidth);
+		int plusX = plusX(innerX, innerWidth);
+		int textY = y + (ROW_HEIGHT - 8) / 2;
+		ui.painter().fitted(context, label, innerX, textY, Math.max(0, minusX - INNER_GAP - innerX), NAME, false);
+		ui.chipAt(prefix + "_less", context, Text.literal("-"), minusX, y, STEP_WIDTH, ROW_HEIGHT, mouseX, mouseY);
+		ui.painter().fitted(context, Text.literal(Integer.toString(amount)), valueX, textY, VALUE_WIDTH, NAME, true);
+		ui.chipAt(prefix + "_more", context, Text.literal("+"), plusX, y, STEP_WIDTH, ROW_HEIGHT, mouseX, mouseY);
 	}
 
 	@Override
@@ -137,28 +181,37 @@ public final class FarmControlsPage implements TablePage {
 			return false;
 		}
 		FarmMobs.Mob mob = mobs.get(mobIndex % mobs.size());
-		if (clickMobs(farm, mobs, mob, mouseX, mouseY)) {
+		Layout layout = Layout.of(ui.view().cardY(0), mobs.size() > 1, mob.canFeed());
+		int innerX = x + BOX_INSET;
+		int innerWidth = width - BOX_INSET * 2;
+		if (clickMobs(farm, mobs, mob, layout, innerX, innerWidth, mouseX, mouseY)) {
 			ui.actions().click();
 			return true;
 		}
-		if (mob.canFeed() && clickFood(farm, mob, mouseX, mouseY)) {
+		if (mob.canFeed() && clickFood(farm, mob, layout, innerX, innerWidth, mouseX, mouseY)) {
 			ui.actions().click();
 			return true;
 		}
 		return false;
 	}
 
-	private boolean clickMobs(FarmLoader.Entry farm, List<FarmMobs.Mob> mobs, FarmMobs.Mob mob, double mouseX, double mouseY) {
+	private boolean clickMobs(FarmLoader.Entry farm, List<FarmMobs.Mob> mobs, FarmMobs.Mob mob, Layout layout,
+			int innerX, int innerWidth, double mouseX, double mouseY) {
+		if (mobs.size() > 1) {
+			for (int index = 0; index < mobs.size(); index++) {
+				if (ui.view().hit(mouseX, mouseY, kindX(innerX, innerWidth, mobs.size(), index), layout.kindY(),
+						kindWidth(innerWidth, mobs.size(), index), ROW_HEIGHT)) {
+					mobIndex = index;
+					return true;
+				}
+			}
+		}
 		int amount = addAmounts.getOrDefault(mob, 1);
-		boolean swap = mobs.size() > 1;
-		int y = mobsRowY();
-		if (ui.buttonHit(mouseX, mouseY, flowX(), y, STEP_WIDTH)) {
+		if (ui.view().hit(mouseX, mouseY, minusX(innerX, innerWidth), layout.buyAmountY(), STEP_WIDTH, ROW_HEIGHT)) {
 			addAmounts.put(mob, stepAmount(amount, -1, mob.max()));
-		} else if (ui.buttonHit(mouseX, mouseY, moreX(swap), y, STEP_WIDTH)) {
+		} else if (ui.view().hit(mouseX, mouseY, plusX(innerX, innerWidth), layout.buyAmountY(), STEP_WIDTH, ROW_HEIGHT)) {
 			addAmounts.put(mob, stepAmount(amount, 1, mob.max()));
-		} else if (swap && ui.buttonHit(mouseX, mouseY, swapX(), y, STEP_WIDTH)) {
-			mobIndex = (mobIndex + 1) % mobs.size();
-		} else if (ui.buttonHit(mouseX, mouseY, mobButtonX(), y, mobButtonWidth(swap))) {
+		} else if (ui.buttonHit(mouseX, mouseY, innerX, layout.buyButtonY(), innerWidth)) {
 			LoadedFarmsView.addMobs(ui.handler().getTablePos(), farm.key(), mob, amount);
 		} else {
 			return false;
@@ -166,14 +219,13 @@ public final class FarmControlsPage implements TablePage {
 		return true;
 	}
 
-	private boolean clickFood(FarmLoader.Entry farm, FarmMobs.Mob mob, double mouseX, double mouseY) {
+	private boolean clickFood(FarmLoader.Entry farm, FarmMobs.Mob mob, Layout layout, int innerX, int innerWidth, double mouseX, double mouseY) {
 		int amount = feedAmounts.getOrDefault(mob, 2);
-		int y = foodRowY();
-		if (ui.buttonHit(mouseX, mouseY, flowX(), y, STEP_WIDTH)) {
+		if (ui.view().hit(mouseX, mouseY, minusX(innerX, innerWidth), layout.feedAmountY(), STEP_WIDTH, ROW_HEIGHT)) {
 			feedAmounts.put(mob, stepEvenAmount(amount, -1, mob.max()));
-		} else if (ui.buttonHit(mouseX, mouseY, moreX(false), y, STEP_WIDTH)) {
+		} else if (ui.view().hit(mouseX, mouseY, plusX(innerX, innerWidth), layout.feedAmountY(), STEP_WIDTH, ROW_HEIGHT)) {
 			feedAmounts.put(mob, stepEvenAmount(amount, 1, mob.max()));
-		} else if (ui.buttonHit(mouseX, mouseY, mobButtonX(), y, mobButtonWidth(false))) {
+		} else if (ui.buttonHit(mouseX, mouseY, innerX, layout.feedButtonY(), innerWidth)) {
 			LoadedFarmsView.feedMobs(ui.handler().getTablePos(), farm.key(), mob, amount);
 		} else {
 			return false;
@@ -193,6 +245,67 @@ public final class FarmControlsPage implements TablePage {
 		return (Math.floorMod(index + delta, steps) + 1) * 2;
 	}
 
+	/** Plain stacks of {@code item} in {@code inventory}, matching the server's {@code FarmCare.held} check. */
+	static int held(Inventory inventory, Item item) {
+		if (inventory == null || item == null) {
+			return 0;
+		}
+		int total = 0;
+		for (int slot = 0; slot < inventory.size(); slot++) {
+			ItemStack stack = inventory.getStack(slot);
+			if (stack.isOf(item) && MaterialLedger.plain(stack)) {
+				total += stack.getCount();
+			}
+		}
+		return total;
+	}
+
+	static Text buyDetail(FarmMobs.Mob mob, int amount, int owned, boolean creative) {
+		return creative
+				? Text.translatable("gui.the_dream_table.controls_free")
+				: Text.translatable("gui.the_dream_table.controls_buy_cost", amount * mob.price(), mob.item().getName(), owned);
+	}
+
+	static Text feedDetail(FarmMobs.Mob mob, int amount, boolean creative) {
+		int babies = amount / 2;
+		if (creative) {
+			return babies == 1
+					? Text.translatable("gui.the_dream_table.controls_feed_free_one")
+					: Text.translatable("gui.the_dream_table.controls_feed_free", babies);
+		}
+		int cost = amount * FarmMobs.FOOD_PER_ANIMAL;
+		return babies == 1
+				? Text.translatable("gui.the_dream_table.controls_feed_cost_one", cost, mob.food().getName())
+				: Text.translatable("gui.the_dream_table.controls_feed_cost", cost, mob.food().getName(), babies);
+	}
+
+	static int kindX(int innerX, int innerWidth, int count, int index) {
+		int slot = (innerWidth - KIND_GAP * (count - 1)) / count;
+		return innerX + index * (slot + KIND_GAP);
+	}
+
+	static int kindWidth(int innerWidth, int count, int index) {
+		int slot = (innerWidth - KIND_GAP * (count - 1)) / count;
+		return index == count - 1 ? innerWidth - (slot + KIND_GAP) * (count - 1) : slot;
+	}
+
+	static int plusX(int innerX, int innerWidth) {
+		return innerX + innerWidth - STEP_WIDTH;
+	}
+
+	static int valueX(int innerX, int innerWidth) {
+		return plusX(innerX, innerWidth) - STEP_GAP - VALUE_WIDTH;
+	}
+
+	static int minusX(int innerX, int innerWidth) {
+		return valueX(innerX, innerWidth) - STEP_GAP - STEP_WIDTH;
+	}
+
+	private static int heldInInventory(Item item) {
+		MinecraftClient client = MinecraftClient.getInstance();
+		return client.player == null ? 0 : held(client.player.getInventory(), item);
+	}
+
 	@Override
 	public int contentHeight() {
 		return backY(farm()) - ui.view().cardY(0) + PAD + BUTTON_HEIGHT + 8;
@@ -200,27 +313,14 @@ public final class FarmControlsPage implements TablePage {
 
 	@Override
 	public Text subtitle() {
-		return Text.translatable("gui.the_dream_table.farm_controls");
+		FarmLoader.Entry farm = farm();
+		return farm == null
+				? Text.translatable("gui.the_dream_table.farm_controls")
+				: Text.translatable("gui.the_dream_table.farm_controls_subtitle", LoadedFarmsPage.name(farm));
 	}
 
 	private int flowX() {
 		return ui.view().flowX();
-	}
-
-	private int mobsHeaderY() {
-		return ui.view().cardY(0);
-	}
-
-	private int mobsRowY() {
-		return mobsHeaderY() + TITLE_HEIGHT;
-	}
-
-	private int foodHeaderY() {
-		return mobsRowY() + BUTTON_HEIGHT + SECTION_GAP;
-	}
-
-	private int foodRowY() {
-		return foodHeaderY() + TITLE_HEIGHT;
 	}
 
 	private int backY(FarmLoader.Entry farm) {
@@ -232,23 +332,6 @@ public final class FarmControlsPage implements TablePage {
 			return ui.view().cardY(0);
 		}
 		FarmMobs.Mob mob = mobs.get(mobIndex % mobs.size());
-		int lastRow = mob.canFeed() ? foodRowY() : mobsRowY();
-		return lastRow + BUTTON_HEIGHT + SECTION_GAP;
-	}
-
-	private int mobButtonX() {
-		return flowX() + STEP_WIDTH + BUTTON_GAP;
-	}
-
-	private int mobButtonWidth(boolean swap) {
-		return moreX(swap) - BUTTON_GAP - mobButtonX();
-	}
-
-	private int moreX(boolean swap) {
-		return swap ? swapX() - BUTTON_GAP - STEP_WIDTH : swapX();
-	}
-
-	private int swapX() {
-		return flowX() + ui.view().flowWidth() - STEP_WIDTH;
+		return Layout.of(ui.view().cardY(0), mobs.size() > 1, mob.canFeed()).backY();
 	}
 }

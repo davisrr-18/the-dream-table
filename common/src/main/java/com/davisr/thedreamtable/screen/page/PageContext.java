@@ -228,13 +228,17 @@ public final class PageContext {
 	}
 
 	public void chipAt(String stableKey, DrawContext context, Text label, int x, int y, int width, int height, int mouseX, int mouseY) {
+		chipAt(stableKey, context, label, x, y, width, height, mouseX, mouseY, false);
+	}
+
+	public void chipAt(String stableKey, DrawContext context, Text label, int x, int y, int width, int height, int mouseX, int mouseY, boolean selected) {
 		int index = controlIndex++;
 		ControlId id = ControlId.of("page." + pageId, stableKey == null ? Integer.toString(index) : stableKey);
 		UiRect bounds = new UiRect(x, y, width, height);
-		controls.add(new ControlSpec(id, ControlGroup.CONTENT, bounds, label, Text.empty(), true, false, Text.empty(), y, bounds.x()));
+		controls.add(new ControlSpec(id, ControlGroup.CONTENT, bounds, label, Text.empty(), true, selected, Text.empty(), y, bounds.x()));
 		controlActions.put(id, () -> page.click(bounds.x() + bounds.width() / 2.0, bounds.y() + bounds.height() / 2.0));
 		boolean hit = view.hit(mouseX, mouseY, bounds.x(), bounds.y(), bounds.width(), bounds.height());
-		painter.chip(context, label, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hit);
+		painter.chip(context, label, bounds.x(), bounds.y(), bounds.width(), bounds.height(), hit, selected);
 		focusRing(context, id, bounds.x(), bounds.y(), bounds.width(), bounds.height());
 	}
 

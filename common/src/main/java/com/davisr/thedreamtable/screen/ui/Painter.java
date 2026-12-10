@@ -165,10 +165,51 @@ public final class Painter {
 		fitted(context, label, x + 8, y + 10, w - 16, color, true);
 	}
 
-	/** A small button, {@code height} pixels tall, for filters and sorting. */
+	/** A small button, {@code height} pixels tall, for filters, sorting and compact choices. */
 	public void chip(DrawContext context, Text label, int x, int y, int width, int height, boolean hovered) {
-		frame(context, x, y, width, height, OUTLINE, hovered ? EDGE_HOVER : EDGE, OUTLINE, hovered ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
-		fitted(context, label, x + 6, y + (height - 8) / 2, width - 12, NAME, true);
+		chip(context, label, x, y, width, height, hovered, false);
+	}
+
+	/** A small button that uses the selected card ring when chosen. */
+	public void chip(DrawContext context, Text label, int x, int y, int width, int height, boolean hovered, boolean selected) {
+		if (selected) {
+			ring(context, x, y, width, height, SELECTED_OUTER);
+			ring(context, x + 1, y + 1, width - 2, height - 2, SELECTED_EDGE);
+			ring(context, x + 2, y + 2, width - 4, height - 4, SELECTED_INNER);
+			context.fill(x + 3, y + 3, x + width - 3, y + height - 3, CARD_HIGHLIGHT);
+			context.fill(x + 4, y + 4, x + width - 4, y + height - 4, CARD_FILL_SELECTED);
+		} else {
+			frame(context, x, y, width, height, OUTLINE, hovered ? EDGE_HOVER : EDGE, OUTLINE, hovered ? CARD_FILL_HOVER : CARD_FILL, CARD_SHADE, CARD_HIGHLIGHT);
+		}
+		fitted(context, label, x + 5, y + (height - 8) / 2, Math.max(0, width - 10), NAME, true);
+	}
+
+	/** A framed block with a title band at the top: title on the left, optional status on the right. */
+	public void section(DrawContext context, int x, int y, int width, int height, int headerHeight, Text title, Text status) {
+		ring(context, x, y, width, height, OUTLINE);
+		ring(context, x + 1, y + 1, width - 2, height - 2, EDGE);
+		context.fill(x + 2, y + 2, x + width - 2, y + height - 2, CARD_FILL);
+		context.fill(x + 2, y + 2, x + width - 2, y + headerHeight, CARD_FILL_SELECTED);
+		context.fill(x + 2, y + headerHeight, x + width - 2, y + headerHeight + 1, EDGE);
+
+		int textX = x + 7;
+		int textWidth = Math.max(0, width - 14);
+		int textY = y + 2 + (headerHeight - 2 - 8) / 2;
+		if (status == null || status.getString().isEmpty()) {
+			fitted(context, title, textX, textY, textWidth, ACCENT, false);
+			return;
+		}
+		int titleNeed = text.getWidth(title);
+		int statusNeed = text.getWidth(status);
+		if (titleNeed + 6 + statusNeed <= textWidth) {
+			fitted(context, title, textX, textY, titleNeed, ACCENT, false);
+			fitted(context, status, textX + textWidth - statusNeed, textY, statusNeed, HINT, false);
+		} else {
+			int titleWidth = Math.min(titleNeed, Math.max(0, textWidth / 2 - 3));
+			int statusWidth = Math.max(0, textWidth - titleWidth - 6);
+			fitted(context, title, textX, textY, titleWidth, ACCENT, false);
+			fitted(context, status, textX + textWidth - statusWidth, textY, statusWidth, HINT, false);
+		}
 	}
 
 	/**

@@ -1,0 +1,119 @@
+package com.davisr.thedreamtable.screen.page;
+
+import com.davisr.thedreamtable.GameSetup;
+import com.davisr.thedreamtable.farm.FarmMobs;
+import com.davisr.thedreamtable.screen.ui.Viewport;
+import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
+//? if <1.21 {
+//?} else {
+import net.minecraft.component.DataComponentTypes;
+//?}
+import net.minecraft.inventory.SimpleInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableTextContent;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import static com.davisr.thedreamtable.screen.ui.Theme.BUTTON_HEIGHT;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class FarmControlsPageLayoutTest {
+	@BeforeAll
+	static void bootstrap() {
+		GameSetup.bootstrap();
+	}
+
+	@Test
+	void blocksAndRowsStackWithoutOverlap() {
+		FarmControlsPage.Layout full = FarmControlsPage.Layout.of(20, true, true);
+		assertTrue(full.barY() >= full.mobsTop() + FarmControlsPage.HEADER_HEIGHT + 1);
+		assertTrue(full.kindY() >= full.barY() + FarmControlsPage.BAR_HEIGHT);
+		assertTrue(full.buyAmountY() >= full.kindY() + FarmControlsPage.ROW_HEIGHT);
+		assertTrue(full.buyButtonY() >= full.buyAmountY() + FarmControlsPage.ROW_HEIGHT);
+		assertTrue(full.mobsTop() + full.mobsHeight() >= full.buyButtonY() + BUTTON_HEIGHT);
+		assertEquals(full.mobsTop() + full.mobsHeight() + FarmControlsPage.SECTION_GAP, full.foodTop());
+		assertTrue(full.feedAmountY() >= full.foodTop() + FarmControlsPage.HEADER_HEIGHT + 1);
+		assertTrue(full.feedButtonY() >= full.feedAmountY() + FarmControlsPage.ROW_HEIGHT);
+		assertTrue(full.foodTop() + full.foodHeight() >= full.feedButtonY() + BUTTON_HEIGHT);
+		assertEquals(full.foodTop() + full.foodHeight() + FarmControlsPage.SECTION_GAP, full.backY());
+
+		FarmControlsPage.Layout oneKindNoFood = FarmControlsPage.Layout.of(20, false, false);
+		assertEquals(-1, oneKindNoFood.kindY());
+		assertEquals(-1, oneKindNoFood.foodTop());
+		assertTrue(oneKindNoFood.mobsHeight() < full.mobsHeight());
+		assertEquals(oneKindNoFood.mobsTop() + oneKindNoFood.mobsHeight() + FarmControlsPage.SECTION_GAP, oneKindNoFood.backY());
+	}
+
+	@Test
+	void threeKindButtonsAndStepperFitInCompactGui() {
+		Viewport compact = new Viewport();
+		compact.layout(ScreenGeometry.calculate(416, 240, 0, false), 0, 300);
+		int innerX = compact.flowX() + FarmControlsPage.BOX_INSET;
+		int innerWidth = compact.flowWidth() - FarmControlsPage.BOX_INSET * 2;
+
+		int x0 = FarmControlsPage.kindX(innerX, innerWidth, 3, 0);
+		int w0 = FarmControlsPage.kindWidth(innerWidth, 3, 0);
+		int x1 = FarmControlsPage.kindX(innerX, innerWidth, 3, 1);
+		int w1 = FarmControlsPage.kindWidth(innerWidth, 3, 1);
+		int x2 = FarmControlsPage.kindX(innerX, innerWidth, 3, 2);
+		int w2 = FarmControlsPage.kindWidth(innerWidth, 3, 2);
+		assertEquals(innerX, x0);
+		assertEquals(x0 + w0 + FarmControlsPage.KIND_GAP, x1);
+		assertEquals(x1 + w1 + FarmControlsPage.KIND_GAP, x2);
+		assertEquals(innerX + innerWidth, x2 + w2);
+		assertTrue(w0 >= 40 && w1 >= 40 && w2 >= 40);
+
+		int minusX = FarmControlsPage.minusX(innerX, innerWidth);
+		int valueX = FarmControlsPage.valueX(innerX, innerWidth);
+		int plusX = FarmControlsPage.plusX(innerX, innerWidth);
+		assertTrue(minusX - FarmControlsPage.INNER_GAP - innerX >= 60, "room left for the amount label in compact GUI");
+		assertEquals(minusX + FarmControlsPage.STEP_WIDTH + FarmControlsPage.STEP_GAP, valueX);
+		assertEquals(valueX + FarmControlsPage.VALUE_WIDTH + FarmControlsPage.STEP_GAP, plusX);
+		assertEquals(innerX + innerWidth, plusX + FarmControlsPage.STEP_WIDTH);
+	}
+
+	@Test
+	void buyAmountWrapsBothWays() {
+		assertEquals(16, FarmControlsPage.stepAmount(1, -1, 16));
+		assertEquals(2, FarmControlsPage.stepAmount(1, 1, 16));
+		assertEquals(1, FarmControlsPage.stepAmount(16, 1, 16));
+	}
+
+	@Test
+	void heldCountsOnlyPlainStacksOfThePriceItem() {
+		SimpleInventory inventory = new SimpleInventory(4);
+		inventory.setStack(0, new ItemStack(Items.WHEAT, 24));
+		inventory.setStack(1, named(new ItemStack(Items.WHEAT, 16)));
+		inventory.setStack(2, new ItemStack(Items.WHEAT, 16));
+		inventory.setStack(3, new ItemStack(Items.CARROT, 32));
+		assertEquals(40, FarmControlsPage.held(inventory, Items.WHEAT));
+		assertEquals(32, FarmControlsPage.held(inventory, Items.CARROT));
+		assertEquals(0, FarmControlsPage.held(inventory, Items.EMERALD));
+	}
+
+	@Test
+	void detailLinesCoverSurvivalCreativeAndBabyPlural() {
+		assertEquals("gui.the_dream_table.controls_buy_cost", key(FarmControlsPage.buyDetail(FarmMobs.Mob.COW, 2, 40, false)));
+		assertEquals("gui.the_dream_table.controls_free", key(FarmControlsPage.buyDetail(FarmMobs.Mob.COW, 2, 0, true)));
+		assertEquals("gui.the_dream_table.controls_feed_cost_one", key(FarmControlsPage.feedDetail(FarmMobs.Mob.COW, 2, false)));
+		assertEquals("gui.the_dream_table.controls_feed_cost", key(FarmControlsPage.feedDetail(FarmMobs.Mob.COW, 4, false)));
+		assertEquals("gui.the_dream_table.controls_feed_free_one", key(FarmControlsPage.feedDetail(FarmMobs.Mob.COW, 2, true)));
+		assertEquals("gui.the_dream_table.controls_feed_free", key(FarmControlsPage.feedDetail(FarmMobs.Mob.COW, 4, true)));
+	}
+
+	private static String key(Text text) {
+		return ((TranslatableTextContent) text.getContent()).getKey();
+	}
+
+	private static ItemStack named(ItemStack stack) {
+		//? if <1.21 {
+		/*stack.setCustomName(Text.literal("Special"));
+		*///?} else {
+		stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Special"));
+		//?}
+		return stack;
+	}
+}
