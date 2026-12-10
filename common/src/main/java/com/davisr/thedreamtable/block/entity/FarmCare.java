@@ -1,6 +1,10 @@
 package com.davisr.thedreamtable.block.entity;
 
+import com.davisr.thedreamtable.DreamTableConfig;
 import com.davisr.thedreamtable.network.TableNoticePayload;
+import com.davisr.thedreamtable.farm.FarmMobs;
+import com.davisr.thedreamtable.farm.FarmStep;
+import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.farm.FarmAreas;
 import com.davisr.thedreamtable.farm.FarmDismantler;
 import com.davisr.thedreamtable.farm.FarmKey;
@@ -9,12 +13,26 @@ import com.davisr.thedreamtable.farm.FarmOperation;
 import com.davisr.thedreamtable.farm.FarmSite;
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
+import net.minecraft.block.BeehiveBlock;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.entity.BeehiveBlockEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.mob.ZombieEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.Difficulty;
+//? if >=1.21.11 {
+/*import net.minecraft.entity.SpawnReason;
+*///?}
 
 import java.util.BitSet;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -104,6 +122,121 @@ public final class FarmCare {
 		session.table().startDismantling(job);
 		TableNoticePayload.info(player, Text.translatable("gui.the_dream_table.taking_down"));
 		return true;
+	}
+
+	/**
+	 * Spawns up to {@code count} of a mob inside a finished farm and takes its price from the player's inventory, free in
+	 * Creative. The farm's limit counts the mobs of that kind already in it, so buying again only replaces the lost ones.
+	 */
+	public static void addMobs(TableSession session, ServerPlayerEntity player, FarmLoader.Located farm, FarmMobs.Mob mob, int count) {
+		if (!DreamTableConfig.addFarmMobs()) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_off"));
+			return;
+		}
+		if (farm.farm().operation() != FarmOperation.READY) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.repair_busy"));
+			return;
+		}
+		FarmTemplate template = checked(session, player, farm);
+		if (template == null || count <= 0 || !mob.farmId().equals(FarmTemplates.baseId(template.id()))) {
+			return;
+		}
+		ServerWorld world = farm.world();
+		if (mob == FarmMobs.Mob.ZOMBIE && world.getDifficulty() == Difficulty.PEACEFUL) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_peaceful"));
+			return;
+		}
+		FarmSite site = farm.farm().site();
+		List<BlockPos> spots = FarmMobs.spots(template, mob).stream()
+				.map(spot -> site.target(template, FarmStep.block(spot.getX(), spot.getY(), spot.getZ(), Blocks.AIR.getDefaultState(), null, null)))
+				.toList();
+		if (spots.isEmpty()) {
+			return;
+		}
+		if (!spots.stream().allMatch(world::isChunkLoaded)) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_unloaded"));
+			return;
+		}
+		// Babies don't count: a working farm is full of them, and they must not keep the player from replacing the adults.
+		int present = world.getEntitiesByType(mob.type(), site.footprint(template).expand(2.0),
+				entity -> entity.isAlive() && !(entity instanceof LivingEntity living && living.isBaby())).size();
+		if (mob == FarmMobs.Mob.BEE) {
+			present += beesInNests(world, template, site);
+		}
+		int wanted = Math.min(count, mob.max() - present);
+		if (wanted <= 0) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_full", mob.max(), mob.type().getName()));
+			return;
+		}
+		boolean free = player.isCreative();
+		int cost = wanted * mob.price();
+		if (!free && held(player, mob) < cost) {
+			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_missing", cost, mob.item().getName()));
+			return;
+		}
+		int spawned = 0;
+		for (int index = 0; index < wanted; index++) {
+			if (spawnMob(world, mob, spots.get((present + index) % spots.size()))) {
+				spawned++;
+			}
+		}
+		if (!free) {
+			take(player, mob, spawned * mob.price());
+		}
+		TableNoticePayload.info(player, Text.translatable("gui.the_dream_table.mobs_added", spawned, mob.type().getName()));
+	}
+
+	/** Bees resting in a nest are data of the block, not entities in the world, so they are counted from the nests. */
+	private static int beesInNests(ServerWorld world, FarmTemplate template, FarmSite site) {
+		int bees = 0;
+		for (FarmStep step : template.steps()) {
+			if (!step.isEntity() && step.state() != null && step.state().getBlock() instanceof BeehiveBlock
+					&& world.getBlockEntity(site.target(template, step)) instanceof BeehiveBlockEntity nest) {
+				bees += nest.getBeeCount();
+			}
+		}
+		return bees;
+	}
+
+	private static boolean spawnMob(ServerWorld world, FarmMobs.Mob mob, BlockPos spot) {
+		//? if <1.21.11 {
+		Entity entity = mob.type().create(world);
+		//?} else {
+		/*Entity entity = mob.type().create(world, SpawnReason.EVENT);
+		*///?}
+		if (!(entity instanceof MobEntity living)) {
+			return false;
+		}
+		living.setPosition(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+		living.setPersistent();
+		if (living instanceof ZombieEntity zombie) {
+			zombie.setBaby(false);
+		}
+		return world.spawnEntity(living);
+	}
+
+	/** How many of the price's item the player carries; renamed or otherwise changed stacks are never taken. */
+	private static int held(ServerPlayerEntity player, FarmMobs.Mob mob) {
+		int total = 0;
+		for (int slot = 0; slot < player.getInventory().size(); slot++) {
+			ItemStack stack = player.getInventory().getStack(slot);
+			if (stack.isOf(mob.item()) && MaterialLedger.plain(stack)) {
+				total += stack.getCount();
+			}
+		}
+		return total;
+	}
+
+	private static void take(ServerPlayerEntity player, FarmMobs.Mob mob, int amount) {
+		for (int slot = 0; slot < player.getInventory().size() && amount > 0; slot++) {
+			ItemStack stack = player.getInventory().getStack(slot);
+			if (stack.isOf(mob.item()) && MaterialLedger.plain(stack)) {
+				int taken = Math.min(amount, stack.getCount());
+				stack.decrement(taken);
+				amount -= taken;
+			}
+		}
+		player.getInventory().markDirty();
 	}
 
 	/**

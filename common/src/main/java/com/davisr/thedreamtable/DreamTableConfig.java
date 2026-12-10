@@ -23,6 +23,7 @@ public final class DreamTableConfig {
 	private static final String FARM_PROTECTION = "farm_protection_enabled";
 	private static final String TABLE_BREAK_GUARD = "table_break_guard_enabled";
 	private static final String SHOW_OTHER_FARMS = "show_other_farms_enabled";
+	private static final String ADD_MOBS = "add_farm_mobs_enabled";
 	public static final int MAX_LOADED_DEFAULT = 3;
 	public static final int MAX_LOADED_LIMIT = 16;
 
@@ -33,6 +34,7 @@ public final class DreamTableConfig {
 	private static volatile boolean farmProtection = true;
 	private static volatile boolean tableBreakGuard = true;
 	private static volatile boolean showOtherFarms = true;
+	private static volatile boolean addFarmMobs = true;
 
 	private DreamTableConfig() {
 	}
@@ -71,6 +73,11 @@ public final class DreamTableConfig {
 		return showOtherFarms;
 	}
 
+	/** Whether players may buy the mobs of their finished farms. */
+	public static boolean addFarmMobs() {
+		return addFarmMobs;
+	}
+
 	public static void load() {
 		load(Platform.paths().configDir().resolve(FILE));
 	}
@@ -94,6 +101,7 @@ public final class DreamTableConfig {
 		farmProtection = flag(properties, FARM_PROTECTION, true);
 		tableBreakGuard = flag(properties, TABLE_BREAK_GUARD, true);
 		showOtherFarms = flag(properties, SHOW_OTHER_FARMS, true);
+		addFarmMobs = flag(properties, ADD_MOBS, true);
 		if (readFailed) {
 			return;
 		}
@@ -104,6 +112,7 @@ public final class DreamTableConfig {
 		properties.setProperty(FARM_PROTECTION, Boolean.toString(farmProtection));
 		properties.setProperty(TABLE_BREAK_GUARD, Boolean.toString(tableBreakGuard));
 		properties.setProperty(SHOW_OTHER_FARMS, Boolean.toString(showOtherFarms));
+		properties.setProperty(ADD_MOBS, Boolean.toString(addFarmMobs));
 		try {
 			Files.createDirectories(path.getParent());
 			try (Writer writer = Files.newBufferedWriter(path)) {
@@ -113,7 +122,8 @@ public final class DreamTableConfig {
 						+ DELIVER_NEARBY + ": let players deliver materials from chests, barrels and shulker boxes within 6 blocks of the table (only vanilla locks and claim mods' break checks keep a container out). "
 						+ FARM_PROTECTION + ": let players stop others from breaking the structure of their finished farms. "
 						+ TABLE_BREAK_GUARD + ": keep a table that holds another player's delivered materials or build from being broken by anyone but that player or an operator; false lets anyone break it (an escape for tables of players who never return). "
-						+ SHOW_OTHER_FARMS + ": let players outline other players' farm areas near them; false stops the server from sending them (privacy).");
+						+ SHOW_OTHER_FARMS + ": let players outline other players' farm areas near them; false stops the server from sending them (privacy). "
+						+ ADD_MOBS + ": let players buy the mobs a finished farm needs, like villagers.");
 			}
 		} catch (IOException exception) {
 			TheDreamTableMod.LOGGER.warn("Could not write {}", path, exception);

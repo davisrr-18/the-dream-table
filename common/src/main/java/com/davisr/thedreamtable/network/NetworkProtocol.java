@@ -8,7 +8,7 @@ package com.davisr.thedreamtable.network;
  * ({@code FabricHandshake}).
  */
 public final class NetworkProtocol {
-	public static final String VERSION = "6";
+	public static final String VERSION = "7";
 
 	private NetworkProtocol() {
 	}

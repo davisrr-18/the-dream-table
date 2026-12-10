@@ -65,10 +65,10 @@ class FabricHandshakeTest {
 		//?}
 	}
 
-	/** Version 6 added the production fields to the farm details payload. */
+	/** Version 7 added the payload that buys a finished farm's mobs. */
 	@Test
 	void theProtocolVersionIsPinned() {
-		assertEquals("6", NetworkProtocol.VERSION);
+		assertEquals("7", NetworkProtocol.VERSION);
 	}
 
 	@Test

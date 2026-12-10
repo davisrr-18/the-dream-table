@@ -3,6 +3,8 @@ package com.davisr.thedreamtable.client;
 import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.farm.FarmListing;
 import com.davisr.thedreamtable.farm.FarmLoader;
+import com.davisr.thedreamtable.farm.FarmMobs;
+import com.davisr.thedreamtable.network.AddFarmMobsPayload;
 import com.davisr.thedreamtable.network.FarmCarePayload;
 import com.davisr.thedreamtable.network.FarmActionResultPayload;
 import com.davisr.thedreamtable.network.TableNoticePayload;
@@ -228,6 +230,12 @@ public final class LoadedFarmsView {
 	}
 
 	/** Repairs, takes down, or forgets exactly this farm even if the server's list changed since it was drawn. */
+	public static void addMobs(BlockPos table, String key, FarmMobs.Mob mob, int count) {
+		if (Platform.clientNetwork().canSend(AddFarmMobsPayload.ID)) {
+			Platform.clientNetwork().send(new AddFarmMobsPayload(table, key, mob, count));
+		}
+	}
+
 	public static void care(BlockPos table, String key, FarmCarePayload.Action action) {
 		if (Platform.clientNetwork().canSend(FarmCarePayload.ID)) {
 			Platform.clientNetwork().send(new FarmCarePayload(table, key, action));
