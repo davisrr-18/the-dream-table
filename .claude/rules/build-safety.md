@@ -1,7 +1,7 @@
 ---
-description: Rules that keep farm building, clearing and dismantling safe
-globs: common/src/main/java/com/davisr/thedreamtable/farm/**/*.java,common/src/main/java/com/davisr/thedreamtable/block/**/*.java
-alwaysApply: false
+paths:
+  - "common/src/main/java/com/davisr/thedreamtable/farm/**/*.java"
+  - "common/src/main/java/com/davisr/thedreamtable/block/**/*.java"
 ---
 
 # Build safety

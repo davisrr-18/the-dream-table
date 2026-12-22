@@ -1,7 +1,7 @@
 ---
-description: Look and behavior of the table menu and hologram
-globs: common/src/main/java/com/davisr/thedreamtable/screen/**/*.java,common/src/main/java/com/davisr/thedreamtable/client/**/*.java
-alwaysApply: false
+paths:
+  - "common/src/main/java/com/davisr/thedreamtable/screen/**/*.java"
+  - "common/src/main/java/com/davisr/thedreamtable/client/**/*.java"
 ---
 
 # UI style

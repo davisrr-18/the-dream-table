@@ -1,7 +1,6 @@
 ---
-description: Java code style for The Dream Table
-globs: **/*.java
-alwaysApply: false
+paths:
+  - "**/*.java"
 ---
 
 # Code style

@@ -1,13 +1,7 @@
----
-description: Package layout and where new code belongs
-globs: common/src/main/java/**/*.java,fabric/src/main/java/**/*.java,neoforge/src/main/java/**/*.java,forge/src/main/java/**/*.java
-alwaysApply: false
----
-
 # Architecture
 
 ## Version tree
-- One tree for every Minecraft version (Stonecutter 0.9.8, branched layout, Groovy, `stonecutter.gradle` + `settings.gradle`). Sources stay in `<branch>/src/` and are written for the active version (`stonecutter.active`, committed as 1.21.1); the other versions' code sits in `//? if` comment blocks (`code-style.mdc`). Each `:<branch>:<minecraft>` project lives in `<branch>/versions/<minecraft>/`, where Stonecutter writes that version's sources before compiling; the root `:<minecraft>` nodes only hold `versions/<minecraft>/gradle.properties`.
+- One tree for every Minecraft version (Stonecutter 0.9.8, branched layout, Groovy, `stonecutter.gradle` + `settings.gradle`). Sources stay in `<branch>/src/` and are written for the active version (`stonecutter.active`, committed as 1.21.1); the other versions' code sits in `//? if` comment blocks (`.claude/rules/code-style.md`). Each `:<branch>:<minecraft>` project lives in `<branch>/versions/<minecraft>/`, where Stonecutter writes that version's sources before compiling; the root `:<minecraft>` nodes only hold `versions/<minecraft>/gradle.properties`.
 - `gradle/node.gradle` is the shared node setup (repositories, Java level, resource expansion), applied by each branch's `build.gradle`; `gradle/loader.gradle` is the shared loader setup (common bundled into the jar, client run, manifest expansion, sources jar, `releaseJar`), applied by each loader's `build.gradle` after its architectury block. Each branch has its own Maven group, so `:common:1.21.1` and `:fabric:1.21.1` never resolve to each other.
 - Per-version resources live in `<branch>/versions/<minecraft>/src/main/resources` (recipes, Forge `pack.mcmeta`, the 1.21.11 item model) and override the shared ones. Manifests and the mixin config take the version's values from `versions/<minecraft>/gradle.properties` (`${minecraft_version}`, `${java_version}`, `${fabric_api_min}`, `${forge_loader_range}`, `${neoforge_range}`, `${minecraft_range}`). The 1.20.1 common build renames the singular data folders (`tags/block`, `loot_table`, `recipe`) to the plural ones; on 1.21.9+ it renames the key category lang key.
 - `:common`'s `verifyNoLoaderImports` and `verifyRootLocale` read the node's generated sources, so they check every version.
