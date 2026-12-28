@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "the_dream_table_gametest",
+	"version": "1.0.0",
+	"name": "The Dream Table GameTests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": [
+			"com.davisr.thedreamtable.farm.StructuresGameTest"
+		]
+	},
+	"depends": {
+		"the_dream_table": "*"
+	}
+}

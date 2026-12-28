@@ -42,3 +42,28 @@ test {
 	workingDir = layout.buildDirectory.dir("test-run").get().asFile
 	doFirst { workingDir.mkdirs() }
 }
+
+if (stonecutter.current.version == '1.21.1') {
+	sourceSets {
+		gametest {
+			compileClasspath += main.compileClasspath + main.output
+			runtimeClasspath += main.runtimeClasspath + main.output
+		}
+	}
+	configurations {
+		gametestCompileClasspath.extendsFrom common
+		gametestRuntimeClasspath.extendsFrom common
+	}
+	loom {
+		runs {
+			gametest {
+				server()
+				name = "Game Test"
+				vmArg "-Dfabric-api.gametest"
+				vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('gametest-report.xml').get().asFile.absolutePath}"
+				runDir "build/gametest"
+				source sourceSets.gametest
+			}
+		}
+	}
+}
