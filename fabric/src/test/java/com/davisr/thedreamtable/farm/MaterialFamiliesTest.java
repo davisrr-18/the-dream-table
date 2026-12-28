@@ -69,4 +69,39 @@ class MaterialFamiliesTest {
 		assertEquals(Items.DEEPSLATE_BRICK_WALL, swaps.get(Items.COBBLESTONE_WALL));
 		assertTrue(MaterialFamilies.familyIds(tower).contains("cobblestone"));
 	}
+
+	@Test
+	void swapsGlassFamilyAcrossGlassBlocksAndPanes() {
+		FarmTemplate greenhouse = FarmTemplate.of("greenhouse", List.of(
+				FarmStep.block(0, 0, 0, Blocks.GLASS.getDefaultState(), Items.GLASS),
+				FarmStep.block(1, 0, 0, Blocks.GLASS_PANE.getDefaultState(), Items.GLASS_PANE)
+		));
+		MaterialFamilies.Family glass = MaterialFamilies.familyOf(Items.GLASS);
+		MaterialFamilies.Family cyanGlass = MaterialFamilies.familyOf(Items.CYAN_STAINED_GLASS);
+		Map<Item, Item> swaps = MaterialFamilies.swapsFor(greenhouse, glass, cyanGlass);
+		assertEquals(2, swaps.size());
+		assertEquals(Items.CYAN_STAINED_GLASS, swaps.get(Items.GLASS));
+		assertEquals(Items.CYAN_STAINED_GLASS_PANE, swaps.get(Items.GLASS_PANE));
+		assertTrue(MaterialFamilies.familyIds(greenhouse).contains("glass"));
+	}
+
+	@Test
+	void swapsColorFamilyAcrossWoolCarpetConcreteTerracottaAndBeds() {
+		FarmTemplate room = FarmTemplate.of("room", List.of(
+				FarmStep.block(0, 0, 0, Blocks.WHITE_WOOL.getDefaultState(), Items.WHITE_WOOL),
+				FarmStep.block(1, 0, 0, Blocks.WHITE_CARPET.getDefaultState(), Items.WHITE_CARPET),
+				FarmStep.block(2, 0, 0, Blocks.WHITE_CONCRETE.getDefaultState(), Items.WHITE_CONCRETE),
+				FarmStep.block(3, 0, 0, Blocks.WHITE_TERRACOTTA.getDefaultState(), Items.WHITE_TERRACOTTA),
+				FarmStep.block(4, 0, 0, Blocks.WHITE_BED.getDefaultState(), Items.WHITE_BED)
+		));
+		MaterialFamilies.Family white = MaterialFamilies.familyOf(Items.WHITE_WOOL);
+		MaterialFamilies.Family blue = MaterialFamilies.familyOf(Items.BLUE_WOOL);
+		Map<Item, Item> swaps = MaterialFamilies.swapsFor(room, white, blue);
+		assertEquals(5, swaps.size());
+		assertEquals(Items.BLUE_WOOL, swaps.get(Items.WHITE_WOOL));
+		assertEquals(Items.BLUE_CARPET, swaps.get(Items.WHITE_CARPET));
+		assertEquals(Items.BLUE_CONCRETE, swaps.get(Items.WHITE_CONCRETE));
+		assertEquals(Items.BLUE_TERRACOTTA, swaps.get(Items.WHITE_TERRACOTTA));
+		assertEquals(Items.BLUE_BED, swaps.get(Items.WHITE_BED));
+	}
 }

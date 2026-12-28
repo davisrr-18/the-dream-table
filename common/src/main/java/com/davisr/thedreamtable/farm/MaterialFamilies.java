@@ -14,17 +14,19 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Groups wood and stone building palettes so players can swap an entire family (e.g. Oak -> Spruce, Cobblestone ->
- * Deepslate Bricks) in one click. Every candidate replacement is still checked through {@link MaterialSwaps#options}.
+ * Groups wood, stone, glass and dyed color palettes so players can swap an entire material family (e.g. Oak -> Spruce,
+ * Stone Bricks -> Deepslate Bricks, Glass -> Black Stained Glass, White -> Blue) in one click. Every candidate
+ * replacement is still checked through {@link MaterialSwaps#options}.
  */
 public final class MaterialFamilies {
 	public enum Kind {
 		WOOD,
-		STONE
+		STONE,
+		GLASS,
+		COLOR
 	}
 
 	public record Family(String id, Kind kind, Item icon, String prefix, String blockPath, String singularPrefix) {
-		/** Whether this family's icon block exists in the running Minecraft version. */
 		boolean available() {
 			return icon != Items.AIR;
 		}
@@ -42,12 +44,25 @@ public final class MaterialFamilies {
 			"block", "stairs", "slab", "wall", "button", "pressure_plate"
 	};
 
+	private static final String[] GLASS_PARTS = {
+			"glass", "pane"
+	};
+
+	private static final String[] COLOR_PARTS = {
+			"wool", "carpet", "concrete", "terracotta", "bed"
+	};
+
+	private static final String[] DYE_COLORS = {
+			"white", "light_gray", "gray", "black", "brown", "red", "orange", "yellow",
+			"lime", "green", "cyan", "light_blue", "blue", "purple", "magenta", "pink"
+	};
+
 	private static List<Family> cached;
 
 	private MaterialFamilies() {
 	}
 
-	/** Every wood and stone family available in this Minecraft version. */
+	/** Every wood, stone, glass and color family available in this Minecraft version. */
 	public static synchronized List<Family> all() {
 		if (cached != null) {
 			return cached;
@@ -67,22 +82,51 @@ public final class MaterialFamilies {
 		addWood(list, "warped", "warped_planks");
 
 		addStone(list, "cobblestone", "cobblestone", "cobblestone");
+		addStone(list, "mossy_cobblestone", "mossy_cobblestone", "mossy_cobblestone");
 		addStone(list, "stone", "stone", "stone");
+		addStone(list, "smooth_stone", "smooth_stone", "smooth_stone");
 		addStone(list, "stone_bricks", "stone_bricks", "stone_brick");
+		addStone(list, "mossy_stone_bricks", "mossy_stone_bricks", "mossy_stone_brick");
+		addStone(list, "granite", "granite", "granite");
+		addStone(list, "polished_granite", "polished_granite", "polished_granite");
+		addStone(list, "diorite", "diorite", "diorite");
+		addStone(list, "polished_diorite", "polished_diorite", "polished_diorite");
+		addStone(list, "andesite", "andesite", "andesite");
+		addStone(list, "polished_andesite", "polished_andesite", "polished_andesite");
 		addStone(list, "cobbled_deepslate", "cobbled_deepslate", "cobbled_deepslate");
 		addStone(list, "polished_deepslate", "polished_deepslate", "polished_deepslate");
 		addStone(list, "deepslate_bricks", "deepslate_bricks", "deepslate_brick");
 		addStone(list, "deepslate_tiles", "deepslate_tiles", "deepslate_tile");
+		addStone(list, "tuff", "tuff", "tuff");
+		addStone(list, "polished_tuff", "polished_tuff", "polished_tuff");
+		addStone(list, "tuff_bricks", "tuff_bricks", "tuff_brick");
 		addStone(list, "blackstone", "blackstone", "blackstone");
+		addStone(list, "polished_blackstone", "polished_blackstone", "polished_blackstone");
 		addStone(list, "polished_blackstone_bricks", "polished_blackstone_bricks", "polished_blackstone_brick");
 		addStone(list, "bricks", "bricks", "brick");
 		addStone(list, "mud_bricks", "mud_bricks", "mud_brick");
 		addStone(list, "sandstone", "sandstone", "sandstone");
+		addStone(list, "smooth_sandstone", "smooth_sandstone", "smooth_sandstone");
 		addStone(list, "red_sandstone", "red_sandstone", "red_sandstone");
+		addStone(list, "smooth_red_sandstone", "smooth_red_sandstone", "smooth_red_sandstone");
 		addStone(list, "prismarine", "prismarine", "prismarine");
+		addStone(list, "prismarine_bricks", "prismarine_bricks", "prismarine_brick");
+		addStone(list, "dark_prismarine", "dark_prismarine", "dark_prismarine");
 		addStone(list, "nether_bricks", "nether_bricks", "nether_brick");
+		addStone(list, "red_nether_bricks", "red_nether_bricks", "red_nether_brick");
 		addStone(list, "quartz_block", "quartz_block", "quartz");
+		addStone(list, "smooth_quartz", "smooth_quartz", "smooth_quartz");
 		addStone(list, "purpur_block", "purpur_block", "purpur");
+		addStone(list, "end_stone_bricks", "end_stone_bricks", "end_stone_brick");
+
+		addGlass(list, "glass", "glass", "glass_pane");
+		addGlass(list, "tinted_glass", "tinted_glass", "");
+		for (String color : DYE_COLORS) {
+			addGlass(list, color + "_stained_glass", color + "_stained_glass", color + "_stained_glass_pane");
+		}
+		for (String color : DYE_COLORS) {
+			addColor(list, color);
+		}
 		cached = List.copyOf(list);
 		return cached;
 	}
@@ -152,9 +196,15 @@ public final class MaterialFamilies {
 			return null;
 		}
 		String path = id.getPath();
-		String[] parts = family.kind() == Kind.WOOD ? WOOD_PARTS : STONE_PARTS;
+		String[] parts = switch (family.kind()) {
+			case WOOD -> WOOD_PARTS;
+			case STONE -> STONE_PARTS;
+			case GLASS -> GLASS_PARTS;
+			case COLOR -> COLOR_PARTS;
+		};
 		for (String role : parts) {
-			if (path.equals(pathForRole(family, role))) {
+			String expected = pathForRole(family, role);
+			if (expected != null && !expected.isEmpty() && path.equals(expected)) {
 				return role;
 			}
 		}
@@ -163,7 +213,7 @@ public final class MaterialFamilies {
 
 	private static Item itemForRole(Family family, String role) {
 		String path = pathForRole(family, role);
-		if (path == null) {
+		if (path == null || path.isEmpty()) {
 			return null;
 		}
 		Identifier id = Ids.of("minecraft", path);
@@ -175,10 +225,15 @@ public final class MaterialFamilies {
 	}
 
 	private static String pathForRole(Family family, String role) {
-		if (family.kind() == Kind.STONE) {
-			return "block".equals(role) ? family.blockPath() : family.singularPrefix() + "_" + role;
-		}
-		String prefix = family.prefix();
+		return switch (family.kind()) {
+			case STONE -> "block".equals(role) ? family.blockPath() : family.singularPrefix() + "_" + role;
+			case GLASS -> "glass".equals(role) ? family.blockPath() : family.singularPrefix();
+			case COLOR -> family.prefix() + "_" + role;
+			case WOOD -> woodPath(family.prefix(), role);
+		};
+	}
+
+	private static String woodPath(String prefix, String role) {
 		boolean nether = "crimson".equals(prefix) || "warped".equals(prefix);
 		boolean bamboo = "bamboo".equals(prefix);
 		return switch (role) {
@@ -204,12 +259,25 @@ public final class MaterialFamilies {
 		}
 	}
 
+	private static void addGlass(List<Family> list, String id, String glassPath, String panePath) {
+		Item icon = item(glassPath);
+		if (icon != Items.AIR) {
+			list.add(new Family(id, Kind.GLASS, icon, id, glassPath, panePath));
+		}
+	}
+
+	private static void addColor(List<Family> list, String color) {
+		Item icon = item(color + "_wool");
+		if (icon != Items.AIR) {
+			list.add(new Family("color_" + color, Kind.COLOR, icon, color, color + "_wool", color));
+		}
+	}
+
 	private static Item item(String path) {
 		Identifier id = Ids.of("minecraft", path);
 		return Registries.ITEM.containsId(id) ? Registries.ITEM.get(id) : Items.AIR;
 	}
 
-	/** All distinct material items in {@code swaps} keys that belong to a known family; used in tests. */
 	static Set<String> familyIds(FarmTemplate template) {
 		Set<String> ids = new LinkedHashSet<>();
 		for (Detected d : detect(template)) {

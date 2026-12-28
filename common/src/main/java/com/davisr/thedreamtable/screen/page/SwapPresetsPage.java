@@ -111,16 +111,18 @@ public final class SwapPresetsPage implements TablePage {
 			if (cachedDetected.size() > 1) {
 				y = drawSourceSelector(context, view, x, y, width, mouseX, mouseY);
 			}
+			Map<Item, Item> currentSwaps = ui.handler().activeSwaps();
 			for (int i = 0; i < cachedTargets.size(); i++) {
 				TargetOption target = cachedTargets.get(i);
 				int swappable = swappableMatches(template, target.swaps());
 				int cx = view.gridCardX(i);
 				int cy = y + (i / view.columnCount()) * (CARD_HEIGHT + CARD_GAP);
+				boolean activeTarget = allMatched(currentSwaps, target.swaps());
 				Text detail = swappable > 0
 						? Text.translatable("gui.the_dream_table.presets_swap_count", swappable)
 						: Text.translatable("gui.the_dream_table.swap_locked");
 				ui.cardAt("family." + target.family().id(), context, new ItemStack(target.family().icon()), target.family().icon().getName(), detail,
-						cx, cy, CARD_WIDTH, mouseX, mouseY, false, swappable > 0);
+						cx, cy, CARD_WIDTH, mouseX, mouseY, activeTarget, swappable > 0);
 			}
 			int rows = (cachedTargets.size() + view.columnCount() - 1) / view.columnCount();
 			y += rows == 0 ? 0 : rows * CARD_HEIGHT + (rows - 1) * CARD_GAP + SECTION_GAP;
@@ -207,7 +209,7 @@ public final class SwapPresetsPage implements TablePage {
 				if (ui.cardHit(mouseX, mouseY, cx, cy)) {
 					Map<Item, Item> swaps = cachedTargets.get(i).swaps();
 					if (swappableMatches(template, swaps) > 0) {
-						sendSwaps(swaps, false);
+						sendSwaps(swaps, false, false);
 					}
 					return true;
 				}
@@ -239,7 +241,7 @@ public final class SwapPresetsPage implements TablePage {
 					armedDelete = null;
 					Map<Item, Item> resolved = preset.resolve();
 					if (swappableMatches(template, resolved) > 0) {
-						sendSwaps(resolved, false);
+						sendSwaps(resolved, false, true);
 					}
 					return true;
 				}
@@ -266,12 +268,26 @@ public final class SwapPresetsPage implements TablePage {
 		return false;
 	}
 
-	private void sendSwaps(Map<Item, Item> swaps, boolean resetFirst) {
+	private void sendSwaps(Map<Item, Item> swaps, boolean resetFirst, boolean goBack) {
 		ui.actions().click();
 		if (Platform.clientNetwork().canSend(ApplySwapsPayload.ID)) {
 			Platform.clientNetwork().send(new ApplySwapsPayload(ui.handler().getTablePos(), ApplySwapsPayload.encodeItems(swaps), resetFirst));
 		}
-		ui.go(DreamTableScreenHandler.PAGE_MATERIALS, DreamTableScreenHandler.BUTTON_SWAP_PRESETS_BACK);
+		if (goBack) {
+			ui.go(DreamTableScreenHandler.PAGE_MATERIALS, DreamTableScreenHandler.BUTTON_SWAP_PRESETS_BACK);
+		}
+	}
+
+	private static boolean allMatched(Map<Item, Item> active, Map<Item, Item> target) {
+		if (target.isEmpty() || active.isEmpty()) {
+			return false;
+		}
+		for (Map.Entry<Item, Item> entry : target.entrySet()) {
+			if (active.get(entry.getKey()) != entry.getValue()) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private boolean confirmingDelete(String name) {

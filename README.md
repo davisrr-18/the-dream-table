@@ -32,7 +32,7 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 **Farm Controls:** buy the villagers, zombies, bees or animals a finished farm needs, feed them to breed more, and turn an Animal Farm into a Cow, Sheep or Pig Farm.
 
-**Your way:** swap individual materials or whole wood and stone families, save swap presets, change the build speed, pause at any time, and pick a light or dark menu.
+**Your way:** swap individual materials or whole wood, stone, glass and color families, save swap presets, change the build speed, pause at any time, and pick a light or dark menu.
 
 **Multiplayer:** each player has their own project, even at the same table.
 

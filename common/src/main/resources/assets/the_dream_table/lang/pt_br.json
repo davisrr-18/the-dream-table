@@ -592,7 +592,7 @@
 	"gui.the_dream_table.schematic_manage.not_found": "Essa schematic não pode ser editada pela mesa.",
 	"gui.the_dream_table.schematic_manage.failed": "Não foi possível atualizar o arquivo da schematic.",
 	"gui.the_dream_table.presets_button": "Paletas e Presets",
-	"gui.the_dream_table.presets_hint": "Trocar toda uma família de madeira ou pedra",
+	"gui.the_dream_table.presets_hint": "Trocar famílias de madeira, pedra, vidro ou cor",
 	"gui.the_dream_table.swaps_reset_button": "Resetar Tudo",
 	"gui.the_dream_table.swaps_reset_hint": "Restaurar todos os materiais trocados",
 	"gui.the_dream_table.swaps_reset_none": "Nenhuma troca para restaurar",
