@@ -1,8 +1,10 @@
 package com.davisr.thedreamtable.farm;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.block.SlabBlock;
 import net.minecraft.block.BedBlock;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.DispenserBlock;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.TrapdoorBlock;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
@@ -13,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -31,7 +34,9 @@ public final class FarmMobs {
 		BEE("honey", EntityType.BEE, Items.POPPY, 8, 10, null),
 		COW("animal", EntityType.COW, Items.WHEAT, 16, 16, Items.WHEAT),
 		SHEEP("animal", EntityType.SHEEP, Items.WHEAT, 16, 16, Items.WHEAT),
-		PIG("animal", EntityType.PIG, Items.CARROT, 16, 16, Items.CARROT);
+		PIG("animal", EntityType.PIG, Items.CARROT, 16, 16, Items.CARROT),
+		TRADING_VILLAGER("villager_trading_hall", EntityType.VILLAGER, Items.EMERALD, 16, 8, null),
+		WOOL_SHEEP("wool", EntityType.SHEEP, Items.WHEAT, 16, 6, null);
 
 		private final String farmId;
 		private final EntityType<?> type;
@@ -84,6 +89,11 @@ public final class FarmMobs {
 
 		public boolean canFeed() {
 			return food != null;
+		}
+
+		/** Whether each spawn spot is an individual stall that should be filled unoccupied stalls first. */
+		public boolean onePerSpot() {
+			return this == TRADING_VILLAGER || this == WOOL_SHEEP;
 		}
 	}
 
@@ -195,6 +205,18 @@ public final class FarmMobs {
 					.map(step -> new BlockPos(step.x(), step.y(), step.z())).toList();
 			// The adults stand on the chains over the kill chamber. Matched by name: the chain block was renamed in 1.21.9.
 			case COW, SHEEP, PIG -> above(template, step -> Registries.BLOCK.getId(step.state().getBlock()).getPath().endsWith("chain"));
+			// Each trading stall sits directly behind its top trapdoor counter (trapdoors face into the central walkway).
+			case TRADING_VILLAGER -> template.steps().stream()
+					.filter(step -> !step.isEntity() && step.state() != null && step.state().getBlock() instanceof TrapdoorBlock)
+					.map(step -> new BlockPos(step.x(), step.y() - 1, step.z()).offset(step.state().get(TrapdoorBlock.FACING).getOpposite()))
+					.sorted(Comparator.comparingInt(BlockPos::getX).thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ))
+					.toList();
+			// Each sheep pod sits directly in front of its shearing dispenser.
+			case WOOL_SHEEP -> template.steps().stream()
+					.filter(step -> !step.isEntity() && step.state() != null && step.state().getBlock() instanceof DispenserBlock)
+					.map(step -> new BlockPos(step.x(), step.y(), step.z()).offset(step.state().get(DispenserBlock.FACING)))
+					.sorted(Comparator.comparingInt(BlockPos::getX).thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ))
+					.toList();
 		};
 	}
 

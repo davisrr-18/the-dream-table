@@ -53,12 +53,17 @@ final class BlockMatch {
 	 */
 	static boolean stillFarm(BlockState existing, BlockState expected) {
 		return sameShape(existing, expected) || sameFamily(existing, expected, SOIL)
-				|| sameFamily(existing, expected, BAMBOO) || sameFamily(existing, expected, CAULDRON);
+				|| sameFamily(existing, expected, BAMBOO) || sameFamily(existing, expected, CAULDRON)
+				|| sameFamily(existing, expected, KELP) || sameFamily(existing, expected, PUMPKIN_STEM)
+				|| sameFamily(existing, expected, MELON_STEM);
 	}
 
 	private static final Set<Block> SOIL = Set.of(Blocks.FARMLAND, Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.MYCELIUM);
 	private static final Set<Block> BAMBOO = Set.of(Blocks.BAMBOO_SAPLING, Blocks.BAMBOO);
 	private static final Set<Block> CAULDRON = Set.of(Blocks.CAULDRON, Blocks.WATER_CAULDRON, Blocks.LAVA_CAULDRON, Blocks.POWDER_SNOW_CAULDRON);
+	private static final Set<Block> KELP = Set.of(Blocks.KELP, Blocks.KELP_PLANT);
+	private static final Set<Block> PUMPKIN_STEM = Set.of(Blocks.PUMPKIN_STEM, Blocks.ATTACHED_PUMPKIN_STEM);
+	private static final Set<Block> MELON_STEM = Set.of(Blocks.MELON_STEM, Blocks.ATTACHED_MELON_STEM);
 
 	private static boolean sameFamily(BlockState existing, BlockState expected, Set<Block> family) {
 		return family.contains(expected.getBlock()) && family.contains(existing.getBlock());

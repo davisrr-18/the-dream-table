@@ -26,7 +26,8 @@ public final class OptionsPage implements TablePage {
 	private static final int PROTECT = 4;
 	private static final int HOLOGRAM = 5;
 	private static final int DARK_THEME = 6;
-	private static final int CARDS = 7;
+	private static final int STORAGE_ALERT = 7;
+	private static final int CARDS = 8;
 
 	private final PageContext ui;
 	private final FeedbackSection feedback;
@@ -79,7 +80,14 @@ public final class OptionsPage implements TablePage {
 		ui.cardAt("dark_theme", context, ItemStack.EMPTY,
 				Text.translatable(dark ? "gui.the_dream_table.dark_theme_on" : "gui.the_dream_table.dark_theme_off"),
 				Text.translatable("gui.the_dream_table.dark_theme_hint"),
-				ui.view().gridCardX(DARK_THEME), ui.view().gridCardY(DARK_THEME), darkWidth(), mouseX, mouseY, dark, true);
+				ui.view().gridCardX(DARK_THEME), ui.view().gridCardY(DARK_THEME), CARD_WIDTH, mouseX, mouseY, dark, true);
+		int alertThreshold = handler.storageAlertThreshold();
+		Text alertTitle = alertThreshold <= 0
+				? Text.translatable("gui.the_dream_table.storage_alert_off")
+				: Text.translatable("gui.the_dream_table.storage_alert_on", alertThreshold);
+		ui.cardAt("storage_alert", context, ItemStack.EMPTY, alertTitle,
+				Text.translatable("gui.the_dream_table.storage_alert_hint"),
+				ui.view().gridCardX(STORAGE_ALERT), ui.view().gridCardY(STORAGE_ALERT), lastWidth(STORAGE_ALERT), mouseX, mouseY, alertThreshold > 0, true);
 		feedback.draw(context, mouseX, mouseY, sectionTop());
 	}
 
@@ -125,17 +133,21 @@ public final class OptionsPage implements TablePage {
 			ui.actions().click();
 			return true;
 		}
-		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(DARK_THEME), ui.view().gridCardY(DARK_THEME), darkWidth())) {
+		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(DARK_THEME), ui.view().gridCardY(DARK_THEME), CARD_WIDTH)) {
 			ClientSettings.setDarkTheme(!ClientSettings.darkTheme());
 			ui.actions().click();
+			return true;
+		}
+		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(STORAGE_ALERT), ui.view().gridCardY(STORAGE_ALERT), lastWidth(STORAGE_ALERT))) {
+			ui.actions().press(DreamTableScreenHandler.BUTTON_STORAGE_ALERT);
 			return true;
 		}
 		return feedback.click(mouseX, mouseY, sectionTop());
 	}
 
 	/** The last card, left alone on its row in wide mode, spans both columns as on the other pages. */
-	private int darkWidth() {
-		return DARK_THEME == CARDS - 1 && DARK_THEME % ui.view().columnCount() == 0 ? ui.view().flowWidth() : CARD_WIDTH;
+	private int lastWidth(int index) {
+		return index == CARDS - 1 && index % ui.view().columnCount() == 0 ? ui.view().flowWidth() : CARD_WIDTH;
 	}
 
 	@Override

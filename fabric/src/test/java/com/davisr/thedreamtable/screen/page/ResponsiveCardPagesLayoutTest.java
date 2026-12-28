@@ -72,10 +72,12 @@ class ResponsiveCardPagesLayoutTest {
 		assertEquals(CARD_WIDTH, SelectionPage.cardWidth(wide, 0));
 		assertEquals(CARD_WIDTH, SelectionPage.cardWidth(wide, 1));
 		assertEquals(wide.flowWidth(), SelectionPage.cardWidth(wide, 2));
-		assertEquals(wide.flowWidth(), SelectionPage.cardWidth(wide, 3));
+		assertEquals(CARD_WIDTH, SelectionPage.cardWidth(wide, 3));
+		assertEquals(CARD_WIDTH, SelectionPage.cardWidth(wide, 4));
+		assertEquals(wide.flowWidth(), SelectionPage.cardWidth(wide, 5));
 		Viewport compact = new Viewport();
 		compact.layout(ScreenGeometry.calculate(416, 240, 0, false), 0, 300);
-		for (int index = 0; index < 4; index++) {
+		for (int index = 0; index < 6; index++) {
 			assertEquals(CARD_WIDTH, SelectionPage.cardWidth(compact, index));
 		}
 	}

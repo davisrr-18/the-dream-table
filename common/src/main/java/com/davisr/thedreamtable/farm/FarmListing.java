@@ -42,9 +42,37 @@ public final class FarmListing {
 	public record Viewer(String dimension, BlockPos pos) {
 	}
 
-	/** Full storage, missing blocks, or a farm the mod no longer has: something the player should look at. */
+	/** Aggregate counters for the My Builds summary band. */
+	public record Summary(int total, int running, int loaded, int unloaded, int attention) {
+	}
+
+	/** Full storage, active alerts, missing blocks, or a farm the mod no longer has: something the player should look at. */
 	public static boolean needsAttention(FarmLoader.Entry farm) {
-		return !farm.available() || farm.status() == FarmStorage.FULL || farm.missing() > 0;
+		return !farm.available() || farm.status() == FarmStorage.FULL || farm.missing() > 0 || farm.alerts() > 0;
+	}
+
+	/** Summarizes all finished builds owned by the player regardless of active filters. */
+	public static Summary summarize(List<FarmLoader.Entry> farms) {
+		int running = 0;
+		int loaded = 0;
+		int unloaded = 0;
+		int attention = 0;
+		for (FarmLoader.Entry farm : farms) {
+			if (farm.loaded()) {
+				loaded++;
+			}
+			if (farm.available()) {
+				if (farm.status() == FarmStorage.UNLOADED) {
+					unloaded++;
+				} else {
+					running++;
+				}
+			}
+			if (needsAttention(farm)) {
+				attention++;
+			}
+		}
+		return new Summary(farms.size(), running, loaded, unloaded, attention);
 	}
 
 	/** The dimensions the player has farms in, in list order, for the dimension filter. */

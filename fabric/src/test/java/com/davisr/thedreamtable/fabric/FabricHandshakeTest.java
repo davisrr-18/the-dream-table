@@ -65,10 +65,10 @@ class FabricHandshakeTest {
 		//?}
 	}
 
-	/** Version 10 raised material slots to 256, synced capture_area_for_all and manageable schematics, and added ManageSchematicPayload and ApplySwapsPayload. */
+	/** Version 11 added Farm Controls v2 status fields to FarmDetailsPayload, SmelterRefuelPayload, and WoolFarmActionPayload. */
 	@Test
 	void theProtocolVersionIsPinned() {
-		assertEquals("10", NetworkProtocol.VERSION);
+		assertEquals("11", NetworkProtocol.VERSION);
 	}
 
 	@Test

@@ -2,6 +2,7 @@ package com.davisr.thedreamtable.screen.page;
 
 import com.davisr.thedreamtable.block.entity.SessionQueue;
 import com.davisr.thedreamtable.farm.FarmOptions.Category;
+import com.davisr.thedreamtable.farm.FarmOptions.Group;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.gui.DrawContext;
@@ -15,13 +16,12 @@ import static com.davisr.thedreamtable.screen.ui.Theme.*;
 /**
  * The first menu page. While the table holds a project, a card at the top names it and goes straight back to it. Below,
  * while farms are queued, they are listed in the order they will be built, followed by the buttons that start or drop the
- * queue. Then the category cards in two groups, Farms and Utilities; the project's category is highlighted.
+ * queue. Then the category cards in their groups (Farms, Utilities, Buildings); the project's category is highlighted.
  */
 public final class SelectionPage implements TablePage {
 	private static final Category[] CATEGORIES = Category.values();
+	private static final Group[] GROUPS = Group.values();
 
-	/** The categories before this one are farms; it and what follows are utilities. */
-	static final int FARM_CARDS = Category.SMELTERS.ordinal();
 	/** Room a group's heading takes above its cards. */
 	static final int HEADING = 14;
 
@@ -38,8 +38,12 @@ public final class SelectionPage implements TablePage {
 			drawCurrent(context, ui.farm(), mouseX, mouseY);
 		}
 		drawQueue(context, mouseX, mouseY);
-		heading(context, "gui.the_dream_table.group_farms", 0);
-		heading(context, "gui.the_dream_table.group_utilities", FARM_CARDS);
+		for (Group group : GROUPS) {
+			int first = firstIndex(group);
+			if (first >= 0) {
+				heading(context, group.headingKey(), first);
+			}
+		}
 		for (int index = 0; index < CATEGORIES.length; index++) {
 			Category category = CATEGORIES[index];
 			ui.cardAt("category." + category.name().toLowerCase(Locale.ROOT), context, category.icon().getDefaultStack(), category.title(), count(category),
@@ -132,28 +136,86 @@ public final class SelectionPage implements TablePage {
 		return queued == 0 ? 0 : HEADING + queued * (CARD_HEIGHT + CARD_GAP) + 2 * BUTTON_HEIGHT + BUTTON_GAP + CARD_GAP;
 	}
 
+	/** First index in {@link #CATEGORIES} that belongs to {@code group}, or -1 when empty. */
+	static int firstIndex(Group group) {
+		for (int index = 0; index < CATEGORIES.length; index++) {
+			if (CATEGORIES[index].group() == group) {
+				return index;
+			}
+		}
+		return -1;
+	}
+
+	/** Position of {@code index} within its own group. */
+	private static int positionInGroup(int index) {
+		Group group = CATEGORIES[index].group();
+		int pos = 0;
+		for (int i = 0; i < index; i++) {
+			if (CATEGORIES[i].group() == group) {
+				pos++;
+			}
+		}
+		return pos;
+	}
+
+	/** Number of categories in {@code group}. */
+	private static int groupSize(Group group) {
+		int size = 0;
+		for (Category category : CATEGORIES) {
+			if (category.group() == group) {
+				size++;
+			}
+		}
+		return size;
+	}
+
 	/** A card's column, counted within its group, so each group starts on the left. */
 	static int cardX(Viewport view, int index) {
-		return view.gridCardX(index < FARM_CARDS ? index : index - FARM_CARDS);
+		return view.gridCardX(positionInGroup(index));
 	}
 
 	/** A card left alone on its row spans both columns, so no group ends beside a hole. */
 	static int cardWidth(Viewport view, int index) {
-		int position = index < FARM_CARDS ? index : index - FARM_CARDS;
-		int size = index < FARM_CARDS ? FARM_CARDS : CATEGORIES.length - FARM_CARDS;
+		int position = positionInGroup(index);
+		int size = groupSize(CATEGORIES[index].group());
 		return position == size - 1 && position % view.columnCount() == 0 ? view.flowWidth() : CARD_WIDTH;
 	}
 
-	/** Each group sits under its heading, and both sit under the queue while one exists. */
+	/** Each group sits under its heading, and all sit under the queue while one exists. */
 	static int cardY(Viewport view, int index, int queued) {
-		int y = index < FARM_CARDS ? view.gridCardY(index) + HEADING
-				: view.cardY(rows(view, FARM_CARDS) + (index - FARM_CARDS) / view.columnCount()) + 2 * HEADING;
-		return y + queueRoom(queued);
+		Group target = CATEGORIES[index].group();
+		int priorRows = 0;
+		int headings = 0;
+		for (Group group : GROUPS) {
+			int size = groupSize(group);
+			if (size == 0) {
+				continue;
+			}
+			headings++;
+			if (group == target) {
+				break;
+			}
+			priorRows += rows(view, size);
+		}
+		int row = priorRows + positionInGroup(index) / view.columnCount();
+		return view.cardY(row) + headings * HEADING + queueRoom(queued);
 	}
 
 	static int contentHeight(Viewport view, int count, int queued) {
-		int rows = rows(view, Math.min(count, FARM_CARDS)) + rows(view, Math.max(0, count - FARM_CARDS));
-		return view.gridContentHeight(rows * view.columnCount()) + 2 * HEADING + queueRoom(queued);
+		int totalRows = 0;
+		int headings = 0;
+		int seen = 0;
+		for (Group group : GROUPS) {
+			int remaining = Math.max(0, count - seen);
+			int size = Math.min(groupSize(group), remaining);
+			if (size == 0) {
+				continue;
+			}
+			headings++;
+			totalRows += rows(view, size);
+			seen += size;
+		}
+		return view.gridContentHeight(totalRows * view.columnCount()) + headings * HEADING + queueRoom(queued);
 	}
 
 	private static int rows(Viewport view, int count) {
@@ -171,8 +233,7 @@ public final class SelectionPage implements TablePage {
 
 	private static Text count(Category category) {
 		int farms = category.farms().size();
-		// Smelters are machines that process the player's items, not farms.
-		String key = category == Category.SMELTERS ? "gui.the_dream_table.machine_count" : "gui.the_dream_table.farm_count";
+		String key = category.countKey();
 		return farms == 1 ? Text.translatable(key + "_one") : Text.translatable(key, farms);
 	}
 

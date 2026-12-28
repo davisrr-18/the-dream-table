@@ -217,9 +217,11 @@ public final class FarmCare {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.mobs_missing", cost, mob.item().getName()));
 			return false;
 		}
+		List<BlockPos> targets = mob.onePerSpot() ? unoccupiedSpots(world, template, site, self, mob, spots) : List.of();
 		int spawned = 0;
 		for (int index = 0; index < wanted; index++) {
-			if (spawnMob(world, mob, spots.get((present + index) % spots.size()))) {
+			BlockPos spot = index < targets.size() ? targets.get(index) : spots.get((present + index) % spots.size());
+			if (spawnMob(world, mob, spot)) {
 				spawned++;
 			}
 		}
@@ -357,11 +359,28 @@ public final class FarmCare {
 	}
 
 	/** Alive mobs of {@code mob} inside this farm's counting box, skipping any standing inside another finished farm. */
-	private static List<? extends Entity> mobsInFarm(ServerWorld world, FarmTemplate template, FarmSite site, UUID self, FarmMobs.Mob mob,
+	public static List<? extends Entity> mobsInFarm(ServerWorld world, FarmTemplate template, FarmSite site, UUID self, FarmMobs.Mob mob,
 			Predicate<Entity> extra) {
 		FarmAreas areas = FarmAreas.of(world);
 		return world.getEntitiesByType(mob.type(), countingBox(template, site),
 				entity -> entity.isAlive() && !areas.inOtherFinished(entity.getBlockPos(), self) && extra.test(entity));
+	}
+
+	/** Stall spots without an alive mob of {@code mob}'s type already standing in them. */
+	static List<BlockPos> unoccupiedSpots(ServerWorld world, FarmTemplate template, FarmSite site, UUID self, FarmMobs.Mob mob, List<BlockPos> spots) {
+		List<? extends Entity> existing = mobsInFarm(world, template, site, self, mob, entity -> true);
+		List<BlockPos> free = new ArrayList<>();
+		for (BlockPos spot : spots) {
+			double cx = spot.getX() + 0.5;
+			double cz = spot.getZ() + 0.5;
+			boolean occupied = existing.stream().anyMatch(entity ->
+					Math.abs(entity.getX() - cx) < 0.75 && Math.abs(entity.getZ() - cz) < 0.75
+							&& entity.getY() >= spot.getY() - 0.5 && entity.getY() <= spot.getY() + 1.5);
+			if (!occupied) {
+				free.add(spot);
+			}
+		}
+		return free;
 	}
 
 	private static List<FarmMobs.Mob> presentKinds(ServerWorld world, FarmTemplate template, FarmSite site, UUID self, String farmId) {
@@ -419,7 +438,7 @@ public final class FarmCare {
 	}
 
 	/** How many of {@code item} the player carries; renamed or otherwise changed stacks are never taken. */
-	private static int held(ServerPlayerEntity player, Item item) {
+	public static int held(ServerPlayerEntity player, Item item) {
 		int total = 0;
 		for (int slot = 0; slot < player.getInventory().size(); slot++) {
 			ItemStack stack = player.getInventory().getStack(slot);
@@ -430,7 +449,7 @@ public final class FarmCare {
 		return total;
 	}
 
-	private static void take(ServerPlayerEntity player, Item item, int amount) {
+	public static void take(ServerPlayerEntity player, Item item, int amount) {
 		for (int slot = 0; slot < player.getInventory().size() && amount > 0; slot++) {
 			ItemStack stack = player.getInventory().getStack(slot);
 			if (stack.isOf(item) && MaterialLedger.plain(stack)) {
@@ -446,7 +465,7 @@ public final class FarmCare {
 	 * The design the farm was built with, saved with it, when it is in this table's dimension; otherwise null, after
 	 * telling the player. Repairs and take-aparts always use it, so an update that changes the farm doesn't matter.
 	 */
-	private static FarmTemplate checked(TableSession session, ServerPlayerEntity player, FarmLoader.Located farm) {
+	public static FarmTemplate checked(TableSession session, ServerPlayerEntity player, FarmLoader.Located farm) {
 		if (session.table().getWorld() != farm.world()) {
 			TableNoticePayload.problem(player, Text.translatable("gui.the_dream_table.other_dimension"));
 			return null;

@@ -82,19 +82,31 @@ class SelectionPageLayoutTest {
 		assertEquals("gui.the_dream_table.current_open", ((TranslatableTextContent) SelectionPage.currentDetail(ProjectState.BUILDING, 0, 0).getContent()).getKey());
 	}
 
-	/** Farms (plants, mobs, resources) and Utilities (smelters) are two groups, each under its own heading. */
+	/** Farms, Utilities and Buildings sit in three groups, each under its own heading and starting on the first column. */
 	@Test
-	void theCardsSitInTwoGroupsUnderTheirHeadings() {
+	void theCardsSitInThreeGroupsUnderTheirHeadings() {
+		int utilities = SelectionPage.firstIndex(com.davisr.thedreamtable.farm.FarmOptions.Group.UTILITIES);
+		int buildings = SelectionPage.firstIndex(com.davisr.thedreamtable.farm.FarmOptions.Group.BUILDINGS);
+		int total = com.davisr.thedreamtable.farm.FarmOptions.Category.values().length;
+		assertTrue(utilities > 0 && buildings > utilities && total > buildings);
 		for (int width : new int[] {416, 420}) {
 			Viewport view = view(width);
-			int farms = SelectionPage.FARM_CARDS;
 			assertEquals(view.gridCardY(0) + SelectionPage.HEADING, SelectionPage.cardY(view, 0, 0));
-			int lastFarm = SelectionPage.cardY(view, farms - 1, 0);
-			assertTrue(SelectionPage.cardY(view, farms, 0) >= lastFarm + CARD_HEIGHT + SelectionPage.HEADING, "room for the Utilities heading");
-			assertEquals(view.gridCardX(0), SelectionPage.cardX(view, farms), "the second group starts on the first column");
-			assertTrue(SelectionPage.contentHeight(view, farms + 1, 0) >= SelectionPage.cardY(view, farms, 0) + CARD_HEIGHT - view.contentTop());
-			assertEquals(SelectionPage.queueRoom(2), SelectionPage.cardY(view, farms, 2) - SelectionPage.cardY(view, farms, 0));
-			assertEquals(SelectionPage.queueRoom(2), SelectionPage.contentHeight(view, farms + 1, 2) - SelectionPage.contentHeight(view, farms + 1, 0));
+			int lastFarm = SelectionPage.cardY(view, utilities - 1, 0);
+			assertTrue(SelectionPage.cardY(view, utilities, 0) >= lastFarm + CARD_HEIGHT + SelectionPage.HEADING, "room for the Utilities heading");
+			assertEquals(view.gridCardX(0), SelectionPage.cardX(view, utilities), "the second group starts on the first column");
+			int lastUtility = SelectionPage.cardY(view, buildings - 1, 0);
+			assertTrue(SelectionPage.cardY(view, buildings, 0) >= lastUtility + CARD_HEIGHT + SelectionPage.HEADING, "room for the Buildings heading");
+			assertEquals(view.gridCardX(0), SelectionPage.cardX(view, buildings), "the third group starts on the first column");
+			assertTrue(SelectionPage.contentHeight(view, total, 0) >= SelectionPage.cardY(view, total - 1, 0) + CARD_HEIGHT - view.contentTop());
+			assertEquals(SelectionPage.queueRoom(2), SelectionPage.cardY(view, utilities, 2) - SelectionPage.cardY(view, utilities, 0));
+			assertEquals(SelectionPage.queueRoom(2), SelectionPage.cardY(view, buildings, 2) - SelectionPage.cardY(view, buildings, 0));
+			assertEquals(SelectionPage.queueRoom(2), SelectionPage.contentHeight(view, total, 2) - SelectionPage.contentHeight(view, total, 0));
 		}
+		// Wide mode: odd lone trailing card (Buildings, Resources) spans flowWidth, paired cards (Smelters, Stations) stay CARD_WIDTH.
+		Viewport wide = view(420);
+		assertEquals(wide.flowWidth(), SelectionPage.cardWidth(wide, buildings), "single Buildings card spans both columns");
+		assertEquals(com.davisr.thedreamtable.screen.ui.Theme.CARD_WIDTH, SelectionPage.cardWidth(wide, utilities), "paired Smelters card takes one column");
+		assertEquals(com.davisr.thedreamtable.screen.ui.Theme.CARD_WIDTH, SelectionPage.cardWidth(wide, utilities + 1), "paired Stations card takes one column");
 	}
 }

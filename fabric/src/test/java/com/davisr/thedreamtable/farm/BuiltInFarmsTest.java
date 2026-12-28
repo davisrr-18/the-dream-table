@@ -32,7 +32,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Reads every bundled farm schematic and checks what the build relies on. */
 class BuiltInFarmsTest {
-	private static final String[] FILES = {"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm", "iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter", "blast_furnace_smelter", "tree_farm", "smoker_smelter"};
+	private static final String[] FILES = {
+			"sugar_cane_farm", "bamboo_farm", "cactus_farm", "crop_farm", "honey_farm", "mob_farm", "creeper_farm",
+			"iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter",
+			"blast_furnace_smelter", "tree_farm", "smoker_smelter",
+			"pumpkin_melon_farm", "kelp_farm", "wool_farm", "moss_bonemeal_farm",
+			"villager_trading_hall", "item_sorter", "auto_brewer", "enchanting_room", "super_composter",
+			"starter_house", "workshop_base"
+	};
 
 	@BeforeAll
 	static void setUp() {
@@ -250,6 +257,111 @@ class BuiltInFarmsTest {
 		assertFalse(blocks.containsKey(dispensers.get(0).offset(front)));
 		assertEquals(7, blocks.values().stream().filter(state -> state.isOf(Blocks.PISTON)).count());
 		assertTrue(FarmOptions.Category.PLANTS.farms().contains(FarmOptions.byId("tree").orElseThrow()));
+	}
+
+	@Test
+	void enchantingRoomHasAtLeastFifteenUnobstructedBookshelves() throws IOException {
+		FarmTemplate room = read("enchanting_room");
+		java.util.Map<BlockPos, net.minecraft.block.BlockState> blocks = new java.util.HashMap<>();
+		room.steps().stream().filter(step -> !step.isEntity()).forEach(step -> blocks.put(new BlockPos(step.x(), step.y(), step.z()), step.state()));
+		List<BlockPos> tables = blocks.keySet().stream().filter(pos -> blocks.get(pos).isOf(Blocks.ENCHANTING_TABLE)).toList();
+		assertEquals(1, tables.size());
+		BlockPos table = tables.get(0);
+		int activeShelves = 0;
+		for (int dx = -2; dx <= 2; dx++) {
+			for (int dz = -2; dz <= 2; dz++) {
+				if (Math.max(Math.abs(dx), Math.abs(dz)) != 2) {
+					continue;
+				}
+				for (int dy = 0; dy <= 1; dy++) {
+					BlockPos shelf = table.add(dx, dy, dz);
+					if (blocks.containsKey(shelf) && blocks.get(shelf).isOf(Blocks.BOOKSHELF)) {
+						BlockPos gap = table.add(dx / 2, dy, dz / 2);
+						assertFalse(blocks.containsKey(gap), "Bookshelf at " + shelf + " is blocked at " + gap);
+						activeShelves++;
+					}
+				}
+			}
+		}
+		assertTrue(activeShelves >= 15, "Expected >= 15 active bookshelves, found " + activeShelves);
+	}
+
+	@Test
+	void newFarmsAndStationsHaveExpectedMechanics() throws IOException {
+		FarmTemplate trading = read("villager_trading_hall");
+		assertEquals(8, trading.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.OAK_TRAPDOOR)).count());
+		for (net.minecraft.block.Block station : List.of(Blocks.LECTERN, Blocks.FLETCHING_TABLE, Blocks.COMPOSTER, Blocks.SMITHING_TABLE,
+				Blocks.BLAST_FURNACE, Blocks.GRINDSTONE, Blocks.BREWING_STAND, Blocks.STONECUTTER)) {
+			assertTrue(trading.steps().stream().anyMatch(s -> !s.isEntity() && s.state().isOf(station)), "Trading hall missing " + station);
+		}
+
+		FarmTemplate wool = read("wool_farm");
+		assertEquals(6, wool.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.DISPENSER)).count());
+		assertEquals(6, wool.steps().stream().filter(s -> s.isEntity() && s.entity() == EntityType.HOPPER_MINECART).count());
+
+		FarmTemplate sorter = read("item_sorter");
+		assertEquals(8, sorter.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.COMPARATOR)).count());
+		assertEquals(8, sorter.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.REPEATER)).count());
+
+		FarmTemplate brewer = read("auto_brewer");
+		assertEquals(1, brewer.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.BREWING_STAND)).count());
+
+		FarmTemplate composter = read("super_composter");
+		assertEquals(4, composter.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.COMPOSTER)).count());
+
+		FarmTemplate pumpkinMelon = read("pumpkin_melon_farm");
+		assertEquals(4, pumpkinMelon.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.PUMPKIN_STEM)).count());
+		assertEquals(4, pumpkinMelon.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.MELON_STEM)).count());
+		assertEquals(0, pumpkinMelon.steps().stream().filter(FarmStep::isEntity).count(), "uses direct hoppers under mud/farmland");
+
+		FarmTemplate kelp = read("kelp_farm");
+		assertEquals(7, kelp.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.KELP)).count());
+		assertEquals(7, kelp.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.PISTON)).count());
+
+		FarmTemplate moss = read("moss_bonemeal_farm");
+		java.util.Map<BlockPos, net.minecraft.block.BlockState> mossBlocks = new java.util.HashMap<>();
+		moss.steps().stream().filter(s -> !s.isEntity()).forEach(s -> mossBlocks.put(new BlockPos(s.x(), s.y(), s.z()), s.state()));
+		List<BlockPos> mossPos = mossBlocks.keySet().stream().filter(p -> mossBlocks.get(p).isOf(Blocks.MOSS_BLOCK)).toList();
+		assertEquals(1, mossPos.size());
+		assertFalse(mossBlocks.containsKey(mossPos.get(0).up()), "air above permanent moss block so bone meal works");
+		assertEquals(3, moss.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.COMPOSTER)).count());
+		assertEquals(5, moss.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.PISTON)).count());
+		assertEquals(2, moss.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.DISPENSER)).count());
+
+		FarmTemplate starter = read("starter_house");
+		assertTrue(starter.steps().stream().anyMatch(s -> !s.isEntity() && s.state().isOf(Blocks.CRAFTING_TABLE)));
+		assertTrue(starter.steps().stream().anyMatch(s -> !s.isEntity() && s.state().isOf(Blocks.RED_BED)));
+		assertRainproof(starter, 1, 1, 7, 7, 4);
+
+		FarmTemplate workshop = read("workshop_base");
+		assertTrue(workshop.steps().stream().anyMatch(s -> !s.isEntity() && s.state().isOf(Blocks.SMITHING_TABLE)));
+		assertTrue(workshop.steps().stream().anyMatch(s -> !s.isEntity() && s.state().isOf(Blocks.BLAST_FURNACE)));
+		assertTrue(workshop.steps().stream().anyMatch(s -> !s.isEntity() && s.state().isOf(Blocks.SMOKER)));
+		assertRainproof(workshop, 1, 1, 11, 9, 4);
+		assertRainproof(trading, 1, 1, 9, 7, 4);
+	}
+
+	private static void assertRainproof(FarmTemplate structure, int x1, int z1, int x2, int z2, int minRoofY) {
+		java.util.Set<BlockPos> occupied = new java.util.HashSet<>();
+		int maxY = 0;
+		for (FarmStep step : structure.steps()) {
+			if (!step.isEntity()) {
+				occupied.add(new BlockPos(step.x(), step.y(), step.z()));
+				maxY = Math.max(maxY, step.y());
+			}
+		}
+		for (int x = x1; x <= x2; x++) {
+			for (int z = z1; z <= z2; z++) {
+				boolean covered = false;
+				for (int y = minRoofY; y <= maxY; y++) {
+					if (occupied.contains(new BlockPos(x, y, z))) {
+						covered = true;
+						break;
+					}
+				}
+				assertTrue(covered, structure.id() + " roof hole above (" + x + ", " + z + ")");
+			}
+		}
 	}
 
 	//? if <1.21 {

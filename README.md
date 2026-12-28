@@ -2,7 +2,7 @@
 
 **Pick a build. Place the hologram. Watch it build itself.**
 
-The Dream Table is a block that builds for you, block by block, using real materials: vanilla farms, utility machines and your own structures.
+The Dream Table is a block that builds for you, block by block, using real materials: vanilla farms, utility stations, survival houses and your own structures.
 
 ![How It Works](curseforge/gifs/how-it-works.gif)
 
@@ -20,7 +20,9 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 **Farms:** ready-made automatic designs that produce crops, animal and mob drops and other resources for you.
 
-**Utilities:** machines that take care of chores, such as processing your items while you do something else.
+**Utilities:** smelters and survival stations — Villager Trading Hall, Item Sorter, Auto Potion Brewer, Enchanting Room and Super Composter.
+
+**Buildings:** ready-to-live-in survival structures (Starter House and Workshop & Storage Base) that pair with Material Swaps to match any biome.
 
 **My Schematics:** build any structure from your `.nbt`, `.schem` and `.litematic` files (including subfolders, search, and up to 256 different materials).
 
@@ -28,9 +30,9 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 **Build queue:** line up to 8 builds and let them run one after another.
 
-**My Builds:** track, repair, take down and protect everything you finished, and keep it loaded.
+**My Builds:** see a live summary of your finished builds, configure your Storage Alert fill threshold, and track, repair, take down, protect or keep them loaded.
 
-**Farm Controls:** buy the villagers, zombies, bees or animals a finished farm needs, feed them to breed more, and turn an Animal Farm into a Cow, Sheep or Pig Farm.
+**Farm Controls:** buy mobs directly into empty stalls, feed animals to breed, turn an Animal Farm into a Cow, Sheep or Pig Farm, refill shears and dye sheep on Wool Farms, and monitor or refuel your Smelters.
 
 **Your way:** swap individual materials or whole wood, stone, glass and color families, save swap presets, change the build speed, pause at any time, and pick a light or dark menu.
 

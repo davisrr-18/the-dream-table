@@ -381,15 +381,22 @@ public final class FarmLoader extends PersistentState {
 	}
 
 	private void reportIfFull(ServerPlayerEntity owner, Located farm) {
-		boolean full = FarmStorage.status(farm.world(), farm.farm().layout(), farm.farm().site()) == FarmStorage.FULL;
-		if (!full) {
+		FarmStorage.Reading reading = FarmStorage.read(farm.world(), farm.farm().layout(), farm.farm().site());
+		int threshold = FarmPreferences.of(farm.world().getServer()).storageAlertThreshold(farm.farm().ownerUuid());
+		int percent = FarmStorage.percent(reading.contents());
+		boolean triggered = FarmStorage.triggersAlert(reading.status(), percent, threshold);
+		if (!triggered) {
 			reportedFull.remove(farm.key());
 			return;
 		}
 		if (owner != null && reportedFull.add(farm.key())) {
 			BlockPos where = farm.farm().where();
 			Text name = FarmMobs.finishedName(farm.farm().customName(), farm.farm().farmId(), farm.farm().animal());
-			owner.sendMessage(Text.translatable("gui.the_dream_table.storage_full", name, where.getX(), where.getY(), where.getZ()), false);
+			if (reading.status() == FarmStorage.FULL) {
+				owner.sendMessage(Text.translatable("gui.the_dream_table.storage_full", name, where.getX(), where.getY(), where.getZ()), false);
+			} else {
+				owner.sendMessage(Text.translatable("gui.the_dream_table.storage_near_full", name, percent, where.getX(), where.getY(), where.getZ()), false);
+			}
 		}
 	}
 

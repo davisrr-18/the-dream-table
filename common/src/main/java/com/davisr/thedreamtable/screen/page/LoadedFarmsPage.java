@@ -34,7 +34,7 @@ public final class LoadedFarmsPage implements TablePage {
 	private static final int SORT = 1;
 	private static final int DIMENSION = 2;
 	private static final int FAVORITES = 3;
-	private static final int COUNT_HEIGHT = 24;
+	private static final int COUNT_HEIGHT = 34;
 
 	private final PageContext ui;
 	private final SearchBox search;
@@ -94,7 +94,7 @@ public final class LoadedFarmsPage implements TablePage {
 			ui.collectionNote(context, Text.translatable(key), chipY(0), HINT);
 		} else {
 			List<Integer> shown = shown();
-			drawControls(context, mouseX, mouseY, shown.size(), farms.size());
+			drawControls(context, mouseX, mouseY, shown.size(), farms);
 			if (shown.isEmpty()) {
 				ui.collectionNote(context, Text.translatable("gui.the_dream_table.farms_none_match"), cardY(0), HINT);
 			}
@@ -108,7 +108,7 @@ public final class LoadedFarmsPage implements TablePage {
 		ui.collectionNote(context, Text.translatable(keepingOff ? "gui.the_dream_table.loaded_off" : "gui.the_dream_table.loaded_hint"), noteY(), HINT);
 	}
 
-	private void drawControls(DrawContext context, int mouseX, int mouseY, int shown, int total) {
+	private void drawControls(DrawContext context, int mouseX, int mouseY, int shown, List<FarmLoader.Entry> farms) {
 		String showKey = "gui.the_dream_table.show." + LoadedFarmsView.show().name().toLowerCase(Locale.ROOT);
 		String sortKey = "gui.the_dream_table.sort." + LoadedFarmsView.sort().name().toLowerCase(Locale.ROOT);
 		Text where = LoadedFarmsView.dimension().isEmpty() ? Text.translatable("gui.the_dream_table.dimension_all") : dimension(LoadedFarmsView.dimension());
@@ -117,16 +117,36 @@ public final class LoadedFarmsPage implements TablePage {
 		chip(context, Text.translatable("gui.the_dream_table.dimension_filter", where), DIMENSION, mouseX, mouseY);
 		String favoritesKey = LoadedFarmsView.favoritesOnly() ? "gui.the_dream_table.favorites_only" : "gui.the_dream_table.favorites_all";
 		chip(context, Text.translatable("gui.the_dream_table.favorites_filter", Text.translatable(favoritesKey)), FAVORITES, mouseX, mouseY);
-		Text count = shown == total ? Text.translatable(total == 1 ? "gui.the_dream_table.farm_count_one" : "gui.the_dream_table.farm_count", total)
-				: Text.translatable("gui.the_dream_table.farms_shown", shown, total);
-		// An engraved line (shade, then highlight) above and below the count sets it apart from the filters and the list.
+		FarmListing.Summary summary = FarmListing.summarize(farms);
+		Text count = summaryLine(shown, summary);
+		Text health = healthLine(summary);
+		// An engraved line (shade, then highlight) above and below the summary sets it apart from the filters and the list.
 		int left = ui.view().gridCardX(0);
 		int right = ui.view().gridCardX(filterColumns(ui.view()) - 1) + CARD_WIDTH;
+		int bandWidth = Math.max(0, right - left);
 		context.fill(left, countY() + 1, right, countY() + 2, CARD_SHADE);
 		context.fill(left, countY() + 2, right, countY() + 3, CARD_HIGHLIGHT);
-		ui.collectionNote(context, count, countY() + 8, HINT);
+		ui.painter().fitted(context, count, left, countY() + 6, bandWidth, HINT, false);
+		ui.painter().fitted(context, health, left, countY() + 18, bandWidth, summary.attention() > 0 ? ERROR : HINT, false);
 		context.fill(left, countY() + COUNT_HEIGHT - 2, right, countY() + COUNT_HEIGHT - 1, CARD_SHADE);
 		context.fill(left, countY() + COUNT_HEIGHT - 1, right, countY() + COUNT_HEIGHT, CARD_HIGHLIGHT);
+	}
+
+	static Text summaryLine(int shown, FarmListing.Summary summary) {
+		if (shown == summary.total()) {
+			return Text.translatable(summary.total() == 1 ? "gui.the_dream_table.builds_summary_one" : "gui.the_dream_table.builds_summary",
+					summary.total(), summary.running(), summary.loaded());
+		}
+		return Text.translatable("gui.the_dream_table.builds_summary_filtered",
+				shown, summary.total(), summary.running(), summary.loaded());
+	}
+
+	static Text healthLine(FarmListing.Summary summary) {
+		if (summary.attention() > 0) {
+			return Text.translatable(summary.attention() == 1 ? "gui.the_dream_table.builds_attention_one" : "gui.the_dream_table.builds_attention",
+					AlertText.SIGN, summary.attention());
+		}
+		return Text.translatable("gui.the_dream_table.builds_healthy");
 	}
 
 	private void chip(DrawContext context, Text label, int row, int mouseX, int mouseY) {

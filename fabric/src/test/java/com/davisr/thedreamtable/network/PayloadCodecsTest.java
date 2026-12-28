@@ -113,6 +113,12 @@ class PayloadCodecsTest {
 		roundTrip(AddFarmMobsPayload.CODEC, new AddFarmMobsPayload(TABLE, KEY, com.davisr.thedreamtable.farm.FarmMobs.Mob.PIG, 8));
 		roundTrip(FeedFarmMobsPayload.CODEC, new FeedFarmMobsPayload(TABLE, KEY, com.davisr.thedreamtable.farm.FarmMobs.Mob.COW, 4));
 		roundTrip(SetFarmAnimalPayload.CODEC, new SetFarmAnimalPayload(TABLE, KEY, com.davisr.thedreamtable.farm.FarmMobs.Mob.SHEEP));
+		roundTrip(SmelterRefuelPayload.CODEC, new SmelterRefuelPayload(TABLE, KEY, 128));
+		roundTrip(WoolFarmActionPayload.CODEC, new WoolFarmActionPayload(TABLE, KEY, WoolFarmActionPayload.Action.REFILL_SHEARS, net.minecraft.util.DyeColor.WHITE));
+		roundTrip(WoolFarmActionPayload.CODEC, new WoolFarmActionPayload(TABLE, KEY, WoolFarmActionPayload.Action.DYE_SHEEP, net.minecraft.util.DyeColor.CYAN));
+		roundTrip(FarmDetailsPayload.CODEC, new FarmDetailsPayload(KEY, true, 10, 100, 2, 50, List.of(), List.of(), 0, 0,
+				List.of(), List.of(), List.of(), List.of(), 0, List.of(), List.of(),
+				true, 4, 6, 128, 3456, 32, true, 5, 6));
 		roundTrip(FarmActionResultPayload.CODEC, new FarmActionResultPayload(KEY, FarmActionResultPayload.Action.KEEP_LOADED,
 				FarmActionResultPayload.Result.LIMIT_REACHED));
 	}

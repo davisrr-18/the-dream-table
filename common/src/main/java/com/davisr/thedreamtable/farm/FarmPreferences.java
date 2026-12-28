@@ -35,6 +35,10 @@ public final class FarmPreferences extends PersistentState {
 	private static final int PRUNE_INTERVAL_TICKS = 1200;
 	static final int MAX_SAVED_PLAYERS = 4096;
 	static final int MAX_SAVED_FARMS_PER_PLAYER = 4096;
+	/** Default storage alert threshold (100% = full), matching prior behavior for existing worlds. */
+	public static final int DEFAULT_STORAGE_ALERT = 100;
+	/** Stepped thresholds the Settings card cycles through (0 = Off). */
+	public static final int[] STORAGE_ALERT_STEPS = {0, 75, 85, 90, 95, 100};
 
 	private final Map<UUID, PlayerPreferences> players = new HashMap<>();
 
@@ -50,6 +54,8 @@ public final class FarmPreferences extends PersistentState {
 	private final Map<UUID, FarmKey> tracked = new HashMap<>();
 	/** Players who turned on "Protect My Farms". Absent means off, so worlds saved before the option read as off. */
 	private final Set<UUID> protecting = new LinkedHashSet<>();
+	/** Per-player storage alert threshold (0 = off, 75..95 = percent); absent means {@link #DEFAULT_STORAGE_ALERT} (100). */
+	private final Map<UUID, Integer> storageAlert = new HashMap<>();
 
 	public static FarmPreferences of(MinecraftServer server) {
 		//? if <1.21 {
@@ -107,6 +113,55 @@ public final class FarmPreferences extends PersistentState {
 	/** Turns "Protect My Farms" on or off; refuses only to add a player beyond the saved-player limit. */
 	public boolean setProtectsFarms(UUID playerUuid, boolean protect) {
 		return setMember(protecting, playerUuid, protect);
+	}
+
+	/** Storage fill threshold (0 = off, 75..100%) at which this player's farms raise a storage alert. */
+	public int storageAlertThreshold(UUID playerUuid) {
+		return storageAlert.getOrDefault(playerUuid, DEFAULT_STORAGE_ALERT);
+	}
+
+	/** Sets the player's storage alert threshold, normalizing to a valid step. */
+	public boolean setStorageAlertThreshold(UUID playerUuid, int threshold) {
+		int normalized = normalizeStorageAlert(threshold);
+		if (normalized == DEFAULT_STORAGE_ALERT) {
+			if (storageAlert.remove(playerUuid) != null) {
+				markDirty();
+			}
+			return true;
+		}
+		if (!storageAlert.containsKey(playerUuid) && storageAlert.size() >= MAX_SAVED_PLAYERS) {
+			return false;
+		}
+		if (!Integer.valueOf(normalized).equals(storageAlert.put(playerUuid, normalized))) {
+			markDirty();
+		}
+		return true;
+	}
+
+	/** Cycles the player's storage alert threshold to the next preset in {@link #STORAGE_ALERT_STEPS}. */
+	public int cycleStorageAlert(UUID playerUuid) {
+		int current = storageAlertThreshold(playerUuid);
+		int next = STORAGE_ALERT_STEPS[0];
+		for (int index = 0; index < STORAGE_ALERT_STEPS.length; index++) {
+			if (STORAGE_ALERT_STEPS[index] == current) {
+				next = STORAGE_ALERT_STEPS[(index + 1) % STORAGE_ALERT_STEPS.length];
+				break;
+			}
+		}
+		setStorageAlertThreshold(playerUuid, next);
+		return storageAlertThreshold(playerUuid);
+	}
+
+	public static int normalizeStorageAlert(int value) {
+		if (value <= 0) {
+			return 0;
+		}
+		for (int step : STORAGE_ALERT_STEPS) {
+			if (step > 0 && value <= step) {
+				return step;
+			}
+		}
+		return DEFAULT_STORAGE_ALERT;
 	}
 
 	private boolean setMember(Set<UUID> members, UUID playerUuid, boolean member) {
@@ -308,7 +363,35 @@ public final class FarmPreferences extends PersistentState {
 		}
 		nbt.put("Players", list);
 		writePlayers(nbt, "Protecting", protecting);
+		writeStorageAlerts(nbt, storageAlert);
 		return nbt;
+	}
+
+	private static void writeStorageAlerts(NbtCompound nbt, Map<UUID, Integer> values) {
+		if (values.isEmpty()) {
+			return;
+		}
+		NbtList list = new NbtList();
+		for (Map.Entry<UUID, Integer> entry : values.entrySet()) {
+			NbtCompound item = new NbtCompound();
+			Nbts.putUuid(item, "Player", entry.getKey());
+			item.putInt("Threshold", entry.getValue());
+			list.add(item);
+		}
+		nbt.put("StorageAlert", list);
+	}
+
+	private static void readStorageAlerts(NbtCompound nbt, Map<UUID, Integer> values) {
+		NbtList list = Nbts.list(nbt, "StorageAlert", NbtCompound.class);
+		for (int index = 0; index < Math.min(list.size(), MAX_SAVED_PLAYERS); index++) {
+			NbtCompound item = Nbts.getCompound(list, index);
+			if (Nbts.containsUuid(item, "Player")) {
+				int threshold = normalizeStorageAlert(Nbts.getInt(item, "Threshold"));
+				if (threshold != DEFAULT_STORAGE_ALERT) {
+					values.put(Nbts.getUuid(item, "Player"), threshold);
+				}
+			}
+		}
 	}
 
 	private static void writePlayers(NbtCompound nbt, String key, Set<UUID> members) {
@@ -372,6 +455,7 @@ public final class FarmPreferences extends PersistentState {
 			});
 		}
 		readPlayers(nbt, "Protecting", state.protecting);
+		readStorageAlerts(nbt, state.storageAlert);
 		// "ViewersBreak" and "DecliningInvites" from earlier versions are not read and are dropped on the next save.
 		return state;
 	}

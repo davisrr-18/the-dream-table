@@ -77,6 +77,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int BUTTON_QUEUE_CLEAR = 117;
 	public static final int BUTTON_MY_FARM_INFO = 118;
 	public static final int BUTTON_FARM_CONTROLS = 119;
+	public static final int BUTTON_STORAGE_ALERT = 122;
 	public static final int BUTTON_SPEED_OPEN = 140;
 	public static final int BUTTON_SPEED_BACK = 141;
 	public static final int BUTTON_FARM_OPEN = 147;
@@ -138,6 +139,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	private int nearbyDelivery;
 	private int farmProtection;
 	private int social;
+	private int storageAlert = FarmPreferences.DEFAULT_STORAGE_ALERT;
 
 	/** Protect My Farms for this player, as synced from the server: off, on, or {@link #PROTECTION_OFF_SERVER}. */
 	public static final int PROTECTION_OFF = 0;
@@ -349,6 +351,21 @@ public class DreamTableScreenHandler extends ScreenHandler {
 
 	static int socialState(boolean otherFarmsEnabled, boolean captureForAll) {
 		return (otherFarmsEnabled ? 0 : OTHER_FARMS_OFF_SERVER_BIT) | (captureForAll ? CAPTURE_FOR_ALL_BIT : 0);
+	}
+
+	/** This player's storage alert threshold (0 = off, 75..100%), synced from the server. */
+	public int storageAlertThreshold() {
+		return FarmPreferences.normalizeStorageAlert(storageAlert);
+	}
+
+	private int storageAlertOnServer() {
+		int[] value = {FarmPreferences.DEFAULT_STORAGE_ALERT};
+		context.run((world, pos) -> {
+			if (world.getServer() != null) {
+				value[0] = FarmPreferences.of(world.getServer()).storageAlertThreshold(playerId);
+			}
+		});
+		return value[0];
 	}
 
 	private int socialOnServer() {
@@ -587,6 +604,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 					case 9 -> DreamTableConfig.deliverFromNearby() ? 1 : 0;
 					case 10 -> farmProtectionOnServer();
 					case 11 -> socialOnServer();
+					case 12 -> storageAlertOnServer();
 					default -> 0;
 				};
 			}
@@ -601,6 +619,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 				case 9 -> nearbyDelivery;
 				case 10 -> farmProtection;
 				case 11 -> social;
+				case 12 -> storageAlert;
 				default -> 0;
 			};
 		}
@@ -618,6 +637,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 				case 9 -> nearbyDelivery = value;
 				case 10 -> farmProtection = value;
 				case 11 -> social = value;
+				case 12 -> storageAlert = value;
 				default -> {
 				}
 			}
@@ -625,7 +645,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 
 		@Override
 		public int size() {
-			return 12;
+			return 13;
 		}
 	}
 

@@ -80,6 +80,7 @@ final class TableButtons {
 			case BUTTON_DELIVER_NEARBY -> table.deliverNearby(player);
 			case BUTTON_RETURN_ALL -> table.returnItems(player);
 			case BUTTON_PROTECT_FARMS -> toggleFarmProtection(player);
+			case BUTTON_STORAGE_ALERT -> cycleStorageAlert(player);
 			case BUTTON_DISCARD -> {
 				table.discard(player);
 				yield true;
@@ -119,6 +120,20 @@ final class TableButtons {
 		}
 		FarmPreferences preferences = FarmPreferences.of(Entities.server(player));
 		return savedOrTold(player, preferences.setProtectsFarms(player.getUuid(), !preferences.protectsFarms(player.getUuid())));
+	}
+
+	/** Cycles this player's storage alert threshold (Off, 75%, 85%, 90%, 95%, 100%). */
+	private static boolean cycleStorageAlert(ServerPlayerEntity player) {
+		FarmPreferences preferences = FarmPreferences.of(Entities.server(player));
+		int current = preferences.storageAlertThreshold(player.getUuid());
+		int next = FarmPreferences.STORAGE_ALERT_STEPS[0];
+		for (int index = 0; index < FarmPreferences.STORAGE_ALERT_STEPS.length; index++) {
+			if (FarmPreferences.STORAGE_ALERT_STEPS[index] == current) {
+				next = FarmPreferences.STORAGE_ALERT_STEPS[(index + 1) % FarmPreferences.STORAGE_ALERT_STEPS.length];
+				break;
+			}
+		}
+		return savedOrTold(player, preferences.setStorageAlertThreshold(player.getUuid(), next));
 	}
 
 	/** A switch refused for the saved-player limit is told to the player instead of doing nothing. */

@@ -29,8 +29,10 @@ public final class AlertText {
 
 	/** "⚠ Alert: 12 blocks missing", in red. */
 	public static Text line(String type, int quantity) {
-		return Text.translatable("gui.the_dream_table.alert_line",
-				Text.translatable("gui.the_dream_table.alert." + type.toLowerCase(Locale.ROOT), quantity)).setStyle(red());
+		String key = "STORAGE_FULL".equalsIgnoreCase(type) && quantity > 1 && quantity < 100
+				? "gui.the_dream_table.alert.storage_near_full"
+				: "gui.the_dream_table.alert." + type.toLowerCase(Locale.ROOT);
+		return Text.translatable("gui.the_dream_table.alert_line", Text.translatable(key, quantity)).setStyle(red());
 	}
 
 	/** One line per active alert in the page the server sent for this farm; none while the farm has no active alert. */

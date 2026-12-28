@@ -7,6 +7,8 @@ import com.davisr.thedreamtable.farm.FarmMobs;
 import com.davisr.thedreamtable.network.AddFarmMobsPayload;
 import com.davisr.thedreamtable.network.FeedFarmMobsPayload;
 import com.davisr.thedreamtable.network.SetFarmAnimalPayload;
+import com.davisr.thedreamtable.network.SmelterRefuelPayload;
+import com.davisr.thedreamtable.network.WoolFarmActionPayload;
 import com.davisr.thedreamtable.network.FarmCarePayload;
 import com.davisr.thedreamtable.network.FarmActionResultPayload;
 import com.davisr.thedreamtable.network.TableNoticePayload;
@@ -19,6 +21,7 @@ import com.davisr.thedreamtable.platform.Platform;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
+import net.minecraft.util.DyeColor;
 import net.minecraft.util.Util;
 import net.minecraft.util.math.BlockPos;
 
@@ -247,6 +250,18 @@ public final class LoadedFarmsView {
 	public static void setAnimal(BlockPos table, String key, FarmMobs.Mob mob) {
 		if (Platform.clientNetwork().canSend(SetFarmAnimalPayload.ID)) {
 			Platform.clientNetwork().send(new SetFarmAnimalPayload(table, key, mob));
+		}
+	}
+
+	public static void refuelSmelter(BlockPos table, String key, int maxItems) {
+		if (Platform.clientNetwork().canSend(SmelterRefuelPayload.ID)) {
+			Platform.clientNetwork().send(new SmelterRefuelPayload(table, key, maxItems));
+		}
+	}
+
+	public static void woolAction(BlockPos table, String key, WoolFarmActionPayload.Action action, DyeColor color) {
+		if (Platform.clientNetwork().canSend(WoolFarmActionPayload.ID)) {
+			Platform.clientNetwork().send(new WoolFarmActionPayload(table, key, action, color));
 		}
 	}
 

@@ -10,9 +10,11 @@ import com.davisr.thedreamtable.farm.FarmDirectory;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmMobs;
 import com.davisr.thedreamtable.farm.FarmProduction;
+import com.davisr.thedreamtable.farm.FarmSmelter;
 import com.davisr.thedreamtable.farm.FarmStorage;
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.FarmTemplates;
+import com.davisr.thedreamtable.farm.FarmWool;
 import com.davisr.thedreamtable.platform.Platform;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -42,8 +44,18 @@ import java.util.Map;
  */
 public record FarmDetailsPayload(String key, boolean loaded, int stored, int capacity, int containers, int blocks, List<String> items, List<Integer> counts,
 		int missing, int changed, List<String> needs, List<Integer> needCounts, List<String> production, List<Integer> perHour, int productionMinutes,
-		List<Integer> mobCounts, List<Integer> readyCounts)
+		List<Integer> mobCounts, List<Integer> readyCounts,
+		boolean hasSmelter, int furnacesLit, int furnacesTotal, int fuelItems, int fuelCapacity, int inputItems,
+		boolean hasWool, int dispensersReady, int dispensersTotal)
 		implements CustomPayload {
+	public FarmDetailsPayload(String key, boolean loaded, int stored, int capacity, int containers, int blocks, List<String> items, List<Integer> counts,
+			int missing, int changed, List<String> needs, List<Integer> needCounts, List<String> production, List<Integer> perHour, int productionMinutes,
+			List<Integer> mobCounts, List<Integer> readyCounts) {
+		this(key, loaded, stored, capacity, containers, blocks, items, counts, missing, changed, needs, needCounts,
+				production, perHour, productionMinutes, mobCounts, readyCounts,
+				false, 0, 0, 0, 0, 0, false, 0, 0);
+	}
+
 	public static final Id<FarmDetailsPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "farm_details"));
 	private static final int SHOWN_ITEMS = 8;
 	private static final int MAX_MOBS = FarmMobs.Mob.values().length;
@@ -70,6 +82,19 @@ public record FarmDetailsPayload(String key, boolean loaded, int stored, int cap
 				writeItems(buf, details.production(), details.perHour());
 				buf.writeVarInt(details.productionMinutes());
 				writeMobCounts(buf, details.mobCounts(), details.readyCounts());
+				buf.writeBoolean(details.hasSmelter());
+				if (details.hasSmelter()) {
+					buf.writeVarInt(details.furnacesLit());
+					buf.writeVarInt(details.furnacesTotal());
+					buf.writeVarInt(details.fuelItems());
+					buf.writeVarInt(details.fuelCapacity());
+					buf.writeVarInt(details.inputItems());
+				}
+				buf.writeBoolean(details.hasWool());
+				if (details.hasWool()) {
+					buf.writeVarInt(details.dispensersReady());
+					buf.writeVarInt(details.dispensersTotal());
+				}
 			},
 			buf -> {
 				String key = buf.readString(256);
@@ -93,8 +118,19 @@ public record FarmDetailsPayload(String key, boolean loaded, int stored, int cap
 				List<Integer> mobCounts = new ArrayList<>();
 				List<Integer> readyCounts = new ArrayList<>();
 				readMobCounts(buf, mobCounts, readyCounts);
+				boolean hasSmelter = buf.readBoolean();
+				int furnacesLit = hasSmelter ? buf.readVarInt() : 0;
+				int furnacesTotal = hasSmelter ? buf.readVarInt() : 0;
+				int fuelItems = hasSmelter ? buf.readVarInt() : 0;
+				int fuelCapacity = hasSmelter ? buf.readVarInt() : 0;
+				int inputItems = hasSmelter ? buf.readVarInt() : 0;
+				boolean hasWool = buf.readBoolean();
+				int dispensersReady = hasWool ? buf.readVarInt() : 0;
+				int dispensersTotal = hasWool ? buf.readVarInt() : 0;
 				return new FarmDetailsPayload(key, loaded, stored, capacity, containers, blocks, items, counts, missing, changed, needs, needCounts,
-						production, perHour, productionMinutes, mobCounts, readyCounts);
+						production, perHour, productionMinutes, mobCounts, readyCounts,
+						hasSmelter, furnacesLit, furnacesTotal, fuelItems, fuelCapacity, inputItems,
+						hasWool, dispensersReady, dispensersTotal);
 			});
 
 	private static void writeMobCounts(RegistryByteBuf buf, List<Integer> mobCounts, List<Integer> readyCounts) {
@@ -212,11 +248,17 @@ public record FarmDetailsPayload(String key, boolean loaded, int stored, int cap
 					}
 				}
 			}
+			FarmSmelter.Status smelter = template == null ? FarmSmelter.Status.NONE : FarmSmelter.read(farm.world(), template, farm.farm().site());
+			FarmWool.Status wool = template == null ? FarmWool.Status.NONE : FarmWool.read(farm.world(), template, farm.farm().site());
 			Platform.network().send(player, contents == null
 					? new FarmDetailsPayload(key, false, 0, 0, 0, blocks, items, counts, missing, changed, needs, needCounts, production, perHour, productionMinutes,
-							mobCounts, readyCounts)
+							mobCounts, readyCounts,
+							smelter.present(), smelter.lit(), smelter.total(), smelter.fuelItems(), smelter.fuelCapacity(), smelter.inputItems(),
+							wool.present(), wool.dispensersReady(), wool.dispensersTotal())
 					: new FarmDetailsPayload(key, true, contents.stored(), contents.capacity(), contents.containers(), blocks, items, counts, missing, changed,
-							needs, needCounts, production, perHour, productionMinutes, mobCounts, readyCounts));
+							needs, needCounts, production, perHour, productionMinutes, mobCounts, readyCounts,
+							smelter.present(), smelter.lit(), smelter.total(), smelter.fuelItems(), smelter.fuelCapacity(), smelter.inputItems(),
+							wool.present(), wool.dispensersReady(), wool.dispensersTotal()));
 	}
 
 	@Override

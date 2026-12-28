@@ -57,6 +57,25 @@ public final class FarmStorage {
 		return scan(world, template, site).contents();
 	}
 
+	/** Storage fill percentage (0..100), or {@link FarmLoader#UNKNOWN} when unloaded or without storage capacity. */
+	public static int percent(@Nullable Contents contents) {
+		return contents == null || contents.capacity() <= 0 ? FarmLoader.UNKNOWN : Math.min(100, Math.max(0, contents.stored() * 100 / contents.capacity()));
+	}
+
+	/**
+	 * Whether a storage reading triggers the owner's storage alert at {@code threshold}.
+	 * Threshold 0 disables the alert; 100 triggers only on {@link #FULL}; values between trigger at or above that fill percentage.
+	 */
+	public static boolean triggersAlert(int status, int percent, int threshold) {
+		if (threshold <= 0) {
+			return false;
+		}
+		if (status == FULL) {
+			return true;
+		}
+		return status == RUNNING && threshold < 100 && percent >= threshold;
+	}
+
 	/** FULL when the farm has storage and all of it is full; a part that is unloaded or holds no inventory counts as not full. */
 	private static Reading scan(ServerWorld world, FarmTemplate template, FarmSite site) {
 		int stored = 0;

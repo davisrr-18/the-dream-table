@@ -45,6 +45,8 @@ class PayloadIdsTest {
 				AddFarmMobsPayload.ID,
 				FeedFarmMobsPayload.ID,
 				SetFarmAnimalPayload.ID,
+				SmelterRefuelPayload.ID,
+				WoolFarmActionPayload.ID,
 				ApplySwapsPayload.ID,
 				LoadedFarmsPayload.ID,
 				LoadedFarmsPayload.Request.ID,
@@ -85,8 +87,10 @@ class PayloadIdsTest {
 				"the_dream_table:server_schematics",
 				"the_dream_table:session_sync",
 				"the_dream_table:set_farm_animal",
+				"the_dream_table:smelter_refuel",
 				"the_dream_table:table_notice",
 				"the_dream_table:tracked_farm",
-				"the_dream_table:watch_areas")), actual);
+				"the_dream_table:watch_areas",
+				"the_dream_table:wool_farm_action")), actual);
 	}
 }

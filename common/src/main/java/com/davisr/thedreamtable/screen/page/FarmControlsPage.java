@@ -4,6 +4,8 @@ import com.davisr.thedreamtable.block.entity.MaterialLedger;
 import com.davisr.thedreamtable.client.LoadedFarmsView;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmMobs;
+import com.davisr.thedreamtable.farm.FarmSmelter;
+import com.davisr.thedreamtable.farm.FarmWool;
 import com.davisr.thedreamtable.network.FarmDetailsPayload;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import net.minecraft.client.MinecraftClient;
@@ -84,6 +86,8 @@ public final class FarmControlsPage implements TablePage {
 	private final PageContext ui;
 	private final Map<FarmMobs.Mob, Integer> addAmounts = new EnumMap<>(FarmMobs.Mob.class);
 	private final Map<FarmMobs.Mob, Integer> feedAmounts = new EnumMap<>(FarmMobs.Mob.class);
+	private final SmelterControlsSection smelter = new SmelterControlsSection();
+	private final WoolControlsSection wool = new WoolControlsSection();
 	private String lastKey = "";
 	private FarmMobs.Mob lastAnimal;
 	private boolean choosingAnimal;
@@ -106,6 +110,14 @@ public final class FarmControlsPage implements TablePage {
 		return farm != null && farm.available() && "animal".equals(FarmPage.infoId(farm));
 	}
 
+	private static boolean isSmelterFarm(FarmLoader.Entry farm) {
+		return farm != null && farm.available() && FarmSmelter.isSmelterId(FarmPage.infoId(farm));
+	}
+
+	private static boolean isWoolFarm(FarmLoader.Entry farm) {
+		return farm != null && farm.available() && FarmWool.isWoolId(FarmPage.infoId(farm));
+	}
+
 	boolean showingChooser(FarmLoader.Entry farm) {
 		return isAnimalFarm(farm) && (farm.animal() == null || choosingAnimal);
 	}
@@ -117,6 +129,8 @@ public final class FarmControlsPage implements TablePage {
 			mobIndex = 0;
 			choosingAnimal = false;
 			lastAnimal = farm == null ? null : farm.animal();
+			smelter.reset();
+			wool.reset();
 		} else if (farm != null && farm.animal() != lastAnimal) {
 			lastAnimal = farm.animal();
 			choosingAnimal = false;
@@ -139,6 +153,10 @@ public final class FarmControlsPage implements TablePage {
 			ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), x, backY(null), width, mouseX, mouseY, true, false);
 			return;
 		}
+		if (isSmelterFarm(farm)) {
+			smelter.draw(ui, context, farm, LoadedFarmsView.details(), x, width, mouseX, mouseY);
+			return;
+		}
 		List<FarmMobs.Mob> mobs = mobs(farm);
 		if (showingChooser(farm) && !mobs.isEmpty()) {
 			drawChooser(context, farm, mobs, x, width, mouseX, mouseY);
@@ -146,6 +164,7 @@ public final class FarmControlsPage implements TablePage {
 		}
 		if (!mobs.isEmpty()) {
 			boolean animalFarm = isAnimalFarm(farm);
+			boolean woolFarm = isWoolFarm(farm);
 			int shownIndex = animalFarm ? Math.max(0, mobs.indexOf(farm.animal())) : mobIndex % mobs.size();
 			FarmMobs.Mob mob = mobs.get(shownIndex);
 			boolean hasKinds = !animalFarm && mobs.size() > 1;
@@ -157,11 +176,16 @@ public final class FarmControlsPage implements TablePage {
 			if (mob.canFeed()) {
 				drawFood(context, mob, readyCount, layout, x, width, mouseX, mouseY);
 			}
+			int backY = layout.backY();
+			if (woolFarm) {
+				wool.draw(ui, context, farm, details, layout.backY(), x, width, mouseX, mouseY);
+				backY = WoolControlsSection.Layout.of(layout.backY()).backY();
+			}
 			if (animalFarm) {
 				ui.buttonAt("change_animal", context, Text.translatable("gui.the_dream_table.controls_change_animal"),
 						x, layout.changeAnimalY(), width, mouseX, mouseY, true, false);
 			}
-			ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), x, layout.backY(), width, mouseX, mouseY, true, false);
+			ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), x, backY, width, mouseX, mouseY, true, false);
 			return;
 		}
 		ui.buttonAt("back", context, Text.translatable("gui.the_dream_table.back"), x, ui.view().cardY(0), width, mouseX, mouseY, true, false);
@@ -245,6 +269,13 @@ public final class FarmControlsPage implements TablePage {
 		if (farm == null) {
 			return false;
 		}
+		if (isSmelterFarm(farm)) {
+			if (smelter.click(ui, farm, x, width, mouseX, mouseY)) {
+				ui.actions().click();
+				return true;
+			}
+			return false;
+		}
 		List<FarmMobs.Mob> mobs = mobs(farm);
 		if (mobs.isEmpty()) {
 			return false;
@@ -283,6 +314,10 @@ public final class FarmControlsPage implements TablePage {
 			return true;
 		}
 		if (mob.canFeed() && clickFood(farm, mob, layout, innerX, innerWidth, mouseX, mouseY)) {
+			ui.actions().click();
+			return true;
+		}
+		if (isWoolFarm(farm) && wool.click(ui, farm, layout.backY(), x, width, mouseX, mouseY)) {
 			ui.actions().click();
 			return true;
 		}
@@ -426,6 +461,9 @@ public final class FarmControlsPage implements TablePage {
 		if (farm == null) {
 			return ui.view().cardY(0) + 28;
 		}
+		if (isSmelterFarm(farm)) {
+			return smelter.backY(ui.view().cardY(0));
+		}
 		List<FarmMobs.Mob> mobs = mobs(farm);
 		if (mobs.isEmpty()) {
 			return ui.view().cardY(0);
@@ -436,6 +474,7 @@ public final class FarmControlsPage implements TablePage {
 		boolean animalFarm = isAnimalFarm(farm);
 		int shownIndex = animalFarm ? Math.max(0, mobs.indexOf(farm.animal())) : mobIndex % mobs.size();
 		FarmMobs.Mob mob = mobs.get(shownIndex);
-		return Layout.of(ui.view().cardY(0), !animalFarm && mobs.size() > 1, mob.canFeed(), animalFarm).backY();
+		int baseBack = Layout.of(ui.view().cardY(0), !animalFarm && mobs.size() > 1, mob.canFeed(), animalFarm).backY();
+		return isWoolFarm(farm) ? WoolControlsSection.Layout.of(baseBack).backY() : baseBack;
 	}
 }

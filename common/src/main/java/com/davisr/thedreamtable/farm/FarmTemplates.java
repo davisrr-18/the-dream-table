@@ -73,6 +73,17 @@ public final class FarmTemplates {
 		register(FarmOptions.BLAST_SMELTER, "blast_furnace_smelter");
 		register(FarmOptions.TREE, "tree_farm");
 		register(FarmOptions.SMOKER_SMELTER, "smoker_smelter");
+		register(FarmOptions.PUMPKIN_MELON, "pumpkin_melon_farm");
+		register(FarmOptions.KELP, "kelp_farm");
+		register(FarmOptions.WOOL, "wool_farm");
+		register(FarmOptions.MOSS_BONEMEAL, "moss_bonemeal_farm");
+		register(FarmOptions.VILLAGER_TRADING_HALL, "villager_trading_hall");
+		register(FarmOptions.ITEM_SORTER, "item_sorter");
+		register(FarmOptions.AUTO_BREWER, "auto_brewer");
+		register(FarmOptions.ENCHANTING_ROOM, "enchanting_room");
+		register(FarmOptions.SUPER_COMPOSTER, "super_composter");
+		register(FarmOptions.STARTER_HOUSE, "starter_house");
+		register(FarmOptions.WORKSHOP_BASE, "workshop_base");
 	}
 
 	private FarmTemplates() {

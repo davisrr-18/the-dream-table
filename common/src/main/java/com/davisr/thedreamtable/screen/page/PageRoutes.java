@@ -10,7 +10,7 @@ import static com.davisr.thedreamtable.screen.page.PrimaryTab.SETTINGS;
 
 public final class PageRoutes {
 	public static final int NO_PARENT = -1;
-	public static final int CATEGORY_PAGE_COUNT = 4;
+	public static final int CATEGORY_PAGE_COUNT = 6;
 
 	/**
 	 * A page's tab, its parent, the button the screen presses to go there (Escape or Back; unused for a root) and whether

@@ -204,6 +204,56 @@ class FarmControlsPageLayoutTest {
 		assertFalse(FarmCards.animalGroup("iron_golem", null));
 	}
 
+	@Test
+	void smelterAndWoolSectionsFitCompactAndWidePanelsWithoutOverlap() {
+		SmelterControlsSection.Layout smelter = SmelterControlsSection.Layout.of(20);
+		assertTrue(smelter.infoY() > smelter.barY() + FarmControlsPage.BAR_HEIGHT);
+		assertTrue(smelter.refuelTop() >= smelter.statusTop() + smelter.statusHeight() + FarmControlsPage.SECTION_GAP);
+		assertTrue(smelter.buttonY() > smelter.amountY() + FarmControlsPage.ROW_HEIGHT);
+		assertTrue(smelter.backY() >= smelter.refuelTop() + smelter.refuelHeight() + FarmControlsPage.SECTION_GAP);
+		assertEquals(512, SmelterControlsSection.stepFuel(64, -1));
+		assertEquals(128, SmelterControlsSection.stepFuel(64, 1));
+		assertEquals(64, SmelterControlsSection.stepFuel(512, 1));
+		assertEquals("gui.the_dream_table.smelter_refuel_creative", key(SmelterControlsSection.refuelDetail(64, 0, true)));
+		assertEquals("gui.the_dream_table.smelter_refuel_owned", key(SmelterControlsSection.refuelDetail(64, 128, false)));
+
+		WoolControlsSection.Layout wool = WoolControlsSection.Layout.of(120);
+		assertTrue(wool.dyeTop() >= wool.shearsTop() + wool.shearsHeight() + FarmControlsPage.SECTION_GAP);
+		assertTrue(wool.dyeButtonY() > wool.colorRowY() + FarmControlsPage.ROW_HEIGHT);
+		assertTrue(wool.backY() >= wool.dyeTop() + wool.dyeHeight() + FarmControlsPage.SECTION_GAP);
+		for (int width : new int[] {416, 420}) {
+			Viewport view = new Viewport();
+			view.layout(ScreenGeometry.calculate(width, 240, 0, false), 0, 300);
+			int innerX = view.flowX() + FarmControlsPage.BOX_INSET;
+			int innerWidth = view.flowWidth() - FarmControlsPage.BOX_INSET * 2;
+			int minusX = WoolControlsSection.colorMinusX(innerX, innerWidth);
+			int valueX = WoolControlsSection.colorValueX(innerX, innerWidth);
+			int plusX = FarmControlsPage.plusX(innerX, innerWidth);
+			assertTrue(minusX > innerX + 20, "room for Color label on width " + width);
+			assertTrue(valueX > minusX + FarmControlsPage.STEP_WIDTH);
+			assertTrue(plusX > valueX + WoolControlsSection.colorValueWidth(innerWidth));
+			assertEquals(innerX + innerWidth, plusX + FarmControlsPage.STEP_WIDTH);
+		}
+
+		FarmLoader.Entry smelterEntry = new FarmLoader.Entry("k1", "furnace_smelter", "", "", "minecraft:overworld", BlockPos.ORIGIN,
+				false, false, true, false, FarmStorage.RUNNING, 0, true, 40, 0, null);
+		FarmLoader.Entry woolEntry = new FarmLoader.Entry("k2", "wool", "", "", "minecraft:overworld", BlockPos.ORIGIN,
+				false, false, false, false, FarmStorage.RUNNING, 0, true, 88, 1, null);
+		FarmLoader.Entry tradingEntry = new FarmLoader.Entry("k3", "villager_trading_hall", "", "", "minecraft:overworld", BlockPos.ORIGIN,
+				false, false, false, false, FarmStorage.RUNNING, 0, true, 0, 0, null);
+		FarmLoader.Entry houseEntry = new FarmLoader.Entry("k4", "starter_house", "", "", "minecraft:overworld", BlockPos.ORIGIN,
+				false, false, false, false, FarmStorage.UNLOADED, -1, true, -1, 0, null);
+		assertTrue(FarmPage.hasControls(smelterEntry));
+		assertTrue(FarmPage.hasControls(woolEntry));
+		assertTrue(FarmPage.hasControls(tradingEntry));
+		assertFalse(FarmPage.hasControls(houseEntry));
+		com.davisr.thedreamtable.farm.FarmListing.Summary summary = com.davisr.thedreamtable.farm.FarmListing.summarize(
+				List.of(smelterEntry, woolEntry, tradingEntry, houseEntry));
+		assertEquals("gui.the_dream_table.builds_summary", key(LoadedFarmsPage.summaryLine(4, summary)));
+		assertEquals("gui.the_dream_table.builds_summary_filtered", key(LoadedFarmsPage.summaryLine(2, summary)));
+		assertEquals("gui.the_dream_table.builds_attention_one", key(LoadedFarmsPage.healthLine(summary)));
+	}
+
 	private static String key(Text text) {
 		return ((TranslatableTextContent) text.getContent()).getKey();
 	}

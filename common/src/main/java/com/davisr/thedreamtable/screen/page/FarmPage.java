@@ -4,6 +4,7 @@ import com.davisr.thedreamtable.client.LoadedFarmsView;
 import com.davisr.thedreamtable.farm.FarmInfo;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmMobs;
+import com.davisr.thedreamtable.farm.FarmSmelter;
 import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.network.FarmAlertsPayload;
 import com.davisr.thedreamtable.network.FarmCarePayload;
@@ -123,7 +124,11 @@ public final class FarmPage implements TablePage {
 	}
 
 	static boolean hasControls(FarmLoader.Entry farm) {
-		return farm != null && farm.available() && !FarmMobs.of(infoId(farm)).isEmpty();
+		if (farm == null || !farm.available()) {
+			return false;
+		}
+		String id = infoId(farm);
+		return !FarmMobs.of(id).isEmpty() || FarmSmelter.isSmelterId(id);
 	}
 
 	static boolean hasInfo(FarmLoader.Entry farm) {

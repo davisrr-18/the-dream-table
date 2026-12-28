@@ -58,30 +58,80 @@ public final class FarmOptions {
 
 	public static final FarmOption TREE = new FarmOption("tree", Items.OAK_SAPLING, "farm.the_dream_table.tree");
 	public static final FarmOption SMOKER_SMELTER = new FarmOption("smoker_smelter", Items.SMOKER, "farm.the_dream_table.smoker_smelter");
+	public static final FarmOption PUMPKIN_MELON = new FarmOption("pumpkin_melon", Items.PUMPKIN, "farm.the_dream_table.pumpkin_melon");
+	public static final FarmOption KELP = new FarmOption("kelp", Items.KELP, "farm.the_dream_table.kelp");
+	public static final FarmOption WOOL = new FarmOption("wool", Items.WHITE_WOOL, "farm.the_dream_table.wool");
+	public static final FarmOption MOSS_BONEMEAL = new FarmOption("moss_bonemeal", Items.MOSS_BLOCK, "farm.the_dream_table.moss_bonemeal");
+	public static final FarmOption VILLAGER_TRADING_HALL = new FarmOption("villager_trading_hall", Items.EMERALD, "farm.the_dream_table.villager_trading_hall");
+	public static final FarmOption ITEM_SORTER = new FarmOption("item_sorter", Items.CHEST, "farm.the_dream_table.item_sorter");
+	public static final FarmOption AUTO_BREWER = new FarmOption("auto_brewer", Items.BREWING_STAND, "farm.the_dream_table.auto_brewer");
+	public static final FarmOption ENCHANTING_ROOM = new FarmOption("enchanting_room", Items.ENCHANTING_TABLE, "farm.the_dream_table.enchanting_room");
+	public static final FarmOption SUPER_COMPOSTER = new FarmOption("super_composter", Items.COMPOSTER, "farm.the_dream_table.super_composter");
+	public static final FarmOption STARTER_HOUSE = new FarmOption("starter_house", Items.OAK_DOOR, "farm.the_dream_table.starter_house");
+	public static final FarmOption WORKSHOP_BASE = new FarmOption("workshop_base", Items.CRAFTING_TABLE, "farm.the_dream_table.workshop_base");
 
-	/** The essential vanilla farms, one design each. Bigger or other versions belong in My Schematics. */
-	public static final List<FarmOption> ALL = List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP, HONEY, MOB_DARK_ROOM, CREEPER, IRON_GOLEM, GOLD, ANIMAL, CHICKEN, LAVA, FURNACE_SMELTER, BLAST_SMELTER, TREE, SMOKER_SMELTER);
+	/** The essential vanilla builds, one design each. Bigger or other versions belong in My Schematics. */
+	public static final List<FarmOption> ALL = List.of(
+			SUGAR_CANE, BAMBOO, CACTUS, CROP, HONEY, MOB_DARK_ROOM, CREEPER, IRON_GOLEM, GOLD, ANIMAL, CHICKEN, LAVA,
+			FURNACE_SMELTER, BLAST_SMELTER, TREE, SMOKER_SMELTER,
+			PUMPKIN_MELON, KELP, WOOL, MOSS_BONEMEAL,
+			VILLAGER_TRADING_HALL, ITEM_SORTER, AUTO_BREWER, ENCHANTING_ROOM, SUPER_COMPOSTER,
+			STARTER_HOUSE, WORKSHOP_BASE);
 
-	/** The first menu page, by what the farms produce; the categories from SMELTERS on are utilities, not farms. A new built-in farm goes in {@link #ALL} and one category. */
+	/** Top-level headings on the Build page, in display order. */
+	public enum Group {
+		FARMS("gui.the_dream_table.group_farms"),
+		UTILITIES("gui.the_dream_table.group_utilities"),
+		BUILDINGS("gui.the_dream_table.group_buildings");
+
+		private final String headingKey;
+
+		Group(String headingKey) {
+			this.headingKey = headingKey;
+		}
+
+		public String headingKey() {
+			return headingKey;
+		}
+	}
+
+	/** The first menu page, grouped by Farms, Utilities and Buildings. A new built-in build goes in {@link #ALL} and one category. */
 	public enum Category {
-		PLANTS(Items.SUGAR_CANE, "category.the_dream_table.plants", List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP, TREE)),
-		MOBS(Items.BONE, "category.the_dream_table.mobs", List.of(MOB_DARK_ROOM, CREEPER, ANIMAL, CHICKEN)),
+		PLANTS(Group.FARMS, Items.SUGAR_CANE, "category.the_dream_table.plants", "gui.the_dream_table.farm_count",
+				List.of(SUGAR_CANE, BAMBOO, CACTUS, CROP, TREE, PUMPKIN_MELON, KELP, MOSS_BONEMEAL)),
+		MOBS(Group.FARMS, Items.BONE, "category.the_dream_table.mobs", "gui.the_dream_table.farm_count",
+				List.of(MOB_DARK_ROOM, CREEPER, ANIMAL, CHICKEN)),
 		//? if <1.21 {
 		/*// HONEY stays in ALL for saved farms, but is not offered here: its design needs copper bulbs, which 1.20.1 lacks.
-		RESOURCES(Items.IRON_INGOT, "category.the_dream_table.resources", List.of(IRON_GOLEM, GOLD, LAVA)),
+		RESOURCES(Group.FARMS, Items.IRON_INGOT, "category.the_dream_table.resources", "gui.the_dream_table.farm_count",
+				List.of(IRON_GOLEM, GOLD, LAVA, WOOL)),
 		*///?} else {
-		RESOURCES(Items.IRON_INGOT, "category.the_dream_table.resources", List.of(HONEY, IRON_GOLEM, GOLD, LAVA)),
+		RESOURCES(Group.FARMS, Items.IRON_INGOT, "category.the_dream_table.resources", "gui.the_dream_table.farm_count",
+				List.of(HONEY, IRON_GOLEM, GOLD, LAVA, WOOL)),
 		//?}
-		SMELTERS(Items.FURNACE, "category.the_dream_table.smelters", List.of(FURNACE_SMELTER, BLAST_SMELTER, SMOKER_SMELTER));
+		SMELTERS(Group.UTILITIES, Items.FURNACE, "category.the_dream_table.smelters", "gui.the_dream_table.machine_count",
+				List.of(FURNACE_SMELTER, BLAST_SMELTER, SMOKER_SMELTER)),
+		STATIONS(Group.UTILITIES, Items.ENCHANTING_TABLE, "category.the_dream_table.stations", "gui.the_dream_table.station_count",
+				List.of(VILLAGER_TRADING_HALL, ITEM_SORTER, AUTO_BREWER, ENCHANTING_ROOM, SUPER_COMPOSTER)),
+		BUILDINGS(Group.BUILDINGS, Items.OAK_DOOR, "category.the_dream_table.buildings", "gui.the_dream_table.building_count",
+				List.of(STARTER_HOUSE, WORKSHOP_BASE));
 
+		private final Group group;
 		private final Item icon;
 		private final String translationKey;
+		private final String countKey;
 		private final List<FarmOption> farms;
 
-		Category(Item icon, String translationKey, List<FarmOption> farms) {
+		Category(Group group, Item icon, String translationKey, String countKey, List<FarmOption> farms) {
+			this.group = group;
 			this.icon = icon;
 			this.translationKey = translationKey;
+			this.countKey = countKey;
 			this.farms = farms;
+		}
+
+		public Group group() {
+			return group;
 		}
 
 		public Item icon() {
@@ -90,6 +140,10 @@ public final class FarmOptions {
 
 		public Text title() {
 			return Text.translatable(translationKey);
+		}
+
+		public String countKey() {
+			return countKey;
 		}
 
 		public List<FarmOption> farms() {
