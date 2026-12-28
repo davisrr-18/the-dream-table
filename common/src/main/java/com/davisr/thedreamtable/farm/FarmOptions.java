@@ -63,20 +63,19 @@ public final class FarmOptions {
 	public static final FarmOption WOOL = new FarmOption("wool", Items.WHITE_WOOL, "farm.the_dream_table.wool");
 	public static final FarmOption MOSS_BONEMEAL = new FarmOption("moss_bonemeal", Items.MOSS_BLOCK, "farm.the_dream_table.moss_bonemeal");
 	public static final FarmOption VILLAGER_TRADING_HALL = new FarmOption("villager_trading_hall", Items.EMERALD, "farm.the_dream_table.villager_trading_hall");
-	public static final FarmOption ITEM_SORTER = new FarmOption("item_sorter", Items.CHEST, "farm.the_dream_table.item_sorter");
+	public static final FarmOption STORAGE_ROOM = new FarmOption("storage_room", Items.CHEST, "farm.the_dream_table.storage_room");
 	public static final FarmOption AUTO_BREWER = new FarmOption("auto_brewer", Items.BREWING_STAND, "farm.the_dream_table.auto_brewer");
 	public static final FarmOption ENCHANTING_ROOM = new FarmOption("enchanting_room", Items.ENCHANTING_TABLE, "farm.the_dream_table.enchanting_room");
 	public static final FarmOption SUPER_COMPOSTER = new FarmOption("super_composter", Items.COMPOSTER, "farm.the_dream_table.super_composter");
 	public static final FarmOption STARTER_HOUSE = new FarmOption("starter_house", Items.OAK_DOOR, "farm.the_dream_table.starter_house");
-	public static final FarmOption WORKSHOP_BASE = new FarmOption("workshop_base", Items.CRAFTING_TABLE, "farm.the_dream_table.workshop_base");
 
 	/** The essential vanilla builds, one design each. Bigger or other versions belong in My Schematics. */
 	public static final List<FarmOption> ALL = List.of(
 			SUGAR_CANE, BAMBOO, CACTUS, CROP, HONEY, MOB_DARK_ROOM, CREEPER, IRON_GOLEM, GOLD, ANIMAL, CHICKEN, LAVA,
 			FURNACE_SMELTER, BLAST_SMELTER, TREE, SMOKER_SMELTER,
 			PUMPKIN_MELON, KELP, WOOL, MOSS_BONEMEAL,
-			VILLAGER_TRADING_HALL, ITEM_SORTER, AUTO_BREWER, ENCHANTING_ROOM, SUPER_COMPOSTER,
-			STARTER_HOUSE, WORKSHOP_BASE);
+			VILLAGER_TRADING_HALL, STORAGE_ROOM, AUTO_BREWER, ENCHANTING_ROOM, SUPER_COMPOSTER,
+			STARTER_HOUSE);
 
 	/** Top-level headings on the Build page, in display order. */
 	public enum Group {
@@ -112,9 +111,9 @@ public final class FarmOptions {
 		SMELTERS(Group.UTILITIES, Items.FURNACE, "category.the_dream_table.smelters", "gui.the_dream_table.machine_count",
 				List.of(FURNACE_SMELTER, BLAST_SMELTER, SMOKER_SMELTER)),
 		STATIONS(Group.UTILITIES, Items.ENCHANTING_TABLE, "category.the_dream_table.stations", "gui.the_dream_table.station_count",
-				List.of(VILLAGER_TRADING_HALL, ITEM_SORTER, AUTO_BREWER, ENCHANTING_ROOM, SUPER_COMPOSTER)),
+				List.of(VILLAGER_TRADING_HALL, STORAGE_ROOM, AUTO_BREWER, ENCHANTING_ROOM, SUPER_COMPOSTER)),
 		BUILDINGS(Group.BUILDINGS, Items.OAK_DOOR, "category.the_dream_table.buildings", "gui.the_dream_table.building_count",
-				List.of(STARTER_HOUSE, WORKSHOP_BASE));
+				List.of(STARTER_HOUSE));
 
 		private final Group group;
 		private final Item icon;

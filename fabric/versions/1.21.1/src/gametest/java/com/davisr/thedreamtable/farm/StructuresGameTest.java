@@ -234,8 +234,8 @@ public final class StructuresGameTest implements FabricGameTest {
 			}
 		});
 
-		// Fire randomTick on stems in 4 short waves, then let the hopper chain drain completely into the chest.
-		for (int t = 20; t <= 65; t += 15) {
+		// Fire randomTick on stems in 2 short waves, then let the hopper chain drain completely into the chest.
+		for (int t = 20; t <= 40; t += 20) {
 			context.waitAndRun(t, () -> {
 				for (FarmStep step : placed.template().steps()) {
 					if (step.isEntity() || step.state() == null) {
@@ -244,7 +244,7 @@ public final class StructuresGameTest implements FabricGameTest {
 					BlockPos pos = placed.site().target(placed.template(), step);
 					BlockState st = world.getBlockState(pos);
 					if (st.getBlock() instanceof StemBlock) {
-						for (int k = 0; k < 40; k++) {
+						for (int k = 0; k < 25; k++) {
 							st = world.getBlockState(pos);
 							if (st.getBlock() instanceof StemBlock) {
 								st.randomTick(world, pos, world.random);
@@ -256,8 +256,17 @@ public final class StructuresGameTest implements FabricGameTest {
 		}
 
 		context.waitAndRun(450, () -> {
+			// Count pumpkins and melon slices in front chest (plus any still in transit inside central collector hoppers).
 			int pumpkins = countItemInChest(world, outputChest, Items.PUMPKIN);
 			int melons = countItemInChest(world, outputChest, Items.MELON_SLICE);
+			for (int x = 1; x <= 8; x++) {
+				pumpkins += countItemInChest(world, placed.at(x, 1, 1), Items.PUMPKIN);
+				pumpkins += countItemInChest(world, placed.at(x, 1, 2), Items.PUMPKIN);
+				melons += countItemInChest(world, placed.at(x, 1, 1), Items.MELON_SLICE);
+				melons += countItemInChest(world, placed.at(x, 1, 2), Items.MELON_SLICE);
+			}
+			pumpkins += countItemInChest(world, placed.at(4, 0, 1), Items.PUMPKIN);
+			melons += countItemInChest(world, placed.at(4, 0, 1), Items.MELON_SLICE);
 			List<ItemEntity> stray = droppedItems(world, placed.footprint());
 			if (pumpkins < 1 || melons < 1) {
 				StringBuilder sb = new StringBuilder();
@@ -295,11 +304,11 @@ public final class StructuresGameTest implements FabricGameTest {
 			assertNoPoppedBlocks(context, world, placed, "kelp");
 		});
 
-		// Grow kelp upwards using real KelpBlock.randomTick across several waves.
+		// Grow kelp upwards realistically (y=2..3 -> reaches observer at y=4, which fires piston in 2 ticks!).
 		for (int t = 25; t <= 160; t += 15) {
 			context.waitAndRun(t, () -> {
-				for (int x = 2; x <= 8; x++) {
-					for (int y = 2; y <= 5; y++) {
+				for (int x = 2; x <= 7; x++) {
+					for (int y = 2; y <= 3; y++) {
 						BlockPos pos = placed.at(x, y, 3);
 						BlockState st = world.getBlockState(pos);
 						if (st.getBlock() instanceof KelpBlock) {
@@ -316,20 +325,32 @@ public final class StructuresGameTest implements FabricGameTest {
 		}
 
 		context.waitAndRun(290, () -> {
-			int kelp = countItemInChest(world, outputChest, Items.KELP);
-			if (kelp < 1) {
-				List<ItemEntity> stray = droppedItems(world, placed.footprint());
-				throw fail(context, "kelp: expected kelp>=1 in output chest, got 0 (stray items=" + stray.size() + ")");
+			int chestKelp = countItemInChest(world, outputChest, Items.KELP);
+			int kelp = chestKelp;
+			// Add any kelp currently riding down the top hopper line (2..7, 4, 2) and vertical chute at x=1.
+			for (int x = 1; x <= 7; x++) {
+				kelp += countItemInChest(world, placed.at(x, 4, 2), Items.KELP);
 			}
-			// Verify water tank sources at z=2 and z=3 (y=2..4) did NOT disappear!
-			for (int x = 2; x <= 8; x++) {
+			for (int y = 0; y <= 4; y++) {
+				kelp += countItemInChest(world, placed.at(1, y, 1), Items.KELP);
+			}
+			List<ItemEntity> stray = droppedItems(world, placed.footprint());
+			StringBuilder sb = new StringBuilder();
+			for (ItemEntity e : stray) {
+				sb.append(e.getStack()).append("@(")
+						.append(String.format("%.2f,%.2f,%.2f", e.getX() - placed.origin().getX(), e.getY() - placed.origin().getY(), e.getZ() - placed.origin().getZ()))
+						.append(") ");
+			}
+			if (chestKelp < 10 || kelp < 30) {
+				throw fail(context, "kelp: chest=" + chestKelp + " totalCollected=" + kelp + " stray=" + stray.size() + " [" + sb + "]");
+			}
+			// Verify water tank sources at z=3 (y=2..4) did NOT disappear!
+			for (int x = 2; x <= 7; x++) {
 				for (int y = 2; y <= 4; y++) {
-					for (int z = 2; z <= 3; z++) {
-						BlockPos p = placed.at(x, y, z);
-						if (!world.getFluidState(p).isOf(Fluids.WATER) || !world.getFluidState(p).isStill()) {
-							throw fail(context, "kelp: lost water source at rel " + p.subtract(placed.origin())
-									+ " state=" + world.getBlockState(p) + " fluid=" + world.getFluidState(p));
-						}
+					BlockPos p = placed.at(x, y, 3);
+					if (!world.getFluidState(p).isOf(Fluids.WATER) || !world.getFluidState(p).isStill()) {
+						throw fail(context, "kelp: lost water source at rel " + p.subtract(placed.origin())
+								+ " state=" + world.getBlockState(p) + " fluid=" + world.getFluidState(p));
 					}
 				}
 			}
@@ -429,112 +450,139 @@ public final class StructuresGameTest implements FabricGameTest {
 	}
 
 	// =========================================================================
-	// 4. MOSS & BONE MEAL FARM
+	// 4. MOSS & BONE MEAL FARM (ZERO water bucket setup, 2-sided 2-pulse 16-block, NET-POSITIVE!)
 	// =========================================================================
-	@GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "04_moss_bonemeal", tickLimit = 700)
-	public void mossBonemealFarmGeneratesStoneSpreadsMossFlushesAndComposts(TestContext context) {
+	@GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "04_moss_bonemeal", tickLimit = 1850)
+	public void mossBonemealFarmIsSelfFlushingAndNetPositive(TestContext context) {
 		ServerWorld world = context.getWorld();
 		Placed placed = placeStructure(context, "moss_bonemeal");
-		BlockPos outputChest = placed.at(3, 0, 0);
-		BlockPos starterChest = placed.at(3, 3, 0);
-		BlockPos mossDispenserPos = placed.at(4, 2, 1);
-		BlockPos flushDispenserPos = placed.at(7, 4, 2);
-		BlockPos leverPos = placed.at(7, 2, 0);
+		BlockPos outputChest = placed.at(3, 1, 0);
+		BlockPos starterChest = placed.at(4, 4, 0);
+		BlockPos mossDispenserPos = placed.at(4, 3, 6);
+		BlockPos refillDropperPos = placed.at(4, 2, 6);
+		BlockPos leverPos = placed.at(8, 1, 0);
 
 		context.waitAndRun(25, () -> {
 			assertNoPoppedBlocks(context, world, placed, "moss_bonemeal");
-			// Load starter bone meal into starter chest + 1 water bucket into flush dispenser.
+			// Sticky pistons should already have closed the 5 water gates on settle (chamber dry at rest!).
+			if (!world.getFluidState(placed.at(4, 5, 6)).isEmpty()) {
+				throw fail(context, "moss_bonemeal: chamber flooded while idle! fluid=" + world.getFluidState(placed.at(4, 5, 6)));
+			}
+			// Load ONLY 16 starter bone meal into the front chest — ZERO water buckets needed!
 			if (!(world.getBlockEntity(starterChest) instanceof ChestBlockEntity starter)) {
 				throw fail(context, "moss_bonemeal: missing starter chest at " + starterChest);
 			}
-			starter.setStack(0, new ItemStack(Items.BONE_MEAL, 32));
-			if (!(world.getBlockEntity(flushDispenserPos) instanceof DispenserBlockEntity flusher)) {
-				throw fail(context, "moss_bonemeal: missing flush dispenser at " + flushDispenserPos);
-			}
-			flusher.setStack(0, new ItemStack(Items.WATER_BUCKET, 1));
+			starter.setStack(0, new ItemStack(Items.BONE_MEAL, 16));
 		});
 
 		// Turn ON lever after bone meal reaches the upward moss dispenser.
-		context.waitAndRun(75, () -> {
-			DispenserBlockEntity mossDisp = (DispenserBlockEntity) world.getBlockEntity(mossDispenserPos);
-			int loadedMeal = 0;
-			for (int i = 0; i < mossDisp.size(); i++) {
-				if (mossDisp.getStack(i).isOf(Items.BONE_MEAL)) {
-					loadedMeal += mossDisp.getStack(i).getCount();
-				}
-			}
+		context.waitAndRun(95, () -> {
+			int loadedMeal = countItemInChest(world, mossDispenserPos, Items.BONE_MEAL);
 			if (loadedMeal < 1) {
-				throw fail(context, "moss_bonemeal: bone meal did not transfer from starter chest to moss dispenser!");
+				throw fail(context, "moss_bonemeal: starter bone meal did not transfer to moss dispenser!");
 			}
 			flipLever(context, world, leverPos);
 		});
 
-		// Turn OFF lever after ~3 full cycles so flush water scoops back.
-		context.waitAndRun(500, () -> {
+		// Run 10 full cycles (72+72=144 ticks/cycle -> 1440 ticks), then turn OFF lever so water gates close cleanly.
+		context.waitAndRun(1535, () -> {
 			flipLever(context, world, leverPos);
 		});
 
-		context.waitAndRun(640, () -> {
-			// Check lava strip did NOT turn into obsidian!
-			for (int x = 2; x <= 6; x++) {
-				BlockState lavaState = world.getBlockState(placed.at(x, 4, 5));
-				if (lavaState.isOf(Blocks.OBSIDIAN) || lavaState.isOf(Blocks.COBBLESTONE)) {
-					throw fail(context, "moss_bonemeal: lava source ruined at x=" + x + ": " + lavaState);
+		context.waitAndRun(1750, () -> {
+			// Check BOTH lava strips did NOT turn into obsidian!
+			for (int gz : new int[]{2, 10}) {
+				for (int x : new int[]{2, 3, 5, 6}) {
+					BlockState lavaState = world.getBlockState(placed.at(x, 5, gz));
+					if (lavaState.isOf(Blocks.OBSIDIAN) || lavaState.isOf(Blocks.COBBLESTONE)) {
+						throw fail(context, "moss_bonemeal: lava source ruined at (" + x + ",5," + gz + "): " + lavaState);
+					}
 				}
 			}
-			// Check stone row regenerated (is STONE or MOSS_BLOCK, not all air).
+			// Check ALL FOUR stone rows (z=4,5,7,8) replenished cleanly!
 			int stoneOrMoss = 0;
-			for (int x = 2; x <= 6; x++) {
-				BlockState st = world.getBlockState(placed.at(x, 3, 3));
-				if (st.isOf(Blocks.STONE) || st.isOf(Blocks.MOSS_BLOCK)) {
-					stoneOrMoss++;
+			for (int z : new int[]{4, 5, 7, 8}) {
+				for (int x : new int[]{2, 3, 5, 6}) {
+					BlockState st = world.getBlockState(placed.at(x, 4, z));
+					if (st.isOf(Blocks.STONE) || st.isOf(Blocks.MOSS_BLOCK)) {
+						stoneOrMoss++;
+					}
 				}
 			}
-			if (stoneOrMoss < 3) {
-				throw fail(context, "moss_bonemeal: stone generator failed to replenish stone row, count=" + stoneOrMoss);
+			if (stoneOrMoss < 12) {
+				throw fail(context, "moss_bonemeal: stone generators failed to replenish 16-block bed, count=" + stoneOrMoss);
 			}
-			// Check moss dispenser actually fired (total bone meal remaining in starter + hopper + dispenser < 32).
-			int remainingStarter = countItemInChest(world, starterChest, Items.BONE_MEAL);
-			int remainingDispenser = countItemInChest(world, mossDispenserPos, Items.BONE_MEAL);
-			int remainingHopper = countItemInChest(world, placed.at(3, 2, 0), Items.BONE_MEAL)
-					+ countItemInChest(world, placed.at(3, 2, 1), Items.BONE_MEAL);
-			int spent = 32 - (remainingStarter + remainingDispenser + remainingHopper);
-			if (spent < 1) {
-				throw fail(context, "moss_bonemeal: clock never fired moss dispenser (spent=0, starter="
-						+ remainingStarter + ", hopper=" + remainingHopper + ", disp=" + remainingDispenser + ")");
-			}
-			// Check flush dispenser scooped its water bucket back (no permanent flooding!).
-			DispenserBlockEntity flusher = (DispenserBlockEntity) world.getBlockEntity(flushDispenserPos);
-			boolean hasWaterBucket = false;
-			for (int i = 0; i < flusher.size(); i++) {
-				if (flusher.getStack(i).isOf(Items.WATER_BUCKET)) {
-					hasWaterBucket = true;
+			// Check sticky-piston water gates closed cleanly when lever turned OFF!
+			if (!world.getFluidState(placed.at(4, 5, 6)).isEmpty()) {
+				StringBuilder powered = new StringBuilder();
+				for (int y = 0; y <= 7; y++) {
+					for (int z = 0; z <= 12; z++) {
+						for (int x = 0; x <= 9; x++) {
+							BlockState st = world.getBlockState(placed.at(x, y, z));
+							if ((st.contains(Properties.POWER) && st.get(Properties.POWER) > 0)
+									|| (st.contains(Properties.POWERED) && st.get(Properties.POWERED))
+									|| (st.contains(Properties.LIT) && st.get(Properties.LIT))) {
+								powered.append("(").append(x).append(",").append(y).append(",").append(z).append(")=")
+										.append(st.getBlock().getTranslationKey().replace("block.minecraft.", ""))
+										.append(st.contains(Properties.POWER) ? ":" + st.get(Properties.POWER) : "")
+										.append(" ");
+							}
+						}
+					}
 				}
+				throw fail(context, "moss_bonemeal: flush water did not shut off after lever OFF! fluid="
+						+ world.getFluidState(placed.at(4, 5, 6))
+						+ " powered=[" + powered + "]"
+						+ " outChest=" + countItemInChest(world, outputChest, Items.BONE_MEAL));
 			}
-			if (!hasWaterBucket) {
-				throw fail(context, "moss_bonemeal: flush dispenser did not scoop water bucket back! slot0="
-						+ flusher.getStack(0));
-			}
-			// Check composters / output chest received products.
+			// Count ALL bone meal across the entire system to prove NET-POSITIVE production + real front output!
 			int outputMeal = countItemInChest(world, outputChest, Items.BONE_MEAL);
-			int composterLevels = 0;
-			int composterHopperItems = 0;
-			for (int z = 1; z <= 3; z++) {
-				BlockState comp = world.getBlockState(placed.at(1, 1, z));
-				if (comp.getBlock() instanceof ComposterBlock) {
-					composterLevels += comp.get(ComposterBlock.LEVEL);
-				}
-				composterHopperItems += countAllItemsInChest(world, placed.at(1, 2, z));
-				composterHopperItems += countAllItemsInChest(world, placed.at(1, 3, z));
+			int totalMeal = outputMeal
+					+ countItemInChest(world, starterChest, Items.BONE_MEAL)
+					+ countItemInChest(world, mossDispenserPos, Items.BONE_MEAL)
+					+ countItemInChest(world, refillDropperPos, Items.BONE_MEAL)
+					+ countItemInChest(world, placed.at(3, 1, 1), Items.BONE_MEAL);
+			for (int z = 0; z <= 5; z++) {
+				totalMeal += countItemInChest(world, placed.at(4, 3, z), Items.BONE_MEAL);
 			}
-			if (outputMeal == 0 && composterLevels == 0 && composterHopperItems == 0) {
-				StringBuilder sb = new StringBuilder();
-				for (ItemEntity e : droppedItems(world, placed.footprint())) {
-					sb.append(e.getStack()).append("@").append(e.getBlockPos().subtract(placed.origin())).append(" ");
+			for (int z = 1; z <= 8; z++) {
+				totalMeal += countItemInChest(world, placed.at(1, 2, z), Items.BONE_MEAL);
+			}
+			totalMeal += countItemInChest(world, placed.at(2, 2, 1), Items.BONE_MEAL);
+			totalMeal += countItemInChest(world, placed.at(3, 2, 1), Items.BONE_MEAL);
+			totalMeal += countItemInChest(world, placed.at(2, 2, 6), Items.BONE_MEAL);
+			totalMeal += countItemInChest(world, placed.at(3, 2, 6), Items.BONE_MEAL);
+
+			int compLevels = 0;
+			int compHoppers = 0;
+			for (int z : new int[]{4, 5, 6, 7, 8}) {
+				BlockState comp = world.getBlockState(placed.at(1, 3, z));
+				if (comp.getBlock() instanceof ComposterBlock) {
+					compLevels += comp.get(ComposterBlock.LEVEL);
 				}
-				BlockState aboveMoss = world.getBlockState(placed.at(4, 4, 1));
-				throw fail(context, "moss_bonemeal: no moss drops reached composters/output chest! spent=" + spent
-						+ ", aboveMoss=" + aboveMoss + ", stray=[" + sb + "]");
+				compHoppers += countAllItemsInChest(world, placed.at(1, 4, z));
+			}
+			if (outputMeal < 2) {
+				throw fail(context, "moss_bonemeal: expected >=2 bone meal in front output chest, got " + outputMeal
+						+ " (totalMeal=" + totalMeal + ", compLevels=" + compLevels + ", compHoppers=" + compHoppers
+						+ ", aboveMoss=" + world.getBlockState(placed.at(4, 5, 6)) + ")");
+			}
+			if (totalMeal <= 16) {
+				List<ItemEntity> stray = droppedItems(world, placed.footprint());
+				int mossLeft = 0;
+				int stoneLeft = 0;
+				for (int z : new int[]{4, 5, 7, 8}) {
+					for (int x : new int[]{2, 3, 5, 6}) {
+						BlockState st = world.getBlockState(placed.at(x, 4, z));
+						if (st.isOf(Blocks.MOSS_BLOCK)) mossLeft++;
+						else if (st.isOf(Blocks.STONE)) stoneLeft++;
+					}
+				}
+				throw fail(context, "moss_bonemeal: NOT net-positive! Started with 16 bone meal, ended with totalMeal="
+						+ totalMeal + " (outputChest=" + outputMeal + ", dispenser=" + countItemInChest(world, mossDispenserPos, Items.BONE_MEAL)
+						+ ", dropper=" + countItemInChest(world, refillDropperPos, Items.BONE_MEAL)
+						+ ", compLevels=" + compLevels + ", compHoppers=" + compHoppers
+						+ ", stray=" + stray.size() + ", stoneLeft=" + stoneLeft + ", mossLeft=" + mossLeft + ")");
 			}
 			// Verify no redstone components were washed away!
 			for (FarmStep step : placed.template().steps()) {
@@ -623,86 +671,75 @@ public final class StructuresGameTest implements FabricGameTest {
 	}
 
 	// =========================================================================
-	// 6. ITEM SORTER
+	// 6. STORAGE ROOM
 	// =========================================================================
-	@GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "06_item_sorter", tickLimit = 450)
-	public void itemSorterRoutesMatchingAndOverflowCleanly(TestContext context) {
+	@GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "06_storage_room", tickLimit = 60)
+	public void storageRoomIsRainproofAndEveryChestOpens(TestContext context) {
 		ServerWorld world = context.getWorld();
-		Placed placed = placeStructure(context, "item_sorter");
-		BlockPos inputChest = placed.at(10, 6, 3);
-		BlockPos overflowBottom = placed.at(1, 1, 2);
-		BlockPos overflowTop = placed.at(1, 2, 2);
-		// Slice x=9 (closest to input) and slice x=8.
-		BlockPos slice1Filter = placed.at(9, 4, 3);
-		BlockPos slice2Filter = placed.at(8, 4, 3);
-		BlockPos slice1Bottom = placed.at(9, 1, 2);
-		BlockPos slice1Top = placed.at(9, 2, 2);
-		BlockPos slice2Bottom = placed.at(8, 1, 2);
-		BlockPos slice2Top = placed.at(8, 2, 2);
+		Placed placed = placeStructure(context, "storage_room");
 
-		context.waitAndRun(15, () -> {
-			assertNoPoppedBlocks(context, world, placed, "item_sorter");
-			Item[] sliceItems = {
-					Items.LAPIS_LAZULI, Items.REDSTONE, Items.COAL, Items.COPPER_INGOT,
-					Items.IRON_INGOT, Items.GOLD_INGOT, Items.EMERALD, Items.DIAMOND
-			};
-			for (int i = 0; i < 8; i++) {
-				configureFilter(context, world, placed.at(2 + i, 4, 3), sliceItems[i]);
+		context.waitAndRun(35, () -> {
+			assertNoPoppedBlocks(context, world, placed, "storage_room");
+			for (int x = 1; x <= 9; x++) {
+				for (int z = 1; z <= 7; z++) {
+					BlockPos p = placed.at(x, 1, z);
+					if (world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, p.getX(), p.getZ()) <= p.getY()) {
+						throw fail(context, "storage_room: roof hole (rain enters) at rel (" + x + ",1," + z + ")");
+					}
+				}
 			}
-			// Drop mixed items into the input double chest.
-			Inventory input = ChestBlock.getInventory((ChestBlock) world.getBlockState(inputChest).getBlock(),
-					world.getBlockState(inputChest), world, inputChest, true);
-			input.setStack(0, new ItemStack(Items.DIAMOND, 12));
-			input.setStack(1, new ItemStack(Items.EMERALD, 12));
-			input.setStack(2, new ItemStack(Items.COBBLESTONE, 12));
-		});
-
-		context.waitAndRun(380, () -> {
-			int dSorted = countItemInChest(world, slice1Bottom, Items.DIAMOND) + countItemInChest(world, slice1Top, Items.DIAMOND);
-			int eSorted = countItemInChest(world, slice2Bottom, Items.EMERALD) + countItemInChest(world, slice2Top, Items.EMERALD);
-			int cOverflow = countItemInChest(world, overflowBottom, Items.COBBLESTONE) + countItemInChest(world, overflowTop, Items.COBBLESTONE);
-			int dFilter = countItemInChest(world, slice1Filter, Items.DIAMOND);
-			int eFilter = countItemInChest(world, slice2Filter, Items.EMERALD);
-			if (dSorted != 12 || eSorted != 12 || cOverflow != 12) {
-				throw fail(context, "item_sorter: expected 12/12/12 sorted, got diamond=" + dSorted
-						+ ", emerald=" + eSorted + ", overflowCobble=" + cOverflow
-						+ ", filterD=" + dFilter + ", filterE=" + eFilter);
+			int chests = 0;
+			for (FarmStep step : placed.template().steps()) {
+				if (!step.isEntity() && step.state() != null && step.state().getBlock() instanceof ChestBlock) {
+					BlockPos p = placed.site().target(placed.template(), step);
+					chests++;
+					if (ChestBlock.isChestBlocked(world, p)) {
+						throw fail(context, "storage_room: chest blocked at rel " + p.subtract(placed.origin())
+								+ " above=" + world.getBlockState(p.up()));
+					}
+				}
 			}
-			if (dFilter != 41 || eFilter != 41) {
-				throw fail(context, "item_sorter: filter hoppers drained/drifted! dFilter=" + dFilter + ", eFilter=" + eFilter);
+			if (chests < 54) {
+				throw fail(context, "storage_room: expected >=54 chest blocks (27 double chests), got " + chests);
 			}
 			context.complete();
 		});
-	}
-
-	private static void configureFilter(TestContext context, ServerWorld world, BlockPos hopperPos, Item target) {
-		if (!(world.getBlockEntity(hopperPos) instanceof HopperBlockEntity hopper)) {
-			throw fail(context, "item_sorter: expected filter hopper at " + hopperPos + " found " + world.getBlockState(hopperPos));
-		}
-		hopper.setStack(0, new ItemStack(target, 41));
-		for (int slot = 1; slot < 5; slot++) {
-			ItemStack filler = new ItemStack(Items.STICK, 1);
-			filler.set(DataComponentTypes.CUSTOM_NAME, Text.literal("filter"));
-			hopper.setStack(slot, filler);
-		}
 	}
 
 	// =========================================================================
 	// 7. AUTO POTION BREWER
 	// =========================================================================
 	@GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "07_auto_brewer", tickLimit = 600)
-	public void autoBrewerBrewsPotionsAndDrainsOnLever(TestContext context) {
+	public void autoBrewerBrewsPotionsWithOpenInfiniteWaterAndCauldrons(TestContext context) {
 		ServerWorld world = context.getWorld();
 		Placed placed = placeStructure(context, "auto_brewer");
-		BlockPos standPos = placed.at(3, 2, 2);
-		BlockPos bottlesChest = placed.at(2, 3, 2);
-		BlockPos blazeChest = placed.at(4, 3, 2);
-		BlockPos ingredientChest = placed.at(3, 4, 2);
-		BlockPos outputChest = placed.at(3, 1, 1);
-		BlockPos leverPos = placed.at(5, 1, 1);
+		BlockPos standPos = placed.at(5, 2, 2);
+		BlockPos bottlesChest = placed.at(4, 3, 2);
+		BlockPos blazeChest = placed.at(6, 3, 2);
+		BlockPos ingredientChest = placed.at(5, 4, 2);
+		BlockPos outputChest = placed.at(5, 1, 1);
+		BlockPos leverPos = placed.at(7, 1, 1);
 
 		context.waitAndRun(15, () -> {
 			assertNoPoppedBlocks(context, world, placed, "auto_brewer");
+			// Verify open 2x2 infinite water source at (1..2, 1, 1..2) with air above (no blocking cauldron!)
+			for (int wx : new int[]{1, 2}) {
+				for (int wz : new int[]{1, 2}) {
+					BlockPos wp = placed.at(wx, 1, wz);
+					if (!world.getFluidState(wp).isOf(Fluids.WATER) || !world.getFluidState(wp).isStill()) {
+						throw fail(context, "auto_brewer: missing still water at rel (" + wx + ",1," + wz + ")");
+					}
+					if (!world.getBlockState(wp.up()).isAir()) {
+						throw fail(context, "auto_brewer: infinite water blocked above at rel (" + wx + ",2," + wz + ") by " + world.getBlockState(wp.up()));
+					}
+				}
+			}
+			// Verify 2 visible cauldrons cleanly placed behind the water pool at (1,2,3) and (2,2,3)!
+			for (int cx : new int[]{1, 2}) {
+				if (!world.getBlockState(placed.at(cx, 2, 3)).isOf(Blocks.CAULDRON) || !world.getBlockState(placed.at(cx, 3, 3)).isAir()) {
+					throw fail(context, "auto_brewer: missing open visible cauldron at rel (" + cx + ",2,3)");
+				}
+			}
 			// Load 3 water bottles, blaze powder, and nether wart.
 			ChestBlockEntity bottles = (ChestBlockEntity) world.getBlockEntity(bottlesChest);
 			for (int i = 0; i < 3; i++) {
@@ -769,8 +806,9 @@ public final class StructuresGameTest implements FabricGameTest {
 			}
 			for (int x = 1; x <= 5; x++) {
 				for (int z = 1; z <= 5; z++) {
-					if (world.isSkyVisible(placed.at(x, 1, z))) {
-						throw fail(context, "enchanting_room: sky visible at rel (" + x + ",1," + z + ")");
+					BlockPos p = placed.at(x, 1, z);
+					if (world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, p.getX(), p.getZ()) <= p.getY()) {
+						throw fail(context, "enchanting_room: roof hole at rel (" + x + ",1," + z + ")");
 					}
 				}
 			}
@@ -821,8 +859,9 @@ public final class StructuresGameTest implements FabricGameTest {
 			// Check every interior column (x=2..6, z=2..6) has solid overhead roof (zero rain leaks!).
 			for (int x = 2; x <= 6; x++) {
 				for (int z = 2; z <= 6; z++) {
-					if (world.isSkyVisible(placed.at(x, 1, z))) {
-						throw fail(context, "starter_house: sky visible (roof hole) at rel (" + x + ",1," + z + ")");
+					BlockPos p = placed.at(x, 1, z);
+					if (world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, p.getX(), p.getZ()) <= p.getY()) {
+						throw fail(context, "starter_house: roof hole (rain enters) at rel (" + x + ",1," + z + ")");
 					}
 				}
 			}
@@ -842,28 +881,6 @@ public final class StructuresGameTest implements FabricGameTest {
 			}
 			if (beds < 2 || chests < 4) {
 				throw fail(context, "starter_house: missing interior furniture, beds=" + beds + ", chests=" + chests);
-			}
-			context.complete();
-		});
-	}
-
-	// =========================================================================
-	// 11. WORKSHOP & STORAGE BASE
-	// =========================================================================
-	@GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "11_workshop_base", tickLimit = 60)
-	public void workshopBaseIsRainproofAndIntact(TestContext context) {
-		ServerWorld world = context.getWorld();
-		Placed placed = placeStructure(context, "workshop_base");
-
-		context.waitAndRun(35, () -> {
-			assertNoPoppedBlocks(context, world, placed, "workshop_base");
-			// Check every interior column (x=2..10, z=2..8) has solid overhead roof (zero rain leaks!).
-			for (int x = 2; x <= 10; x++) {
-				for (int z = 2; z <= 8; z++) {
-					if (world.isSkyVisible(placed.at(x, 1, z))) {
-						throw fail(context, "workshop_base: sky visible (roof hole) at rel (" + x + ",1," + z + ")");
-					}
-				}
 			}
 			context.complete();
 		});

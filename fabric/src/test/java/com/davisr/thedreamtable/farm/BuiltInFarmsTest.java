@@ -37,8 +37,8 @@ class BuiltInFarmsTest {
 			"iron_farm", "gold_farm", "animal_farm", "chicken_farm", "lava_farm", "furnace_smelter",
 			"blast_furnace_smelter", "tree_farm", "smoker_smelter",
 			"pumpkin_melon_farm", "kelp_farm", "wool_farm", "moss_bonemeal_farm",
-			"villager_trading_hall", "item_sorter", "auto_brewer", "enchanting_room", "super_composter",
-			"starter_house", "workshop_base"
+			"villager_trading_hall", "storage_room", "auto_brewer", "enchanting_room", "super_composter",
+			"starter_house"
 	};
 
 	@BeforeAll
@@ -299,12 +299,14 @@ class BuiltInFarmsTest {
 		assertEquals(6, wool.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.DISPENSER)).count());
 		assertEquals(6, wool.steps().stream().filter(s -> s.isEntity() && s.entity() == EntityType.HOPPER_MINECART).count());
 
-		FarmTemplate sorter = read("item_sorter");
-		assertEquals(8, sorter.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.COMPARATOR)).count());
-		assertEquals(8, sorter.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.REPEATER)).count());
+		FarmTemplate storage = read("storage_room");
+		assertTrue(storage.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.CHEST)).count() >= 54, "Storage room has 27+ double chests");
+		assertRainproof(storage, 1, 1, 9, 7, 4);
 
 		FarmTemplate brewer = read("auto_brewer");
 		assertEquals(1, brewer.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.BREWING_STAND)).count());
+		assertEquals(4, brewer.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.WATER)).count(), "2x2 infinite water source");
+		assertEquals(2, brewer.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.CAULDRON)).count(), "two visible cauldrons");
 
 		FarmTemplate composter = read("super_composter");
 		assertEquals(4, composter.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.COMPOSTER)).count());
@@ -315,8 +317,8 @@ class BuiltInFarmsTest {
 		assertEquals(0, pumpkinMelon.steps().stream().filter(FarmStep::isEntity).count(), "uses direct hoppers under mud/farmland");
 
 		FarmTemplate kelp = read("kelp_farm");
-		assertEquals(7, kelp.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.KELP)).count());
-		assertEquals(7, kelp.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.PISTON)).count());
+		assertEquals(6, kelp.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.KELP)).count());
+		assertEquals(6, kelp.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.PISTON)).count());
 
 		FarmTemplate moss = read("moss_bonemeal_farm");
 		java.util.Map<BlockPos, net.minecraft.block.BlockState> mossBlocks = new java.util.HashMap<>();
@@ -324,20 +326,15 @@ class BuiltInFarmsTest {
 		List<BlockPos> mossPos = mossBlocks.keySet().stream().filter(p -> mossBlocks.get(p).isOf(Blocks.MOSS_BLOCK)).toList();
 		assertEquals(1, mossPos.size());
 		assertFalse(mossBlocks.containsKey(mossPos.get(0).up()), "air above permanent moss block so bone meal works");
-		assertEquals(3, moss.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.COMPOSTER)).count());
-		assertEquals(5, moss.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.PISTON)).count());
-		assertEquals(2, moss.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.DISPENSER)).count());
+		assertEquals(2, moss.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.COMPOSTER)).count());
+		assertEquals(8, moss.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.PISTON)).count());
+		assertEquals(5, moss.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.STICKY_PISTON)).count());
+		assertEquals(1, moss.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.DISPENSER)).count());
 
 		FarmTemplate starter = read("starter_house");
 		assertTrue(starter.steps().stream().anyMatch(s -> !s.isEntity() && s.state().isOf(Blocks.CRAFTING_TABLE)));
 		assertTrue(starter.steps().stream().anyMatch(s -> !s.isEntity() && s.state().isOf(Blocks.RED_BED)));
 		assertRainproof(starter, 1, 1, 7, 7, 4);
-
-		FarmTemplate workshop = read("workshop_base");
-		assertTrue(workshop.steps().stream().anyMatch(s -> !s.isEntity() && s.state().isOf(Blocks.SMITHING_TABLE)));
-		assertTrue(workshop.steps().stream().anyMatch(s -> !s.isEntity() && s.state().isOf(Blocks.BLAST_FURNACE)));
-		assertTrue(workshop.steps().stream().anyMatch(s -> !s.isEntity() && s.state().isOf(Blocks.SMOKER)));
-		assertRainproof(workshop, 1, 1, 11, 9, 4);
 		assertRainproof(trading, 1, 1, 9, 7, 4);
 	}
 

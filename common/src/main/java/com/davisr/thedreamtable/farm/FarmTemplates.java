@@ -78,12 +78,11 @@ public final class FarmTemplates {
 		register(FarmOptions.WOOL, "wool_farm");
 		register(FarmOptions.MOSS_BONEMEAL, "moss_bonemeal_farm");
 		register(FarmOptions.VILLAGER_TRADING_HALL, "villager_trading_hall");
-		register(FarmOptions.ITEM_SORTER, "item_sorter");
+		register(FarmOptions.STORAGE_ROOM, "storage_room");
 		register(FarmOptions.AUTO_BREWER, "auto_brewer");
 		register(FarmOptions.ENCHANTING_ROOM, "enchanting_room");
 		register(FarmOptions.SUPER_COMPOSTER, "super_composter");
 		register(FarmOptions.STARTER_HOUSE, "starter_house");
-		register(FarmOptions.WORKSHOP_BASE, "workshop_base");
 	}
 
 	private FarmTemplates() {

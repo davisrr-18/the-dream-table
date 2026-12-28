@@ -20,9 +20,9 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 **Farms:** ready-made automatic designs that produce crops, animal and mob drops and other resources for you.
 
-**Utilities:** smelters and survival stations — Villager Trading Hall, Item Sorter, Auto Potion Brewer, Enchanting Room and Super Composter.
+**Utilities:** smelters and survival stations — Villager Trading Hall, Storage Room, Auto Potion Brewer, Enchanting Room and Super Composter.
 
-**Buildings:** ready-to-live-in survival structures (Starter House and Workshop & Storage Base) that pair with Material Swaps to match any biome.
+**Buildings:** ready-to-live-in survival structures (Starter House) that pair with Material Swaps to match any biome.
 
 **My Schematics:** build any structure from your `.nbt`, `.schem` and `.litematic` files (including subfolders, search, and up to 256 different materials).
 
