@@ -699,8 +699,13 @@ public final class StructuresGameTest implements FabricGameTest {
 					}
 				}
 			}
-			if (chests < 54) {
-				throw fail(context, "storage_room: expected >=54 chest blocks (27 double chests), got " + chests);
+			if (chests < 48) {
+				throw fail(context, "storage_room: expected >=48 chest blocks (24 double chests), got " + chests);
+			}
+			for (FarmStep step : placed.template().steps()) {
+				if (!step.isEntity() && step.state() != null && step.state().isOf(Blocks.ENDER_CHEST)) {
+					throw fail(context, "storage_room: ender chest should not be present");
+				}
 			}
 			context.complete();
 		});

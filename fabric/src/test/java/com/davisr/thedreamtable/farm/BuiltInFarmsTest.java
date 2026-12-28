@@ -300,7 +300,16 @@ class BuiltInFarmsTest {
 		assertEquals(6, wool.steps().stream().filter(s -> s.isEntity() && s.entity() == EntityType.HOPPER_MINECART).count());
 
 		FarmTemplate storage = read("storage_room");
-		assertTrue(storage.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.CHEST)).count() >= 54, "Storage room has 27+ double chests");
+		assertEquals(48, storage.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.CHEST)).count(), "Storage room has 24 symmetric double chests");
+		assertEquals(9, storage.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.BARREL)).count(), "Storage room has 9 central back barrels");
+		assertEquals(0, storage.steps().stream().filter(s -> !s.isEntity() && s.state().isOf(Blocks.ENDER_CHEST)).count(), "Storage room has no ender chest");
+		java.util.Map<BlockPos, net.minecraft.block.Block> storageBlocks = new java.util.HashMap<>();
+		storage.steps().stream().filter(s -> !s.isEntity()).forEach(s -> storageBlocks.put(new BlockPos(s.x(), s.y(), s.z()), s.state().getBlock()));
+		for (var entry : storageBlocks.entrySet()) {
+			BlockPos p = entry.getKey();
+			BlockPos mirrored = new BlockPos(storage.mirrorSum() - p.getX(), p.getY(), p.getZ());
+			assertEquals(entry.getValue(), storageBlocks.get(mirrored), "Storage room must be mirror-symmetric at " + p);
+		}
 		assertRainproof(storage, 1, 1, 9, 7, 4);
 
 		FarmTemplate brewer = read("auto_brewer");
