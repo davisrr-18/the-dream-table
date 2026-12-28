@@ -31,6 +31,7 @@ class PageRoutesTest {
 		assertEquals(PrimaryTab.SETTINGS, PageRoutes.tabFor(PAGE_OPTIONS));
 		assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_MATERIALS));
 		assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_SWAP));
+		assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_SWAP_PRESETS));
 		assertEquals(PrimaryTab.SETTINGS, PageRoutes.tabFor(PAGE_SPEED));
 		assertEquals(PrimaryTab.FARMS, PageRoutes.tabFor(PAGE_LOADED));
 		assertEquals(PrimaryTab.FARMS, PageRoutes.tabFor(PAGE_FARM));
@@ -63,6 +64,10 @@ class PageRoutesTest {
 		assertEquals(BUTTON_FARM_OPEN, PageRoutes.backButton(PAGE_FARM_CONTROLS));
 		assertEquals(PAGE_SCHEMES, PageRoutes.parentOf(PAGE_SCHEMES_HELP));
 		assertEquals(PAGE_MATERIALS, PageRoutes.parentOf(PAGE_SWAP));
+		assertEquals(PAGE_MATERIALS, PageRoutes.parentOf(PAGE_SWAP_PRESETS));
+		assertEquals(BUTTON_SWAP_PRESETS_BACK, PageRoutes.backButton(PAGE_SWAP_PRESETS));
+		assertTrue(PageRoutes.searches(PAGE_SCHEMES));
+		assertTrue(PageRoutes.keepsSearch(PAGE_SCHEMES_HELP, PAGE_SCHEMES));
 		assertEquals(PAGE_OPTIONS, PageRoutes.parentOf(PAGE_SPEED));
 		assertEquals(PAGE_LOADED, PageRoutes.parentOf(PAGE_FARM));
 		for (int index = 0; index < PageRoutes.CATEGORY_PAGE_COUNT; index++) {

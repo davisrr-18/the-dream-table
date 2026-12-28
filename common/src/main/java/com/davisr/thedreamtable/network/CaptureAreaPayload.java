@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.DreamTableConfig;
 import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
@@ -8,6 +9,7 @@ import com.davisr.thedreamtable.TheDreamTableMod;
 /*import com.davisr.thedreamtable.DataFixes;
 *///?}
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
+import com.davisr.thedreamtable.farm.BuildPermission;
 import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.farm.ImportedStructures;
 import com.davisr.thedreamtable.farm.capture.AreaCapture;
@@ -94,12 +96,13 @@ public record CaptureAreaPayload(BlockPos table, BlockPos from, BlockPos to, Str
 	/** Null when the capture was saved (and told to the player), otherwise why not. */
 	private static CaptureProblem handle(ServerPlayerEntity player, CaptureAreaPayload payload) {
 		//? if <1.21.11 {
-		if (!CaptureAccess.allowed(player.hasPermissionLevel(CaptureAccess.OPERATOR_LEVEL), player.getServer().isHost(player.getGameProfile()))) {
+		boolean privileged = CaptureAccess.allowed(player.hasPermissionLevel(CaptureAccess.OPERATOR_LEVEL), player.getServer().isHost(player.getGameProfile()));
 		//?} else {
 		/*ServerWorld world = player.getEntityWorld();
 		MinecraftServer server = world.getServer();
-		if (!CaptureAccess.allowed(player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS), server.isHost(player.getPlayerConfigEntry()))) {
+		boolean privileged = CaptureAccess.allowed(player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS), server.isHost(player.getPlayerConfigEntry()));
 		*///?}
+		if (!privileged && !DreamTableConfig.captureAreaForAll()) {
 			return CaptureProblem.of(CaptureProblem.Kind.NOT_ALLOWED);
 		}
 		//? if <1.21.11 {
@@ -129,6 +132,9 @@ public record CaptureAreaPayload(BlockPos table, BlockPos from, BlockPos to, Str
 		}
 		if (!box.inReachOf(payload.table())) {
 			return CaptureProblem.of(CaptureProblem.Kind.TOO_FAR);
+		}
+		if (!privileged && (player.isSpectator() || !mayCaptureArea(world, player, box))) {
+			return CaptureProblem.of(CaptureProblem.Kind.NOT_ALLOWED);
 		}
 		//? if <1.21.11 {
 		CaptureFiles.Saved saved = AreaCapture.run(box, payload.name(), world.getBottomY(), world.getTopY(),
@@ -168,6 +174,27 @@ public record CaptureAreaPayload(BlockPos table, BlockPos from, BlockPos to, Str
 		/*FarmTemplates.reloadImportsAsync(server, imports -> { }, failure -> { });
 		*///?}
 		return null;
+	}
+
+	/** Non-operator capture samples a chunk-spaced horizontal grid (plus outer edges) across the box so protected land cannot hide inside. */
+	private static boolean mayCaptureArea(ServerWorld world, ServerPlayerEntity player, CaptureBox box) {
+		BlockPos min = box.min();
+		BlockPos max = box.max();
+		for (int x = min.getX(); ; x = Math.min(x + 16, max.getX())) {
+			for (int z = min.getZ(); ; z = Math.min(z + 16, max.getZ())) {
+				if (!BuildPermission.canPlace(world, player, new BlockPos(x, min.getY(), z))
+						|| (max.getY() != min.getY() && !BuildPermission.canPlace(world, player, new BlockPos(x, max.getY(), z)))) {
+					return false;
+				}
+				if (z == max.getZ()) {
+					break;
+				}
+			}
+			if (x == max.getX()) {
+				break;
+			}
+		}
+		return true;
 	}
 
 	@Override

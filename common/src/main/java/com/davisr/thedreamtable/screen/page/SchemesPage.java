@@ -6,6 +6,7 @@ import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.farm.ImportedStructures;
 import com.davisr.thedreamtable.platform.Platform;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
+import com.davisr.thedreamtable.screen.ui.SearchBox;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -17,15 +18,16 @@ import net.minecraft.util.Util;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static com.davisr.thedreamtable.screen.ui.Theme.*;
 
 /**
- * My Schematics: the farms read from schematic files, then the files that can't be used, greyed out. A file that can't
- * be used says why in the detail line of its card, which scrolls when it is longer than the card. A How It Works button
- * above the list opens the help page on the folders, formats and reasons; in a world running on this computer an Open
- * Folder button next to it opens the mod's structures folder (made if missing) in the system's file browser.
+ * My Schematics: search-filtered schematic files (including subfolders) and unusable files below them. Above the list sit
+ * How It Works, Open Folder (local worlds), Capture Area (with cross-world hint) and, for operators/hosts with captured
+ * schematics, Manage Captures.
  */
 public final class SchemesPage implements TablePage {
 	private static final int EMPTY_HEIGHT = 48;
@@ -34,9 +36,16 @@ public final class SchemesPage implements TablePage {
 	static final int HELP_ROW = 2 * (BUTTON_HEIGHT + CARD_GAP);
 
 	private final PageContext ui;
+	private final SearchBox search;
+	private final SchemesManage manage = new SchemesManage();
 
 	public SchemesPage(PageContext ui) {
+		this(ui, null);
+	}
+
+	public SchemesPage(PageContext ui, SearchBox search) {
 		this.ui = ui;
+		this.search = search;
 	}
 
 	/** The listed schematics. Each one's button id is BUTTON_SCHEME plus its index, so the list stops before the swap ids. */
@@ -44,97 +53,190 @@ public final class SchemesPage implements TablePage {
 		return DreamTableScreenHandler.firstSchemes(FarmTemplates.imported());
 	}
 
+	private record Shown(int index, FarmOption option) {
+	}
+
+	private List<Shown> filteredSchemes(List<FarmOption> all, boolean manageableOnly) {
+		String query = query();
+		List<Shown> out = new ArrayList<>();
+		for (int index = 0; index < all.size(); index++) {
+			FarmOption option = all.get(index);
+			if (manageableOnly && !FarmTemplates.isManageable(option.id())) {
+				continue;
+			}
+			if (matches(option.literalName(), query)) {
+				out.add(new Shown(index, option));
+			}
+		}
+		return out;
+	}
+
+	private List<ImportedStructures.Rejected> filteredRejected(List<ImportedStructures.Rejected> all) {
+		String query = query();
+		if (query.isEmpty()) {
+			return all;
+		}
+		List<ImportedStructures.Rejected> out = new ArrayList<>();
+		for (ImportedStructures.Rejected file : all) {
+			if (matches(file.name(), query)) {
+				out.add(file);
+			}
+		}
+		return out;
+	}
+
+	private String query() {
+		return search == null ? "" : search.text().trim().toLowerCase(Locale.ROOT);
+	}
+
+	private static boolean matches(String name, String query) {
+		return query.isEmpty() || (name != null && name.toLowerCase(Locale.ROOT).contains(query));
+	}
+
+	private static int extraTop(boolean showManage) {
+		return showManage ? SchemesManage.ROW_HEIGHT : 0;
+	}
+
 	@Override
 	public void draw(DrawContext context, int mouseX, int mouseY) {
-		List<FarmOption> schemes = schemes();
-		List<ImportedStructures.Rejected> rejected = FarmTemplates.rejected();
-		Text help = Text.translatable("gui.the_dream_table.info_button");
+		List<FarmOption> allSchemes = schemes();
+		boolean showManage = manage.available(allSchemes);
+		if (!showManage) {
+			manage.reset();
+		}
+		int offset = extraTop(showManage);
 		Viewport view = ui.view();
+		drawTopButtons(context, view, showManage, mouseX, mouseY);
+		if (manage.active()) {
+			List<FarmOption> editable = filteredSchemes(allSchemes, true).stream().map(Shown::option).toList();
+			manage.draw(ui, context, view, editable, firstRowY(view) + offset, mouseX, mouseY);
+			return;
+		}
+		List<Shown> shown = filteredSchemes(allSchemes, false);
+		List<ImportedStructures.Rejected> rejected = filteredRejected(FarmTemplates.rejected());
+		if (allSchemes.isEmpty() && FarmTemplates.rejected().isEmpty()) {
+			ui.collectionNote(context, Text.translatable("gui.the_dream_table.schemes_empty"), firstRowY(view) + offset, HINT);
+		} else if (shown.isEmpty() && rejected.isEmpty()) {
+			ui.collectionNote(context, Text.translatable("gui.the_dream_table.search_empty"), firstRowY(view) + offset, HINT);
+		}
+		boolean locked = ProjectState.locked(ui.handler());
+		for (int pos = 0; pos < shown.size(); pos++) {
+			FarmOption option = shown.get(pos).option();
+			boolean selected = option.id().equals(ui.farm());
+			FarmCards.pick(ui, context, option, cardX(view, pos), cardY(view, pos) + offset, CARD_WIDTH, mouseX, mouseY, selected, !locked || selected);
+		}
+		if (!rejected.isEmpty()) {
+			ui.collectionNote(context, Text.translatable("gui.the_dream_table.schemes_rejected"), rejectedNoteY(view, shown.size()) + offset, HINT);
+			for (int index = 0; index < rejected.size(); index++) {
+				ImportedStructures.Rejected file = rejected.get(index);
+				ui.cardAt(null, context, new ItemStack(Items.BARRIER), Text.literal(file.name()), file.reason().text(),
+						cardX(view, index), rejectedY(view, index, shown.size()) + offset, mouseX, mouseY, false, false);
+			}
+		}
+	}
+
+	private void drawTopButtons(DrawContext context, Viewport view, boolean showManage, int mouseX, int mouseY) {
+		Text help = Text.translatable("gui.the_dream_table.info_button");
 		Text folder = Text.translatable("gui.the_dream_table.open_folder");
+		boolean local = localWorld();
 		if (paired(view)) {
 			ui.buttonAt("help", context, help, view.collectionX(), helpY(view), view.flowWidth(), mouseX, mouseY, true, false);
-		} else if (localWorld()) {
+		} else if (local) {
 			int width = halfWidth();
 			ui.segmentAt("help", context, help, view.collectionX(), helpY(view), width, mouseX, mouseY, false, true);
 			ui.segmentAt("open_folder", context, folder, folderX(), helpY(view), width, mouseX, mouseY, false, true);
 		} else {
 			ui.buttonAt("help", context, help, view.collectionX(), helpY(view), mouseX, mouseY, true, false);
 		}
-		if (paired(view) && localWorld()) {
+		if (paired(view) && local) {
 			ui.segmentAt("open_folder", context, folder, view.collectionX(), captureY(view), halfWidth(), mouseX, mouseY, false, true);
 		}
-		boolean capture = MapMode.captureAllowed(MinecraftClient.getInstance());
+		boolean capture = captureAllowed();
 		Text captureLabel = Text.translatable("key.the_dream_table.capture");
-		Text reason = capture ? Text.empty() : Text.translatable("gui.the_dream_table.capture_problem.not_allowed");
-		if (capture) {
-			ui.buttonAt("capture", context, captureLabel, captureX(view, localWorld()), captureY(view), captureWidth(view, localWorld()), mouseX, mouseY, true, false);
-		} else {
-			ui.buttonAt("capture", context, captureLabel, reason, captureX(view, localWorld()), captureY(view), captureWidth(view, localWorld()), mouseX, mouseY, false, false);
-		}
-		if (schemes.isEmpty() && rejected.isEmpty()) {
-			ui.collectionNote(context, Text.translatable("gui.the_dream_table.schemes_empty"), firstRowY(ui.view()), HINT);
-		}
-		boolean locked = ProjectState.locked(ui.handler());
-		for (int index = 0; index < schemes.size(); index++) {
-			FarmOption option = schemes.get(index);
-			boolean selected = option.id().equals(ui.farm());
-			int x = cardX(ui.view(), index);
-			int y = cardY(ui.view(), index);
-			FarmCards.pick(ui, context, option, x, y, CARD_WIDTH, mouseX, mouseY, selected, !locked || selected);
-		}
-		if (!rejected.isEmpty()) {
-			ui.collectionNote(context, Text.translatable("gui.the_dream_table.schemes_rejected"), rejectedNoteY(), HINT);
-			for (int index = 0; index < rejected.size(); index++) {
-				ImportedStructures.Rejected file = rejected.get(index);
-				int x = cardX(ui.view(), index);
-				int y = rejectedY(index);
-				ui.cardAt(null, context, new ItemStack(Items.BARRIER), Text.literal(file.name()), file.reason().text(), x, y, mouseX, mouseY, false, false);
-			}
+		Text detail = Text.translatable(capture ? "gui.the_dream_table.capture_hint" : "gui.the_dream_table.capture_problem.not_allowed");
+		ui.buttonAt("capture", context, captureLabel, detail, captureX(view, local), captureY(view), captureWidth(view, local), mouseX, mouseY, capture, false);
+		if (showManage) {
+			Text manageLabel = Text.translatable(manage.active() ? "gui.the_dream_table.schematic_manage_done" : "gui.the_dream_table.schematic_manage");
+			ui.buttonAt("manage", context, manageLabel, view.collectionX(), manageY(view), view.flowWidth(), mouseX, mouseY, true, manage.active());
 		}
 	}
 
 	@Override
 	public boolean click(double mouseX, double mouseY) {
+		List<FarmOption> allSchemes = schemes();
+		boolean showManage = manage.available(allSchemes);
+		int offset = extraTop(showManage);
 		Viewport view = ui.view();
 		boolean paired = paired(view);
-		if (localWorld() && view.hit(mouseX, mouseY, paired ? view.collectionX() : folderX(), paired ? captureY(view) : helpY(view), halfWidth(), BUTTON_HEIGHT)) {
+		boolean local = localWorld();
+		if (local && view.hit(mouseX, mouseY, paired ? view.collectionX() : folderX(), paired ? captureY(view) : helpY(view), halfWidth(), BUTTON_HEIGHT)) {
 			openFolder();
 			return true;
 		}
 		boolean helpHit = paired
 				? view.hit(mouseX, mouseY, view.collectionX(), helpY(view), view.flowWidth(), BUTTON_HEIGHT)
-				: localWorld()
+				: local
 				? view.hit(mouseX, mouseY, view.collectionX(), helpY(view), halfWidth(), BUTTON_HEIGHT)
 				: ui.buttonHit(mouseX, mouseY, view.collectionX(), helpY(view));
 		if (helpHit) {
 			ui.go(DreamTableScreenHandler.PAGE_SCHEMES_HELP, DreamTableScreenHandler.BUTTON_SCHEMES_HELP);
 			return true;
 		}
-		if (view.hit(mouseX, mouseY, captureX(view, localWorld()), captureY(view), captureWidth(view, localWorld()), BUTTON_HEIGHT)) {
-			if (MapMode.captureAllowed(MinecraftClient.getInstance())) {
+		if (view.hit(mouseX, mouseY, captureX(view, local), captureY(view), captureWidth(view, local), BUTTON_HEIGHT)) {
+			if (captureAllowed()) {
 				ui.actions().click();
 				ui.actions().capture();
 			}
 			return true;
 		}
-		List<FarmOption> schemes = schemes();
-		for (int index = 0; index < schemes.size(); index++) {
-			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(ui.view(), index))) {
-				String id = schemes.get(index).id();
+		if (showManage && view.hit(mouseX, mouseY, view.collectionX(), manageY(view), view.flowWidth(), BUTTON_HEIGHT)) {
+			manage.toggle();
+			ui.actions().click();
+			return true;
+		}
+		if (manage.active()) {
+			List<FarmOption> editable = filteredSchemes(allSchemes, true).stream().map(Shown::option).toList();
+			return manage.click(ui, view, editable, firstRowY(view) + offset, mouseX, mouseY);
+		}
+		List<Shown> shown = filteredSchemes(allSchemes, false);
+		for (int pos = 0; pos < shown.size(); pos++) {
+			if (ui.cardHit(mouseX, mouseY, cardX(view, pos), cardY(view, pos) + offset)) {
+				Shown entry = shown.get(pos);
+				String id = entry.option().id();
 				if (!id.equals(ui.farm()) && ProjectState.locked(ui.handler())) {
 					ui.message("gui.the_dream_table.farm_busy");
 					return true;
 				}
-				ui.go(id, DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_SCHEME + index);
+				ui.go(id, DreamTableScreenHandler.PAGE_WORK, DreamTableScreenHandler.BUTTON_SCHEME + entry.index());
 				return true;
 			}
 		}
 		return false;
 	}
 
+	private boolean captureAllowed() {
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client == null) {
+			return false;
+		}
+		if (ui.handler() != null && ui.handler().captureForAllAllowed()) {
+			MapMode.setServerCaptureForAll(true);
+		}
+		return MapMode.captureAllowed(client);
+	}
+
 	@Override
 	public int contentHeight() {
-		return PAD + HELP_ROW + listHeight() + 8;
+		List<FarmOption> allSchemes = schemes();
+		boolean showManage = manage.available(allSchemes);
+		int offset = extraTop(showManage);
+		if (manage.active() && showManage) {
+			int count = filteredSchemes(allSchemes, true).size();
+			return PAD + HELP_ROW + offset + manage.listHeight(count, EMPTY_HEIGHT) + 8;
+		}
+		List<Shown> shown = filteredSchemes(allSchemes, false);
+		List<ImportedStructures.Rejected> rejected = filteredRejected(FarmTemplates.rejected());
+		return PAD + HELP_ROW + offset + listHeight(ui.view(), shown.size(), rejected.size()) + 8;
 	}
 
 	@Override
@@ -142,9 +244,9 @@ public final class SchemesPage implements TablePage {
 		return Text.translatable("gui.the_dream_table.schemes");
 	}
 
-	/** Only a world running on this computer reads the folder the button opens; on a server the list comes from the server's folders. */
 	private static boolean localWorld() {
-		return MinecraftClient.getInstance().isIntegratedServerRunning();
+		MinecraftClient client = MinecraftClient.getInstance();
+		return client != null && client.isIntegratedServerRunning();
 	}
 
 	private int halfWidth() {
@@ -155,12 +257,11 @@ public final class SchemesPage implements TablePage {
 		return folderX(ui.view());
 	}
 
-	/** How It Works and Open Folder share the row, each half of the collection width. */
-	static int halfWidth(com.davisr.thedreamtable.screen.ui.Viewport view) {
+	static int halfWidth(Viewport view) {
 		return (view.flowWidth() - CARD_GAP) / 2;
 	}
 
-	static int folderX(com.davisr.thedreamtable.screen.ui.Viewport view) {
+	static int folderX(Viewport view) {
 		return view.collectionX() + halfWidth(view) + CARD_GAP;
 	}
 
@@ -179,66 +280,56 @@ public final class SchemesPage implements TablePage {
 		//?}
 	}
 
-	private int listHeight() {
-		return listHeight(ui.view(), schemes().size(), FarmTemplates.rejected().size());
-	}
-
-	private int rejectedNoteY() {
-		return rejectedNoteY(ui.view(), schemes().size());
-	}
-
-	private int rejectedY(int index) {
-		return rejectedY(ui.view(), index, schemes().size());
-	}
-
-	static int cardX(com.davisr.thedreamtable.screen.ui.Viewport view, int index) {
+	static int cardX(Viewport view, int index) {
 		return view.gridCardX(index);
 	}
 
-	static int cardY(com.davisr.thedreamtable.screen.ui.Viewport view, int index) {
+	static int cardY(Viewport view, int index) {
 		return view.gridCardY(index) + HELP_ROW;
 	}
 
-	static int helpY(com.davisr.thedreamtable.screen.ui.Viewport view) {
+	static int helpY(Viewport view) {
 		return view.cardY(0);
 	}
 
-	static int captureY(com.davisr.thedreamtable.screen.ui.Viewport view) {
+	static int captureY(Viewport view) {
 		return helpY(view) + BUTTON_HEIGHT + CARD_GAP;
 	}
 
-	/** In wide mode How It Works spans the row and Open Folder pairs with Capture Area under it, like the work page's actions. */
-	static boolean paired(com.davisr.thedreamtable.screen.ui.Viewport view) {
+	static int manageY(Viewport view) {
+		return captureY(view) + BUTTON_HEIGHT + CARD_GAP;
+	}
+
+	static boolean paired(Viewport view) {
 		return view.columnCount() > 1;
 	}
 
-	static int captureX(com.davisr.thedreamtable.screen.ui.Viewport view, boolean local) {
+	static int captureX(Viewport view, boolean local) {
 		return paired(view) && local ? folderX(view) : view.collectionX();
 	}
 
-	static int captureWidth(com.davisr.thedreamtable.screen.ui.Viewport view, boolean local) {
+	static int captureWidth(Viewport view, boolean local) {
 		return paired(view) && local ? halfWidth(view) : view.flowWidth();
 	}
 
-	/** The top of the first row of cards, under the How It Works button. */
-	static int firstRowY(com.davisr.thedreamtable.screen.ui.Viewport view) {
+	static int firstRowY(Viewport view) {
 		return view.cardY(0) + HELP_ROW;
 	}
 
-	static int cardsHeight(com.davisr.thedreamtable.screen.ui.Viewport view, int count) {
+	static int cardsHeight(Viewport view, int count) {
 		int rows = rows(view, count);
 		return rows == 0 ? 0 : rows * CARD_HEIGHT + (rows - 1) * CARD_GAP;
 	}
 
-	static int rejectedNoteY(com.davisr.thedreamtable.screen.ui.Viewport view, int farms) {
+	static int rejectedNoteY(Viewport view, int farms) {
 		return firstRowY(view) + cardsHeight(view, farms) + (farms > 0 ? CARD_GAP : 0) + 2;
 	}
 
-	static int rejectedY(com.davisr.thedreamtable.screen.ui.Viewport view, int index, int farms) {
+	static int rejectedY(Viewport view, int index, int farms) {
 		return rejectedNoteY(view, farms) - 2 + REJECTED_NOTE + (index / columns(view)) * (CARD_HEIGHT + CARD_GAP);
 	}
 
-	static int listHeight(com.davisr.thedreamtable.screen.ui.Viewport view, int farms, int rejected) {
+	static int listHeight(Viewport view, int farms, int rejected) {
 		if (farms == 0 && rejected == 0) {
 			return EMPTY_HEIGHT;
 		}
@@ -249,12 +340,11 @@ public final class SchemesPage implements TablePage {
 		return height;
 	}
 
-	private static int rows(com.davisr.thedreamtable.screen.ui.Viewport view, int count) {
+	private static int rows(Viewport view, int count) {
 		return (Math.max(0, count) + columns(view) - 1) / columns(view);
 	}
 
-	private static int columns(com.davisr.thedreamtable.screen.ui.Viewport view) {
+	private static int columns(Viewport view) {
 		return view.gridCardX(0) == view.gridCardX(1) ? 1 : 2;
 	}
-
 }

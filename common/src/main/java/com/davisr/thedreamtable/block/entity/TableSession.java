@@ -14,6 +14,7 @@ import com.davisr.thedreamtable.farm.FarmSite;
 import com.davisr.thedreamtable.farm.FarmStep;
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.FarmTemplates;
+import com.davisr.thedreamtable.farm.MaterialSpec;
 import com.davisr.thedreamtable.farm.ParkedProjects;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
@@ -167,7 +168,7 @@ public final class TableSession {
 		discard(world, owner, false);
 		boolean projectPage = shown == DreamTableScreenHandler.PAGE_WORK || shown == DreamTableScreenHandler.PAGE_REQUIREMENTS
 				|| shown == DreamTableScreenHandler.PAGE_MATERIALS || shown == DreamTableScreenHandler.PAGE_SWAP
-				|| shown == DreamTableScreenHandler.PAGE_FARM_INFO;
+				|| shown == DreamTableScreenHandler.PAGE_SWAP_PRESETS || shown == DreamTableScreenHandler.PAGE_FARM_INFO;
 		if (!projectPage) {
 			setPage(shown);
 		}
@@ -403,6 +404,48 @@ public final class TableSession {
 		}
 		sync();
 		return true;
+	}
+
+	/**
+	 * Applies a batch of swaps (palette swap, saved preset, or reset-all) using each material's normal swap rules and
+	 * refunds. Returns how many materials actually changed.
+	 */
+	public int applySwaps(Map<Item, Item> requested, boolean resetFirst, @Nullable PlayerEntity receiver) {
+		FarmTemplate template = template();
+		if (template == null || table.getWorld() == null) {
+			return 0;
+		}
+		Map<Integer, Integer> batch = new java.util.LinkedHashMap<>();
+		List<MaterialSpec> materials = template.materials();
+		for (int index = 0; index < materials.size(); index++) {
+			if (!canSwap(index)) {
+				continue;
+			}
+			Item original = materials.get(index).item();
+			Item wanted = requested != null ? requested.get(original) : null;
+			if (wanted == null && resetFirst) {
+				wanted = original;
+			}
+			if (wanted == null || resolve(original) == wanted) {
+				continue;
+			}
+			int option = swapOptions(index).indexOf(wanted);
+			if (option >= 0) {
+				batch.put(index, option);
+			}
+		}
+		int changed = desk.swapBatch(batch, table.getWorld(), getPos(), receiver);
+		if (changed > 0) {
+			BuildIssue waiting = progress.issue();
+			if (waiting != null && !waiting.temporary() && table.getWorld() instanceof ServerWorld serverWorld) {
+				BuildIssue now = FarmBuilder.check(this, serverWorld);
+				if (now != null) {
+					progress.setIssue(now);
+				}
+			}
+			sync();
+		}
+		return changed;
 	}
 
 	public int getSwapMaterial() {
@@ -1010,6 +1053,7 @@ public final class TableSession {
 			case DreamTableScreenHandler.PAGE_FARM_INFO -> DreamTableScreenHandler.PAGE_WORK;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> DreamTableScreenHandler.PAGE_SCHEMES;
 			case DreamTableScreenHandler.PAGE_MY_FARM_INFO, DreamTableScreenHandler.PAGE_FARM_CONTROLS -> DreamTableScreenHandler.PAGE_FARM;
+			case DreamTableScreenHandler.PAGE_SWAP_PRESETS -> DreamTableScreenHandler.PAGE_MATERIALS;
 			default -> page;
 		};
 	}

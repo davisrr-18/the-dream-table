@@ -43,4 +43,19 @@ class ConfigFlagTest {
 		assertEquals(DreamTableConfig.MAX_LOADED_DEFAULT, DreamTableConfig.maxLoadedFarms());
 		assertEquals(broken, Files.readString(file));
 	}
+
+	@Test
+	void captureAreaForAllDefaultsFalseAndLoadsTrue(@TempDir Path dir) throws IOException {
+		Path file = dir.resolve(DreamTableConfig.FILE);
+		DreamTableConfig.load(file);
+		assertFalse(DreamTableConfig.captureAreaForAll());
+
+		Files.writeString(file, "capture_area_for_all=true\n");
+		DreamTableConfig.load(file);
+		assertTrue(DreamTableConfig.captureAreaForAll());
+
+		// Restore default so later tests see a clean config state.
+		Files.writeString(file, "capture_area_for_all=false\n");
+		DreamTableConfig.load(file);
+	}
 }

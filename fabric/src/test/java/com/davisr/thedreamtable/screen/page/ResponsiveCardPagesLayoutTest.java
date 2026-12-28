@@ -14,7 +14,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ResponsiveCardPagesLayoutTest {
-	private static final List<Class<?>> CARD_PAGES = List.of(MaterialsPage.class, SwapPage.class);
+	private static final List<Class<?>> CARD_PAGES = List.of(SwapPage.class);
+
+	@Test
+	void materialsCardsSitUnderThePresetsRow() {
+		for (int width : new int[] {416, 420}) {
+			Viewport view = new Viewport();
+			view.layout(ScreenGeometry.calculate(width, 240, 0, false), 0, 300);
+			assertEquals(view.gridCardX(1), MaterialsPage.cardX(view, 1));
+			assertEquals(view.gridCardY(1) + MaterialsPage.TOP_ROW, MaterialsPage.cardY(view, 1));
+			assertTrue(MaterialsPage.backY(view, 2) > MaterialsPage.cardY(view, 1) + CARD_HEIGHT);
+			assertTrue(MaterialsPage.contentHeight(view, 2) >= MaterialsPage.backY(view, 2) - view.contentTop() + BUTTON_HEIGHT);
+		}
+	}
 
 	@Test
 	void cardCollectionsAndBackControlsUseTheSameResponsiveGrid() throws ReflectiveOperationException {

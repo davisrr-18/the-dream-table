@@ -359,6 +359,41 @@ public final class DreamTableHologram {
 		return anchored && aimed != null;
 	}
 
+	/** Whether the anchored hologram can be fine-positioned by one block. */
+	public static boolean canNudge() {
+		return hasPlacement() && !locked();
+	}
+
+	/** Shifts an anchored, unstarted hologram by one step and re-checks the new spot. */
+	public static boolean nudge(int dx, int dy, int dz) {
+		if (!canNudge() || tablePos == null || (dx == 0 && dy == 0 && dz == 0)) {
+			return false;
+		}
+		BlockPos next = aimed.add(dx, dy, dz);
+		MinecraftClient client = MinecraftClient.getInstance();
+		World world = client.world;
+		if (next.equals(tablePos) || !FarmGeometry.withinReach(tablePos, next) || (world != null && !inWorldHeight(world, next.getY()))) {
+			TableNotices.problem(Text.translatable("gui.the_dream_table.nudge_limit"));
+			return false;
+		}
+		anchor(next);
+		check();
+		PlayerEntity player = client.player;
+		if (player != null) {
+			player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.45F, 1.15F);
+		}
+		TableNotices.info(Text.translatable("gui.the_dream_table.nudge_moved", next.getX(), next.getY(), next.getZ()));
+		return true;
+	}
+
+	private static boolean inWorldHeight(World world, int y) {
+		//? if <1.21.11 {
+		return y >= world.getBottomY() && y < world.getTopY();
+		//?} else {
+		/*return y >= world.getBottomY() && y <= world.getTopYInclusive();
+		*///?}
+	}
+
 	public static BlockPos anchorForBuild() {
 		return hasPlacement() ? aimed : BlockPos.ORIGIN;
 	}

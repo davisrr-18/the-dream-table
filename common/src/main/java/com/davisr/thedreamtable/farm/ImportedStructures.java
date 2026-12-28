@@ -9,10 +9,16 @@ import net.minecraft.item.Items;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.FileVisitOption;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -20,7 +26,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Stream;
 
 /**
  * Finds the player's schematic files and lists them under My Schematics, with what to know about each: warnings for the
@@ -30,18 +35,26 @@ import java.util.stream.Stream;
  */
 public final class ImportedStructures {
 	public static final String ID_PREFIX = "nbt:";
+	/** Subfolder depth inside each schematic directory (1 = root only, 4 = up to three nested folders). */
+	public static final int MAX_FOLDER_DEPTH = 4;
 	private static final Map<Path, Parsed> CACHE = new HashMap<>();
 
 	private ImportedStructures() {
 	}
 
 	/**
-	 * The imported farms by id, their menu entries in file name order, their warnings by id, the files that can't be
-	 * used, and a version per id that changes whenever its file does, so a client holding a copy knows it is stale.
+	 * The imported farms by id, their menu entries in relative path order, their warnings by id, the files that can't be
+	 * used, a version per id that changes whenever its file does, and the paths of files stored in the mod's own folder
+	 * (which operators/hosts may rename or delete).
 	 */
 	public record Imports(Map<String, FarmTemplate> templates, List<FarmOption> options, Map<String, List<ImportNote>> notes, List<Rejected> rejected,
-			Map<String, Long> versions) {
-		static final Imports EMPTY = new Imports(Map.of(), List.of(), Map.of(), List.of(), Map.of());
+			Map<String, Long> versions, Map<String, Path> ownFiles) {
+		static final Imports EMPTY = new Imports(Map.of(), List.of(), Map.of(), List.of(), Map.of(), Map.of());
+
+		public Imports(Map<String, FarmTemplate> templates, List<FarmOption> options, Map<String, List<ImportNote>> notes, List<Rejected> rejected,
+				Map<String, Long> versions) {
+			this(templates, options, notes, rejected, versions, Map.of());
+		}
 
 		public int loaded() {
 			return templates.size();
@@ -52,16 +65,20 @@ public final class ImportedStructures {
 		}
 
 		/**
-		 * Whether a client shown {@code other}'s list would see nothing new here: the same farms and file versions, warnings
-		 * and unusable files. Compares the listing only, never the farms' blocks.
+		 * Whether a client shown {@code other}'s list would see nothing new here: the same farms and file versions, warnings,
+		 * manageable files and unusable files. Compares the listing only, never the farms' blocks.
 		 */
 		public boolean sameListing(Imports other) {
-			return options.equals(other.options) && versions.equals(other.versions) && notes.equals(other.notes) && rejected.equals(other.rejected);
+			return options.equals(other.options) && versions.equals(other.versions) && notes.equals(other.notes) && rejected.equals(other.rejected)
+					&& ownFiles.keySet().equals(other.ownFiles.keySet());
 		}
 	}
 
 	/** A file that can't be used, by its name without the extension, and why. */
 	public record Rejected(String name, ImportNote reason) {
+	}
+
+	private record Found(Path path, String relative, boolean own) {
 	}
 
 	private record Parsed(long modified, long size, SchematicReader.Result result) {
@@ -74,35 +91,83 @@ public final class ImportedStructures {
 		return SchematicReader.read(id, stream);
 	}
 
-	/** A file name found in more than one folder is loaded once, from the first folder. */
+	/** A relative file path found in more than one folder is loaded once, from the first folder. */
 	public static synchronized Imports reload(Path worldRoot) {
+		Path game = Platform.paths().gameDir();
+		return reload(folders(game, worldRoot), ownFolder(game));
+	}
+
+	/** Scans the given folders in precedence order (up to {@link #MAX_FOLDER_DEPTH} deep, skipping symlinks and hidden folders). */
+	public static synchronized Imports reload(List<Path> roots, Path ownFolder) {
 		Map<String, FarmTemplate> templates = new LinkedHashMap<>();
 		List<FarmOption> options = new ArrayList<>();
 		Map<String, List<ImportNote>> notes = new HashMap<>();
 		List<Rejected> rejected = new ArrayList<>();
 		Map<String, Long> versions = new HashMap<>();
-		List<Path> files = new ArrayList<>();
-		Set<String> names = new HashSet<>();
-		for (Path folder : folders(Platform.paths().gameDir(), worldRoot)) {
-			if (!Files.isDirectory(folder)) {
+		Map<String, Path> ownFiles = new HashMap<>();
+		List<Found> files = new ArrayList<>();
+		Set<String> seen = new HashSet<>();
+		Path ownRoot = ownFolder == null ? null : ownFolder.toAbsolutePath().normalize();
+		for (Path folder : roots) {
+			if (!Files.isDirectory(folder, LinkOption.NOFOLLOW_LINKS)) {
 				continue;
 			}
-			try (Stream<Path> listed = Files.list(folder)) {
-				listed.filter(ImportedStructures::isStructureFile).forEach(path -> {
-					if (names.add(path.getFileName().toString().toLowerCase(Locale.ROOT))) {
-						files.add(path);
+			Path root = folder.toAbsolutePath().normalize();
+			boolean isOwn = ownRoot != null && ownRoot.equals(root);
+			try {
+				Files.walkFileTree(root, EnumSet.noneOf(FileVisitOption.class), MAX_FOLDER_DEPTH, new SimpleFileVisitor<>() {
+					@Override
+					public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+						if (!dir.equals(root) && (dir.getFileName().toString().startsWith(".") || Files.isSymbolicLink(dir))) {
+							return FileVisitResult.SKIP_SUBTREE;
+						}
+						return FileVisitResult.CONTINUE;
+					}
+
+					@Override
+					public FileVisitResult visitFile(Path path, BasicFileAttributes attrs) {
+						if (Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && !path.getFileName().toString().startsWith(".") && isStructureFile(path)) {
+							String relative = relativeKey(root, path);
+							if (seen.add(relative.toLowerCase(Locale.ROOT))) {
+								files.add(new Found(path, relative, isOwn));
+							}
+						}
+						return FileVisitResult.CONTINUE;
+					}
+
+					@Override
+					public FileVisitResult visitFileFailed(Path path, IOException exception) {
+						TheDreamTableMod.LOGGER.warn("Could not read schematic entry {}", path, exception);
+						return FileVisitResult.CONTINUE;
 					}
 				});
 			} catch (IOException exception) {
 				TheDreamTableMod.LOGGER.warn("Could not list schematics in {}", folder, exception);
 			}
 		}
-		files.sort(Comparator.comparing(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)));
-		CACHE.keySet().retainAll(files);
-		for (Path path : files) {
-			load(path, templates, options, notes, rejected, versions);
+		files.sort(Comparator.comparing(found -> found.relative().toLowerCase(Locale.ROOT)));
+		Set<Path> activePaths = new HashSet<>();
+		for (Found found : files) {
+			activePaths.add(found.path());
 		}
-		return new Imports(Map.copyOf(templates), List.copyOf(options), Map.copyOf(notes), List.copyOf(rejected), Map.copyOf(versions));
+		CACHE.keySet().retainAll(activePaths);
+		for (Found found : files) {
+			load(found, templates, options, notes, rejected, versions, ownFiles);
+		}
+		return new Imports(Map.copyOf(templates), List.copyOf(options), Map.copyOf(notes), List.copyOf(rejected), Map.copyOf(versions),
+				Map.copyOf(ownFiles));
+	}
+
+	private static String relativeKey(Path root, Path file) {
+		Path relative = root.relativize(file);
+		StringBuilder out = new StringBuilder();
+		for (Path part : relative) {
+			if (!out.isEmpty()) {
+				out.append('/');
+			}
+			out.append(part);
+		}
+		return out.toString();
 	}
 
 	/** The folders in precedence order: a file name found in an earlier folder hides the same name in a later one. */
@@ -123,13 +188,13 @@ public final class ImportedStructures {
 		return game.resolve("config").resolve("the_dream_table").resolve("structures");
 	}
 
-	private static void load(Path path, Map<String, FarmTemplate> templates, List<FarmOption> options, Map<String, List<ImportNote>> notes,
-			List<Rejected> rejected, Map<String, Long> versions) {
-		String fileName = path.getFileName().toString();
-		int dot = fileName.lastIndexOf('.');
-		String display = dot > 0 ? fileName.substring(0, dot) : fileName;
+	private static void load(Found found, Map<String, FarmTemplate> templates, List<FarmOption> options, Map<String, List<ImportNote>> notes,
+			List<Rejected> rejected, Map<String, Long> versions, Map<String, Path> ownFiles) {
+		String relative = found.relative();
+		int dot = relative.lastIndexOf('.');
+		String display = dot > relative.lastIndexOf('/') ? relative.substring(0, dot) : relative;
 		String id = uniqueId(display, templates);
-		Parsed parsed = parsed(path, id, fileName);
+		Parsed parsed = parsed(found.path(), id, relative);
 		if (parsed == null) {
 			return;
 		}
@@ -147,6 +212,9 @@ public final class ImportedStructures {
 		}
 		templates.put(id, template);
 		versions.put(id, parsed.version());
+		if (found.own()) {
+			ownFiles.put(id, found.path());
+		}
 		options.add(new FarmOption(id, icon(template), "farm.the_dream_table.imported", display));
 	}
 

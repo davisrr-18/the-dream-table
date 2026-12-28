@@ -65,10 +65,10 @@ class FabricHandshakeTest {
 		//?}
 	}
 
-	/** Version 9 added SetFarmAnimalPayload and the Animal Farm choice in LoadedFarmsPayload and TrackedFarmPayload. */
+	/** Version 10 raised material slots to 256, synced capture_area_for_all and manageable schematics, and added ManageSchematicPayload and ApplySwapsPayload. */
 	@Test
 	void theProtocolVersionIsPinned() {
-		assertEquals("9", NetworkProtocol.VERSION);
+		assertEquals("10", NetworkProtocol.VERSION);
 	}
 
 	@Test

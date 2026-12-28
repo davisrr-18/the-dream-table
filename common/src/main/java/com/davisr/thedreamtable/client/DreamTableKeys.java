@@ -101,6 +101,7 @@ public final class DreamTableKeys {
 
 	public static void register() {
 		Platform.clientEvents().onTickEnd(client -> {
+			HologramNudge.tick(client);
 			if (client.currentScreen != null) {
 				return;
 			}

@@ -4,6 +4,7 @@ import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.block.DreamTableBlock;
 import com.davisr.thedreamtable.client.Cameras;
 import com.davisr.thedreamtable.client.DreamTableHologram;
+import com.davisr.thedreamtable.client.HologramNudge;
 import com.davisr.thedreamtable.client.TableNotices;
 import com.davisr.thedreamtable.farm.FarmGeometry;
 import com.davisr.thedreamtable.farm.capture.CaptureTables;
@@ -12,6 +13,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
@@ -67,6 +69,11 @@ public final class MapMode {
 		return active;
 	}
 
+	/** Closest horizontal facing of the map camera, for nudging a placed hologram along screen directions. */
+	public static Direction facing() {
+		return view == null ? Direction.SOUTH : HologramNudge.facingOf(view.yaw());
+	}
+
 	/** The map key: opens the mode and its screen when a farm is chosen at the followed table, otherwise says why not. */
 	public static void open(MinecraftClient client) {
 		if (active) {
@@ -87,6 +94,15 @@ public final class MapMode {
 	/** Whether {@link #openCapture} would be refused for this player's rights. */
 	public static boolean captureAllowed(MinecraftClient client) {
 		return MapCapture.allowed(client);
+	}
+
+	/** Whether this player may rename or delete schematics in the mod's own folder (operators and world hosts only). */
+	public static boolean canManageSchematics(MinecraftClient client) {
+		return MapCapture.privileged(client);
+	}
+
+	public static void setServerCaptureForAll(boolean allowed) {
+		MapCapture.setServerAllowsAll(allowed);
 	}
 
 	/**

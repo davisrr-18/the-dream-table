@@ -1,6 +1,6 @@
 # The Dream Table
 
-Version `1.6.3` for Minecraft **1.21.11** (Fabric with Fabric API, NeoForge and Forge), **1.21.1** (Fabric with Fabric API, NeoForge and Forge) and **1.20.1** (Fabric with Fabric API, and Forge). One source tree on `main` builds every Minecraft version.
+Version `1.7.0` for Minecraft **1.21.11** (Fabric with Fabric API, NeoForge and Forge), **1.21.1** (Fabric with Fabric API, NeoForge and Forge) and **1.20.1** (Fabric with Fabric API, and Forge). One source tree on `main` builds every Minecraft version.
 
 The Dream Table picks a classic farm, shows the hologram in the world, and builds it after the materials are delivered. Options sets how fast it builds.
 
@@ -56,6 +56,8 @@ Server owners can change these in `config/the_dream_table.properties`, which is 
 | `load_farms_while_offline` | false | Keep loaded farms loaded after their player logs off. |
 | `deliver_from_nearby_enabled` | true | Allow Deliver From Nearby for every player. |
 | `farm_protection_enabled` | true | Allow players to turn on Protect My Farms. |
+| `add_farm_mobs_enabled` | true | Allow players to buy mobs in Farm Controls. |
+| `capture_area_for_all` | false | Allow non-operator players to capture areas they can build in. |
 
 The true or false keys accept only `true` or `false`; anything else is logged and the default is used.
 
@@ -84,7 +86,7 @@ Under **My Schematics**, the table reads `.nbt`, `.schem`, and `.litematic` file
 - `schematics` inside the world folder
 - `config/the_dream_table/structures`
 
-Each file is checked when the list is read, before anyone builds it. A file that can't be used is still listed, greyed out, with the reason: it can't be read or is damaged, it isn't in one of these formats, it has no blocks, more than 16,384 blocks, more than 64 MB of data, it is taller than any world or longer than 512 blocks on a side, it needs more than 54 different materials, or it places two blocks in the same spot. A farm the table can build may come with warnings, shown on its card and on the farm screen before you press Build: blocks from mods that aren't installed, which are left out, blocks a survival player can't get, like bedrock or spawners, so only Creative can finish it, and Dream Table blocks, which are left out. Click events on signs in a file are removed, so a sign can't run commands. On a server, players see the same reasons and warnings for the server's files. New or changed files show up within a second.
+Each file is checked when the list is read, before anyone builds it. A file that can't be used is still listed, greyed out, with the reason: it can't be read or is damaged, it isn't in one of these formats, it has no blocks, more than 16,384 blocks, more than 64 MB of data, it is taller than any world or longer than 512 blocks on a side, it needs more than 256 different materials, or it places two blocks in the same spot. Subfolders up to three levels deep are read too. A farm the table can build may come with warnings, shown on its card and on the farm screen before you press Build: blocks from mods that aren't installed, which are left out, blocks a survival player can't get, like bedrock or spawners, so only Creative can finish it, and Dream Table blocks, which are left out. Click events on signs in a file are removed, so a sign can't run commands. On a server, players see the same reasons and warnings for the server's files. New or changed files show up within a second.
 
 A finished farm keeps everything its blocks held in the schematic, like a hopper's filter items, so a repair puts them back as they were.
 
@@ -118,8 +120,8 @@ From the root of `main`, with Java 21 (the 1.20.1 jars are compiled for Java 17)
 
 The sources serve every Minecraft version through Stonecutter `//? if` blocks; `./gradlew :fabric:1.20.1:build` builds one version of one loader. The build places each loader's jars in its own folder, one per Minecraft version:
 
-- Fabric (needs Fabric API): `build/release/fabric/the_dream_table-fabric-mc<minecraft>-1.6.3.jar` for 1.20.1, 1.21.1 and 1.21.11
-- NeoForge: `build/release/neoforge/the_dream_table-neoforge-mc<minecraft>-1.6.3.jar` for 1.21.1 and 1.21.11
-- Forge: `build/release/forge/the_dream_table-forge-mc<minecraft>-1.6.3.jar` for 1.20.1, 1.21.1 and 1.21.11
+- Fabric (needs Fabric API): `build/release/fabric/the_dream_table-fabric-mc<minecraft>-1.7.0.jar` for 1.20.1, 1.21.1 and 1.21.11
+- NeoForge: `build/release/neoforge/the_dream_table-neoforge-mc<minecraft>-1.7.0.jar` for 1.21.1 and 1.21.11
+- Forge: `build/release/forge/the_dream_table-forge-mc<minecraft>-1.7.0.jar` for 1.20.1, 1.21.1 and 1.21.11
 
 The `sources` and `dev-shadow` jars under `<loader>/versions/<minecraft>/build/libs/` are for development only.

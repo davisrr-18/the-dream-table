@@ -3,6 +3,7 @@ package com.davisr.thedreamtable.farm.capture;
 import com.davisr.thedreamtable.GameSetup;
 import com.davisr.thedreamtable.block.DreamTableBlock;
 import com.davisr.thedreamtable.farm.FarmStep;
+import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.ImportNote;
 import net.minecraft.registry.Registries;
 //? if <1.21.11 {
@@ -13,13 +14,16 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 import com.davisr.thedreamtable.farm.schematic.SchematicReader;
 import net.minecraft.block.AbstractBlock;
-//? if <1.21.11 {
-//?} else {
-/*import net.minecraft.block.Block;
-*///?}
+import net.minecraft.block.BedBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.InfestedBlock;
+import net.minecraft.block.TallPlantBlock;
 import net.minecraft.entity.EntityType;
+import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.nbt.NbtCompound;
@@ -96,15 +100,24 @@ class AreaCaptureTest {
 
 	@Test
 	void anAreaTheImporterWouldRejectIsRefusedWithItsOwnReasonAndWritesNothing() throws IOException {
-		String[] kinds = {"wool", "concrete", "terracotta", "stained_glass"};
-		String[] colors = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
+		java.util.Set<Item> seen = new java.util.HashSet<>();
 		int x = 0;
-		for (String kind : kinds) {
-			for (String color : colors) {
-				world.put(new BlockPos(x++, 64, 0), Registries.BLOCK.get(Identifier.of("minecraft", color + "_" + kind)).getDefaultState());
+		for (Block block : Registries.BLOCK) {
+			if (x >= FarmTemplate.MAX_SLOTS + 32) {
+				break;
 			}
+			BlockState state = block.getDefaultState();
+			Item item = block.asItem();
+			if (state.isAir() || !state.getFluidState().isEmpty() || block instanceof DreamTableBlock || block instanceof BlockEntityProvider
+					|| block instanceof InfestedBlock || block instanceof BedBlock || block instanceof DoorBlock || block instanceof TallPlantBlock
+					|| block.getHardness() < 0.0F || item == Items.AIR || Block.getBlockFromItem(item) != block || !seen.add(item)) {
+				continue;
+			}
+			world.put(new BlockPos(x % 64, 64 + x / 64, 0), state);
+			x++;
 		}
-		CaptureFiles.Saved saved = capture(CaptureBox.of(new BlockPos(0, 64, 0), new BlockPos(x - 1, 64, 0)), "colours");
+		assertTrue(x > FarmTemplate.MAX_SLOTS, "expected more than MAX_SLOTS distinct survival blocks");
+		CaptureFiles.Saved saved = capture(CaptureBox.of(new BlockPos(0, 64, 0), new BlockPos(63, 64 + (x - 1) / 64, 0)), "colours");
 		assertEquals(CaptureProblem.Kind.REJECTED, saved.problem().kind());
 		assertEquals(ImportNote.Kind.TOO_MANY_MATERIALS, saved.problem().note().kind());
 		try (var files = Files.list(folder)) {

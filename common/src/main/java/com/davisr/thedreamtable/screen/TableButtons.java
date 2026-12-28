@@ -50,7 +50,8 @@ final class TableButtons {
 			case BUTTON_TAB_FARMS -> page(table, PageRoutes.rootFor(PrimaryTab.FARMS));
 			case BUTTON_TAB_SCHEMATICS -> page(table, PageRoutes.rootFor(PrimaryTab.SCHEMATICS));
 			case BUTTON_TAB_SETTINGS -> page(table, PageRoutes.rootFor(PrimaryTab.SETTINGS));
-			case BUTTON_MATERIALS, BUTTON_SWAP_BACK -> page(table, PAGE_MATERIALS);
+			case BUTTON_MATERIALS, BUTTON_SWAP_BACK, BUTTON_SWAP_PRESETS_BACK -> page(table, PAGE_MATERIALS);
+			case BUTTON_SWAP_PRESETS -> page(table, PAGE_SWAP_PRESETS);
 			case BUTTON_MATERIALS_BACK, BUTTON_BACK, BUTTON_FARM_INFO_BACK -> page(table, PAGE_WORK);
 			case BUTTON_FARM_INFO -> page(table, PAGE_FARM_INFO);
 			case BUTTON_MENU, BUTTON_CATEGORY_BACK -> page(table, PAGE_SELECT);

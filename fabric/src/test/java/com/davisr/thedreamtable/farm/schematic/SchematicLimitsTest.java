@@ -1,9 +1,19 @@
 package com.davisr.thedreamtable.farm.schematic;
 
 import com.davisr.thedreamtable.GameSetup;
+import com.davisr.thedreamtable.block.DreamTableBlock;
 import com.davisr.thedreamtable.farm.ImportNote;
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import io.netty.buffer.Unpooled;
+import net.minecraft.block.BedBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockEntityProvider;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.InfestedBlock;
+import net.minecraft.block.TallPlantBlock;
+import net.minecraft.item.Item;
+import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtInt;
 import net.minecraft.nbt.NbtList;
@@ -14,11 +24,14 @@ import net.minecraft.nbt.NbtString;
 import net.minecraft.network.RegistryByteBuf;
 //?}
 import net.minecraft.registry.DynamicRegistryManager;
+import net.minecraft.registry.Registries;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -144,24 +157,48 @@ class SchematicLimitsTest {
 	}
 
 	@Test
-	void moreMaterialsThanASlotListHoldsIsReportedAsSuch() {
-		String[] colors = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown",
-				"green", "red", "black"};
-		List<String> palette = new ArrayList<>();
-		for (String color : colors) {
-			palette.add("minecraft:" + color + "_wool");
-			palette.add("minecraft:" + color + "_concrete");
-			palette.add("minecraft:" + color + "_terracotta");
-			palette.add("minecraft:" + color + "_glazed_terracotta");
-		}
-		assertTrue(palette.size() > FarmTemplate.MAX_SLOTS);
+	void eightyDistinctMaterialsAreAccepted() {
+		List<String> palette = distinctSurvivalBlocks(80);
+		assertEquals(80, palette.size());
 		int[][] blocks = new int[palette.size()][];
 		for (int index = 0; index < blocks.length; index++) {
 			blocks[index] = new int[]{index, 0, 0, index};
 		}
 		SchematicReader.Result result = read(structure(palette, blocks));
+		assertNotNull(result.template());
+		assertEquals(80, result.template().materials().size());
+	}
+
+	@Test
+	void moreMaterialsThanASlotListHoldsIsReportedAsSuch() {
+		List<String> palette = distinctSurvivalBlocks(FarmTemplate.MAX_SLOTS + 32);
+		assertTrue(palette.size() > FarmTemplate.MAX_SLOTS);
+		int[][] blocks = new int[palette.size()][];
+		for (int index = 0; index < blocks.length; index++) {
+			blocks[index] = new int[]{index % 64, index / 64, 0, index};
+		}
+		SchematicReader.Result result = read(structure(palette, blocks));
 		assertNull(result.template());
 		assertEquals(ImportNote.Kind.TOO_MANY_MATERIALS, only(result).kind());
+	}
+
+	private static List<String> distinctSurvivalBlocks(int count) {
+		List<String> palette = new ArrayList<>();
+		Set<Item> seen = new HashSet<>();
+		for (Block block : Registries.BLOCK) {
+			if (palette.size() >= count) {
+				break;
+			}
+			BlockState state = block.getDefaultState();
+			Item item = block.asItem();
+			if (state.isAir() || !state.getFluidState().isEmpty() || block instanceof DreamTableBlock || block instanceof BlockEntityProvider
+					|| block instanceof InfestedBlock || block instanceof BedBlock || block instanceof DoorBlock || block instanceof TallPlantBlock
+					|| block.getHardness() < 0.0F || item == Items.AIR || Block.getBlockFromItem(item) != block || !seen.add(item)) {
+				continue;
+			}
+			palette.add(Registries.BLOCK.getId(block).toString());
+		}
+		return palette;
 	}
 
 	@Test

@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.screen;
 
+import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.screen.ui.layout.ScreenGeometry;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,7 @@ class DreamTableLayoutTest {
 	@Test
 	void theStackIsInOrderForEveryMaterialAndColumnCount() {
 		for (int columns = 1; columns <= 2; columns++) {
-			for (int materials = 0; materials <= 54; materials++) {
+			for (int materials = 0; materials <= FarmTemplate.MAX_SLOTS; materials++) {
 				String at = " for " + materials + " materials in " + columns + " columns";
 				int lastCard = materials == 0 ? 0 : RequirementsLayout.cardY(materials - 1, columns) + 32;
 				assertTrue(RequirementsLayout.cardsEnd(materials, columns) >= lastCard, "cards end after the last card" + at);
@@ -63,7 +64,7 @@ class DreamTableLayoutTest {
 		int cardWidth = ScreenGeometry.COLUMN_WIDTH;
 		for (int columns = 1; columns <= 2; columns++) {
 			int left = RequirementsLayout.columnX(0), right = left + RequirementsLayout.flowWidth(columns);
-			for (int materials = 1; materials <= 54; materials++) {
+			for (int materials = 1; materials <= FarmTemplate.MAX_SLOTS; materials++) {
 				for (int i = 0; i < materials; i++) {
 					String at = " (material " + i + " of " + materials + ", " + columns + " columns)";
 					int cx = RequirementsLayout.cardX(i, columns), cy = RequirementsLayout.cardY(i, columns);

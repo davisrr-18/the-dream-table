@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.client;
 
 import com.davisr.thedreamtable.TheDreamTableMod;
+import com.davisr.thedreamtable.client.map.MapMode;
 import com.davisr.thedreamtable.farm.FarmOptions.FarmOption;
 import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.farm.ImportNote;
@@ -30,6 +31,7 @@ public final class ServerSchematics {
 
 	public static void register() {
 		Platform.clientNetwork().registerReceiver(ServerSchematicsPayload.ID, payload -> {
+			MapMode.setServerCaptureForAll(payload.captureForAll());
 			if (onThisComputer(MinecraftClient.getInstance())) {
 				return;
 			}
@@ -37,6 +39,7 @@ public final class ServerSchematics {
 			Map<String, Integer> steps = new HashMap<>();
 			Map<String, Long> versions = new HashMap<>();
 			Map<String, List<ImportNote>> notes = new HashMap<>();
+			java.util.Set<String> manageable = new java.util.HashSet<>();
 			for (ServerSchematicsPayload.Entry entry : payload.schematics()) {
 				options.add(new FarmOption(entry.id(), icon(entry.icon()), "farm.the_dream_table.imported", entry.name()));
 				steps.put(entry.id(), entry.steps());
@@ -44,9 +47,12 @@ public final class ServerSchematics {
 				if (!entry.notes().isEmpty()) {
 					notes.put(entry.id(), entry.notes());
 				}
+				if (entry.manageable()) {
+					manageable.add(entry.id());
+				}
 			}
 			REQUESTED.clear();
-			FarmTemplates.useRemote(options, steps, versions, notes, payload.rejected());
+			FarmTemplates.useRemote(options, steps, versions, notes, payload.rejected(), manageable);
 		});
 		Platform.clientNetwork().registerReceiver(ServerSchematicsPayload.Farm.ID, payload -> {
 			if (!onThisComputer(MinecraftClient.getInstance())) {

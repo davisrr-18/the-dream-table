@@ -17,6 +17,11 @@ public final class CaptureAccess {
 	}
 
 	public static boolean allowed(boolean operator, boolean host) {
-		return operator || host;
+		return allowed(operator, host, false);
+	}
+
+	/** Operators and world hosts may always capture; non-operators only when the server enables {@code capture_area_for_all}. */
+	public static boolean allowed(boolean operator, boolean host, boolean forAll) {
+		return operator || host || forAll;
 	}
 }

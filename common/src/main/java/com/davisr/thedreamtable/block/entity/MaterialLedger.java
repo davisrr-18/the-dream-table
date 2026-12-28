@@ -431,13 +431,27 @@ public final class MaterialLedger {
 		return stacks;
 	}
 
+	/** Old slot count; arrays with no entries past this index write at this length so small farms stay compact and match earlier saves. */
+	private static final int LEGACY_SLOTS = 54;
+
 	/** Writes copies of the counts: {@code NbtIntArray} keeps the array it is given, so a kept save would follow later changes. */
 	public void write(NbtCompound nbt) {
-		nbt.putIntArray("Deposited", deposited.clone());
-		nbt.putIntArray("Consumed", consumed.clone());
-		nbt.putIntArray("FreeDeposited", free.clone());
+		nbt.putIntArray("Deposited", compact(deposited));
+		nbt.putIntArray("Consumed", compact(consumed));
+		nbt.putIntArray("FreeDeposited", compact(free));
 		writeDelivered(nbt);
 		writeSwaps(nbt, swaps);
+	}
+
+	private static int[] compact(int[] values) {
+		int length = Math.min(LEGACY_SLOTS, values.length);
+		for (int index = values.length - 1; index >= length; index--) {
+			if (values[index] != 0) {
+				length = index + 1;
+				break;
+			}
+		}
+		return Arrays.copyOf(values, length);
 	}
 
 	public void read(NbtCompound nbt) {

@@ -52,6 +52,8 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int PAGE_MY_FARM_INFO = 23;
 	/** Mobs and feeding controls for a finished farm in My Farms. */
 	public static final int PAGE_FARM_CONTROLS = 24;
+	/** Family palettes and saved swap presets, opened from Materials. */
+	public static final int PAGE_SWAP_PRESETS = 25;
 	/** Plus the category index, so a reopened menu returns to the same category. */
 	public static final int PAGE_CATEGORY = 10;
 
@@ -85,6 +87,8 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int BUTTON_MATERIALS = 130;
 	public static final int BUTTON_MATERIALS_BACK = 131;
 	public static final int BUTTON_SWAP_BACK = 132;
+	public static final int BUTTON_SWAP_PRESETS = 133;
+	public static final int BUTTON_SWAP_PRESETS_BACK = 134;
 	/** Plus the index in {@link BuildPace#LEVELS}. */
 	public static final int BUTTON_PACE = 150;
 	public static final int BUTTON_SCHEME = 200;
@@ -143,6 +147,8 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	private static final int PROTECTION_MASK = 3;
 	/** Bit of the synced social state; zero (nothing synced yet) reads as "allowed". */
 	private static final int OTHER_FARMS_OFF_SERVER_BIT = 1;
+	/** Bit of the synced social state; set when the server enables {@code capture_area_for_all}. */
+	private static final int CAPTURE_FOR_ALL_BIT = 2;
 
 	public DreamTableScreenHandler(int syncId, PlayerInventory inventory, TableSession session) {
 		this(syncId, inventory, session.getPos(), session.getMaterials(), session.getSelectedFarm(), session.getPage(), phaseOf(session.getPhase()), session.getBuildIndex());
@@ -331,13 +337,22 @@ public class DreamTableScreenHandler extends ScreenHandler {
 		return (social & OTHER_FARMS_OFF_SERVER_BIT) == 0;
 	}
 
+	/** Whether the server allows non-operator players to use Capture Area. */
+	public boolean captureForAllAllowed() {
+		return (social & CAPTURE_FOR_ALL_BIT) != 0;
+	}
+
 	/** The synced social state for the server's "Show Other Farms" switch. */
 	static int socialState(boolean otherFarmsEnabled) {
-		return otherFarmsEnabled ? 0 : OTHER_FARMS_OFF_SERVER_BIT;
+		return socialState(otherFarmsEnabled, false);
+	}
+
+	static int socialState(boolean otherFarmsEnabled, boolean captureForAll) {
+		return (otherFarmsEnabled ? 0 : OTHER_FARMS_OFF_SERVER_BIT) | (captureForAll ? CAPTURE_FOR_ALL_BIT : 0);
 	}
 
 	private int socialOnServer() {
-		return socialState(DreamTableConfig.showOtherFarmsEnabled());
+		return socialState(DreamTableConfig.showOtherFarmsEnabled(), DreamTableConfig.captureAreaForAll());
 	}
 
 	private int farmProtectionOnServer() {
@@ -400,6 +415,39 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public boolean canSwap(int index) {
 		TableSession table = table();
 		return table != null && table.canSwap(index) && !swapOptions(index).isEmpty();
+	}
+
+	/** Current original -> replacement pairs active on this table's build. */
+	public java.util.Map<Item, Item> activeSwaps() {
+		FarmTemplate template = FarmTemplates.get(getSelectedFarm());
+		TableSession table = table();
+		if (template == null || table == null) {
+			return java.util.Map.of();
+		}
+		java.util.Map<Item, Item> active = new java.util.LinkedHashMap<>();
+		for (MaterialSpec spec : template.materials()) {
+			Item resolved = table.resolve(spec.item());
+			if (resolved != null && resolved != spec.item()) {
+				active.put(spec.item(), resolved);
+			}
+		}
+		return active;
+	}
+
+	/** True when at least one currently swapped material can still be reset to its original item. */
+	public boolean anyActiveSwappable() {
+		FarmTemplate template = FarmTemplates.get(getSelectedFarm());
+		TableSession table = table();
+		if (template == null || table == null) {
+			return false;
+		}
+		for (int index = 0; index < template.materials().size(); index++) {
+			Item original = template.materials().get(index).item();
+			if (table.resolve(original) != original && canSwap(index)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public int getSwapMaterial() {

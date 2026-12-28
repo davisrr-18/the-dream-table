@@ -14,6 +14,7 @@ import com.davisr.thedreamtable.screen.page.SchemesPage;
 import com.davisr.thedreamtable.screen.page.SelectionPage;
 import com.davisr.thedreamtable.screen.page.SpeedPage;
 import com.davisr.thedreamtable.screen.page.SwapPage;
+import com.davisr.thedreamtable.screen.page.SwapPresetsPage;
 import com.davisr.thedreamtable.screen.page.TablePage;
 import com.davisr.thedreamtable.screen.page.WorkPage;
 import com.davisr.thedreamtable.screen.ui.FeedbackForm;
@@ -32,6 +33,7 @@ final class ScreenPages {
 	private final TablePage farm;
 	private final TablePage materials;
 	private final TablePage swap;
+	private final TablePage swapPresets;
 	private final TablePage farmInfo;
 	private final TablePage farmControls;
 	private final TablePage schemesHelp;
@@ -40,7 +42,7 @@ final class ScreenPages {
 		selection = new SelectionPage(ui);
 		work = new WorkPage(ui);
 		requirements = new RequirementsPage(ui);
-		schemes = new SchemesPage(ui);
+		schemes = new SchemesPage(ui, search);
 		options = new OptionsPage(ui, feedback);
 		speed = new SpeedPage(ui);
 		category = new CategoryPage(ui);
@@ -48,6 +50,7 @@ final class ScreenPages {
 		farm = new FarmPage(ui);
 		materials = new MaterialsPage(ui);
 		swap = new SwapPage(ui, search);
+		swapPresets = new SwapPresetsPage(ui);
 		farmInfo = new FarmInfoPage(ui);
 		farmControls = new FarmControlsPage(ui);
 		schemesHelp = new SchemesHelpPage(ui);
@@ -68,6 +71,7 @@ final class ScreenPages {
 			case DreamTableScreenHandler.PAGE_FARM -> farm;
 			case DreamTableScreenHandler.PAGE_MATERIALS -> materials;
 			case DreamTableScreenHandler.PAGE_SWAP -> swap;
+			case DreamTableScreenHandler.PAGE_SWAP_PRESETS -> swapPresets;
 			case DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.PAGE_MY_FARM_INFO -> farmInfo;
 			case DreamTableScreenHandler.PAGE_FARM_CONTROLS -> farmControls;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> schemesHelp;

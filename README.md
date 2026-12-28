@@ -10,7 +10,7 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 **2. Choose** what to build in the menu.
 
-**3. Place** the hologram: right-click the ground. **R** rotates, **M** mirrors, **G** opens a top-down map.
+**3. Place** the hologram: right-click the ground. **R** rotates, **M** mirrors, **G** opens a top-down map, and the arrow keys (`Shift + ↑/↓` for height) nudge a placed hologram one block at a time.
 
 **4. Deliver** the materials, by hand, from your inventory or from nearby chests.
 
@@ -22,9 +22,9 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 **Utilities:** machines that take care of chores, such as processing your items while you do something else.
 
-**My Schematics:** build any structure from your `.nbt`, `.schem` and `.litematic` files.
+**My Schematics:** build any structure from your `.nbt`, `.schem` and `.litematic` files (including subfolders, search, and up to 256 different materials).
 
-**Capture Area:** save a piece of your world as a structure and build it again (operators and world hosts).
+**Capture Area:** save a piece of your world as a structure and reuse it in any world (operators and world hosts by default, or everyone with `capture_area_for_all=true`).
 
 **Build queue:** line up to 8 builds and let them run one after another.
 
@@ -32,7 +32,7 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 **Farm Controls:** buy the villagers, zombies, bees or animals a finished farm needs, feed them to breed more, and turn an Animal Farm into a Cow, Sheep or Pig Farm.
 
-**Your way:** swap materials, change the build speed, pause at any time, and pick a light or dark menu.
+**Your way:** swap individual materials or whole wood and stone families, save swap presets, change the build speed, pause at any time, and pick a light or dark menu.
 
 **Multiplayer:** each player has their own project, even at the same table.
 

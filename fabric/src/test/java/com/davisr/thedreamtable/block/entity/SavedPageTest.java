@@ -30,10 +30,16 @@ class SavedPageTest {
 	}
 
 	@Test
+	void swapPresetsIsSavedAsMaterials() {
+		assertEquals(DreamTableScreenHandler.PAGE_MATERIALS, TableSession.savedPage(DreamTableScreenHandler.PAGE_SWAP_PRESETS));
+	}
+
+	@Test
 	void everyOtherPageIsSavedAsItIs() {
 		IntStream.rangeClosed(0, 40)
 				.filter(page -> page != DreamTableScreenHandler.PAGE_FARM_INFO && page != DreamTableScreenHandler.PAGE_SCHEMES_HELP
-						&& page != DreamTableScreenHandler.PAGE_MY_FARM_INFO && page != DreamTableScreenHandler.PAGE_FARM_CONTROLS)
+						&& page != DreamTableScreenHandler.PAGE_MY_FARM_INFO && page != DreamTableScreenHandler.PAGE_FARM_CONTROLS
+						&& page != DreamTableScreenHandler.PAGE_SWAP_PRESETS)
 				.forEach(page -> assertEquals(page, TableSession.savedPage(page), "page " + page));
 	}
 }

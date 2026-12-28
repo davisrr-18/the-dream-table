@@ -14,6 +14,7 @@ import com.davisr.thedreamtable.client.OtherFarms;
 import com.davisr.thedreamtable.client.QueuedFarms;
 import com.davisr.thedreamtable.client.OwnSessions;
 import com.davisr.thedreamtable.client.ServerSchematics;
+import com.davisr.thedreamtable.client.SwapPresets;
 import com.davisr.thedreamtable.client.TrackedFarmHud;
 import com.davisr.thedreamtable.client.map.CaptureRing;
 import com.davisr.thedreamtable.platform.Platform;
@@ -34,6 +35,7 @@ public final class TheDreamTableClient {
 		DreamTableHologram.registerClicks();
 		DreamTableHologram.registerChecks();
 		ClientSettings.load();
+		SwapPresets.load();
 		ClientLifecycle.register();
 		OwnSessions.register();
 		OtherFarms.register();

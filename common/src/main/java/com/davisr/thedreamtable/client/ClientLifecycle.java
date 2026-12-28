@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.client;
 
 import com.davisr.thedreamtable.client.hologram.GhostRenderer;
+import com.davisr.thedreamtable.client.map.MapMode;
 import com.davisr.thedreamtable.platform.Platform;
 import net.minecraft.client.world.ClientWorld;
 
@@ -28,6 +29,7 @@ public final class ClientLifecycle {
 
 	static void leaveWorld() {
 		DreamTableHologram.clear();
+		HologramNudge.reset();
 		BuildProgressLine.clear();
 		OtherFarms.clear();
 		GhostRenderer.release();
@@ -37,5 +39,6 @@ public final class ClientLifecycle {
 		LoadedFarmsView.reset();
 		TrackedFarmHud.clear();
 		TableNotices.clear();
+		MapMode.setServerCaptureForAll(false);
 	}
 }

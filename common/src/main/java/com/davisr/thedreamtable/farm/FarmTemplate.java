@@ -24,7 +24,7 @@ import java.util.Set;
  * derived from the steps, so it never has to be stored.
  */
 public record FarmTemplate(String id, List<FarmStep> steps, List<MaterialSpec> materials, BlockPos center, int mirrorSum) {
-	public static final int MAX_SLOTS = 54;
+	public static final int MAX_SLOTS = 256;
 
 	public FarmTemplate(String id, List<FarmStep> steps, List<MaterialSpec> materials, BlockPos center) {
 		this(id, steps, materials, center, mirrorSumOf(steps));

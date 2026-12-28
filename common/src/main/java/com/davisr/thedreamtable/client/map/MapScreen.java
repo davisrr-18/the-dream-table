@@ -2,6 +2,7 @@ package com.davisr.thedreamtable.client.map;
 
 import com.davisr.thedreamtable.client.DreamTableHologram;
 import com.davisr.thedreamtable.client.DreamTableKeys;
+import com.davisr.thedreamtable.client.HologramNudge;
 //? if <1.21.11 {
 //?} else {
 /*import com.davisr.thedreamtable.client.TableNotices;
@@ -217,6 +218,8 @@ public final class MapScreen extends Screen {
 		if (MapMode.capture()) {
 			// The capture's keys depend on the step alone, so the bar only changes when the step does.
 			key.append("|capture").append(MapCapture.step().ordinal());
+		} else if (DreamTableHologram.canNudge()) {
+			key.append("|nudge");
 		}
 		for (KeyBinding binding : shownBindings()) {
 			key.append('|').append(binding.getBoundKeyTranslationKey());
@@ -263,7 +266,7 @@ public final class MapScreen extends Screen {
 			return captureControls(options, move);
 		}
 		Text back = Text.empty().append(Text.translatable("key.keyboard.escape")).append(" / ").append(DreamTableKeys.MAP.getBoundKeyLocalizedText());
-		return List.of(
+		List<Control> list = new ArrayList<>(List.of(
 				control(move, "move"),
 				control(options.jumpKey.getBoundKeyLocalizedText(), "up"),
 				control(options.sneakKey.getBoundKeyLocalizedText(), "down"),
@@ -272,8 +275,13 @@ public final class MapScreen extends Screen {
 				control(DreamTableKeys.ROTATE.getBoundKeyLocalizedText(), "turn"),
 				control(DreamTableKeys.MIRROR.getBoundKeyLocalizedText(), "mirror"),
 				control(DreamTableKeys.LAYERS.getBoundKeyLocalizedText(), "layers"),
-				control(DreamTableKeys.HOLOGRAM.getBoundKeyLocalizedText(), "hologram"),
-				control(back, "back"));
+				control(DreamTableKeys.HOLOGRAM.getBoundKeyLocalizedText(), "hologram")));
+		if (DreamTableHologram.canNudge()) {
+			list.add(control(Text.translatable("gui.the_dream_table.nudge_keys"), "nudge"));
+			list.add(control(Text.translatable("gui.the_dream_table.nudge_height_keys"), "nudge_height"));
+		}
+		list.add(control(back, "back"));
+		return list;
 	}
 
 	private static Control control(Text key, String action) {
@@ -433,6 +441,17 @@ public final class MapScreen extends Screen {
 		// In the capture map its own keys come first, even over a movement key bound to the same one.
 		if (MapMode.capture() && captureKey(bound)) {
 			return true;
+		}
+		if (!MapMode.capture() && DreamTableHologram.canNudge()) {
+			//? if <1.21.11 {
+			if (HologramNudge.handleKey(keyCode, hasShiftDown(), MapMode.facing())) {
+				return true;
+			}
+			//?} else {
+			/*if (HologramNudge.handleKey(input.key(), shiftDown(), MapMode.facing())) {
+				return true;
+			}
+			*///?}
 		}
 		if (act(bound)) {
 			return true;

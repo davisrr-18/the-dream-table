@@ -102,6 +102,48 @@ final class MaterialDesk {
 		return true;
 	}
 
+	/** Swaps multiple materials together and hands back every released item in one batch so the player is told at most once. */
+	int swapBatch(Map<Integer, Integer> indexToOption, World world, BlockPos table, PlayerEntity receiver) {
+		FarmTemplate farm = template.get();
+		if (farm == null || indexToOption.isEmpty()) {
+			return 0;
+		}
+		List<ItemStack> back = new ArrayList<>();
+		int changed = 0;
+		adjusting = true;
+		try {
+			for (Map.Entry<Integer, Integer> entry : indexToOption.entrySet()) {
+				int index = entry.getKey();
+				int option = entry.getValue();
+				if (index < 0 || index >= farm.materials().size()) {
+					continue;
+				}
+				Item original = farm.materials().get(index).item();
+				Item before = ledger.resolve(original);
+				if (!ledger.swap(farm, index, option)) {
+					continue;
+				}
+				if (ledger.resolve(original) != before) {
+					changed++;
+					back.addAll(ledger.release(farm, index));
+					for (int other = 0; other < slots.size() && other < farm.materials().size(); other++) {
+						ItemStack left = slots.getStack(other);
+						if (!left.isEmpty() && farm.materials().get(other).item() == original && !left.isOf(ledger.resolve(original))) {
+							back.add(left.copy());
+							slots.setStack(other, ItemStack.EMPTY);
+						}
+					}
+				}
+			}
+		} finally {
+			adjusting = false;
+		}
+		if (!back.isEmpty()) {
+			hand(back, world, table, receiver);
+		}
+		return changed;
+	}
+
 	// Counts
 
 	/** Takes what the farm still needs from the stack and returns how many. Creative deliveries are counted as free. */

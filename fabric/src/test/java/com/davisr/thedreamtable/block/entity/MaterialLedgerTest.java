@@ -530,4 +530,32 @@ class MaterialLedgerTest {
 		assertFalse(ledger.swappable(farm, 0), "used stone keeps the swap locked");
 		assertEquals(8, ledger.accept(farm, new ItemStack(Items.STONE, 64), false));
 	}
+
+	@Test
+	void materialsBeyondLegacySlotCountRoundTripThroughNbt() {
+		List<FarmStep> steps = new ArrayList<>();
+		java.util.Set<Item> seen = new java.util.HashSet<>();
+		int x = 0;
+		for (net.minecraft.block.Block block : net.minecraft.registry.Registries.BLOCK) {
+			if (steps.size() >= 70) {
+				break;
+			}
+			Item item = block.asItem();
+			if (block.getDefaultState().isAir() || item == Items.AIR || net.minecraft.block.Block.getBlockFromItem(item) != block || !seen.add(item)) {
+				continue;
+			}
+			steps.add(FarmStep.block(x++, 0, 0, block.getDefaultState(), item));
+		}
+		FarmTemplate big = FarmTemplate.of("big", steps);
+		assertEquals(70, big.materials().size());
+		Item last = big.materials().get(69).item();
+		MaterialLedger ledger = new MaterialLedger();
+		assertEquals(1, ledger.accept(big, new ItemStack(last, 1), false));
+		NbtCompound nbt = new NbtCompound();
+		ledger.write(nbt);
+		MaterialLedger loaded = new MaterialLedger();
+		loaded.read(nbt);
+		assertEquals(1, loaded.deposited(big, 69));
+		assertEquals(1, loaded.supplied(big, 69));
+	}
 }

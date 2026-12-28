@@ -17,7 +17,7 @@ import java.util.List;
 public final class SchemesHelpPage implements TablePage {
 	private static final String KEY = "gui.the_dream_table.schemes_help.";
 	/** In reading order. Each heading is {@code KEY + name}; its bullets, one per line, are under {@code KEY + name + ".text"}. */
-	private static final List<String> SECTIONS = List.of("where", "formats", "server", "greyed", "list");
+	private static final List<String> SECTIONS = List.of("capture", "where", "formats", "server", "greyed", "list");
 
 	private final PageContext ui;
 	private final HelpBody body;

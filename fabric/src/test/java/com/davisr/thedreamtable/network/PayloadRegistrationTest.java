@@ -63,6 +63,7 @@ class PayloadRegistrationTest {
 		PlaceFarmPayload.register();
 		QueueFarmPayload.register();
 		CaptureAreaPayload.register();
+		ManageSchematicPayload.register();
 		CheckPlacementPayload.register();
 		PlacementResultPayload.register();
 		SessionSyncPayload.register();
@@ -76,6 +77,7 @@ class PayloadRegistrationTest {
 		AddFarmMobsPayload.register();
 		FeedFarmMobsPayload.register();
 		SetFarmAnimalPayload.register();
+		ApplySwapsPayload.register();
 		TrackedFarmPayload.register();
 		LoadedFarmsPayload.register();
 		ServerSchematicsPayload.register();
@@ -104,6 +106,7 @@ class PayloadRegistrationTest {
 		assertEquals(Set.copyOf(CLIENT_TO_SERVER).size(), CLIENT_TO_SERVER.size(), "C2S ids must be unique: " + CLIENT_TO_SERVER);
 		assertEquals(new TreeSet<>(Set.of(
 				"the_dream_table:add_farm_mobs",
+				"the_dream_table:apply_swaps",
 				"the_dream_table:capture_area",
 				"the_dream_table:check_placement",
 				"the_dream_table:farm_alert_ack",
@@ -113,6 +116,7 @@ class PayloadRegistrationTest {
 				"the_dream_table:farm_preference",
 				"the_dream_table:feed_farm_mobs",
 				"the_dream_table:loaded_farms_request",
+				"the_dream_table:manage_schematic",
 				"the_dream_table:place_farm",
 				"the_dream_table:queue_farm",
 				"the_dream_table:request_session",
@@ -142,7 +146,7 @@ class PayloadRegistrationTest {
 
 	@Test
 	void directionsHoldTheExpectedCounts() {
-		assertEquals(16, CLIENT_TO_SERVER.size());
+		assertEquals(18, CLIENT_TO_SERVER.size());
 		assertEquals(11, SERVER_TO_CLIENT.size());
 	}
 

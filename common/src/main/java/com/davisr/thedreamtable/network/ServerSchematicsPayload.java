@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.DreamTableConfig;
 import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
@@ -39,7 +40,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * server's files rather than its own, with their warnings and the files that can't be used. The farms themselves
  * follow on request, one at a time, as {@link Farm}.
  */
-public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStructures.Rejected> rejected) implements CustomPayload {
+public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStructures.Rejected> rejected, boolean captureForAll) implements CustomPayload {
+	public ServerSchematicsPayload(List<Entry> schematics, List<ImportedStructures.Rejected> rejected) {
+		this(schematics, rejected, false);
+	}
+
 	public static final Id<ServerSchematicsPayload> ID = new Id<>(Ids.of(TheDreamTableMod.MOD_ID, "server_schematics"));
 	private static final int MAX_SCHEMATICS = 1024;
 	private static final AtomicBoolean WARNED = new AtomicBoolean();
@@ -48,16 +53,31 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 	/** Each request encodes a whole farm; a client fetches one per farm it draws, so this is far above a person's use. */
 	private static final RequestThrottle REQUESTS = new RequestThrottle(20, RequestThrottle.DEFAULT_WINDOW_TICKS);
 
-	/** One schematic: its id, icon, display name, block count, file version and warnings. */
-	public record Entry(String id, String icon, String name, int steps, long version, List<ImportNote> notes) {
-		private static final PacketCodec<RegistryByteBuf, Entry> CODEC = PacketCodec.tuple(
-				PacketCodecs.STRING, Entry::id,
-				PacketCodecs.STRING, Entry::icon,
-				PacketCodecs.STRING, Entry::name,
-				PacketCodecs.VAR_INT, Entry::steps,
-				PacketCodecs.VAR_LONG, Entry::version,
-				ImportNote.CODEC.collect(PacketCodecs.toList(MAX_NOTES)), Entry::notes,
-				Entry::new
+	/** One schematic: its id, icon, display name, block count, file version, warnings and whether it sits in the mod's own folder. */
+	public record Entry(String id, String icon, String name, int steps, long version, List<ImportNote> notes, boolean manageable) {
+		public Entry(String id, String icon, String name, int steps, long version, List<ImportNote> notes) {
+			this(id, icon, name, steps, version, notes, false);
+		}
+
+		private static final PacketCodec<RegistryByteBuf, Entry> CODEC = PacketCodec.of(
+				(entry, buf) -> {
+					PacketCodecs.STRING.encode(buf, entry.id());
+					PacketCodecs.STRING.encode(buf, entry.icon());
+					PacketCodecs.STRING.encode(buf, entry.name());
+					PacketCodecs.VAR_INT.encode(buf, entry.steps());
+					PacketCodecs.VAR_LONG.encode(buf, entry.version());
+					ImportNote.CODEC.collect(PacketCodecs.toList(MAX_NOTES)).encode(buf, entry.notes());
+					buf.writeBoolean(entry.manageable());
+				},
+				buf -> new Entry(
+						PacketCodecs.STRING.decode(buf),
+						PacketCodecs.STRING.decode(buf),
+						PacketCodecs.STRING.decode(buf),
+						PacketCodecs.VAR_INT.decode(buf),
+						PacketCodecs.VAR_LONG.decode(buf),
+						ImportNote.CODEC.collect(PacketCodecs.toList(MAX_NOTES)).decode(buf),
+						buf.readBoolean()
+				)
 		);
 	}
 
@@ -67,16 +87,24 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 			ImportedStructures.Rejected::new
 	);
 
-	public static final PacketCodec<RegistryByteBuf, ServerSchematicsPayload> CODEC = PacketCodec.tuple(
-			Entry.CODEC.collect(PacketCodecs.toList(MAX_SCHEMATICS)), ServerSchematicsPayload::schematics,
-			REJECTED.collect(PacketCodecs.toList(MAX_SCHEMATICS)), ServerSchematicsPayload::rejected,
-			ServerSchematicsPayload::new
+	public static final PacketCodec<RegistryByteBuf, ServerSchematicsPayload> CODEC = PacketCodec.of(
+			(payload, buf) -> {
+				Entry.CODEC.collect(PacketCodecs.toList(MAX_SCHEMATICS)).encode(buf, payload.schematics());
+				REJECTED.collect(PacketCodecs.toList(MAX_SCHEMATICS)).encode(buf, payload.rejected());
+				buf.writeBoolean(payload.captureForAll());
+			},
+			buf -> new ServerSchematicsPayload(
+					Entry.CODEC.collect(PacketCodecs.toList(MAX_SCHEMATICS)).decode(buf),
+					REJECTED.collect(PacketCodecs.toList(MAX_SCHEMATICS)).decode(buf),
+					buf.readBoolean()
+			)
 	);
 
 	public static void register() {
 		Platform.network().registerServerToClient(ID, CODEC);
 		Platform.network().registerServerToClient(Farm.ID, Farm.CODEC);
 		REQUESTS.forgetOnDisconnect();
+		Platform.serverEvents().onPlayerJoin((player, server) -> send(player));
 		Platform.network().registerClientToServer(Request.ID, Request.CODEC, (payload, player) -> {
 			if (!REQUESTS.allow(player.getUuid(), Entities.server(player).getTicks())) {
 				return;
@@ -115,10 +143,11 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 			String name = option.literalName() == null ? option.id() : option.literalName();
 			List<ImportNote> notes = FarmTemplates.notes(option.id());
 			entries.add(new Entry(option.id(), Registries.ITEM.getId(option.icon()).toString(), name, Math.max(0, FarmTemplates.stepCount(option.id())), FarmTemplates.version(option.id()),
-					notes.subList(0, Math.min(MAX_NOTES, notes.size()))));
+					notes.subList(0, Math.min(MAX_NOTES, notes.size())), FarmTemplates.isManageable(option.id())));
 		}
 		List<ImportedStructures.Rejected> rejected = FarmTemplates.rejected();
 		Platform.network().send(player, encodable(entries, List.copyOf(rejected.subList(0, Math.min(MAX_SCHEMATICS, rejected.size()))),
+				DreamTableConfig.captureAreaForAll(),
 				//? if <1.21 {
 				/*player.getWorld().getRegistryManager()));
 				*///?} else {
@@ -126,13 +155,17 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 				//?}
 	}
 
+	static ServerSchematicsPayload encodable(List<Entry> entries, List<ImportedStructures.Rejected> rejected, DynamicRegistryManager registries) {
+		return encodable(entries, rejected, false, registries);
+	}
+
 	/**
 	 * The list as it can be written to the wire. A list that fails to encode would fail again on every table open and keep
 	 * the whole screen from opening, so it falls back to the same schematics without their notes, then to an empty list,
 	 * and says so once in the log.
 	 */
-	static ServerSchematicsPayload encodable(List<Entry> entries, List<ImportedStructures.Rejected> rejected, DynamicRegistryManager registries) {
-		ServerSchematicsPayload full = new ServerSchematicsPayload(entries, rejected);
+	static ServerSchematicsPayload encodable(List<Entry> entries, List<ImportedStructures.Rejected> rejected, boolean captureForAll, DynamicRegistryManager registries) {
+		ServerSchematicsPayload full = new ServerSchematicsPayload(entries, rejected, captureForAll);
 		if (encodes(full, registries)) {
 			return full;
 		}
@@ -140,9 +173,10 @@ public record ServerSchematicsPayload(List<Entry> schematics, List<ImportedStruc
 			TheDreamTableMod.LOGGER.warn("The schematic list could not be encoded; sending it without the notes about each file");
 		}
 		ServerSchematicsPayload bare = new ServerSchematicsPayload(
-				entries.stream().map(entry -> new Entry(entry.id(), entry.icon(), entry.name(), entry.steps(), entry.version(), List.of())).toList(),
-				rejected.stream().map(file -> new ImportedStructures.Rejected(file.name(), ImportNote.of(file.reason().kind()))).toList());
-		return encodes(bare, registries) ? bare : new ServerSchematicsPayload(List.of(), List.of());
+				entries.stream().map(entry -> new Entry(entry.id(), entry.icon(), entry.name(), entry.steps(), entry.version(), List.of(), entry.manageable())).toList(),
+				rejected.stream().map(file -> new ImportedStructures.Rejected(file.name(), ImportNote.of(file.reason().kind()))).toList(),
+				captureForAll);
+		return encodes(bare, registries) ? bare : new ServerSchematicsPayload(List.of(), List.of(), captureForAll);
 	}
 
 	private static boolean encodes(ServerSchematicsPayload payload, DynamicRegistryManager registries) {

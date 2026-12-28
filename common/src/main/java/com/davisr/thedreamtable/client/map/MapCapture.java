@@ -60,16 +60,32 @@ final class MapCapture {
 	private static long seenAt;
 	private static boolean pending;
 
+	private static boolean serverAllowsAll;
+
 	private MapCapture() {
+	}
+
+	static void setServerAllowsAll(boolean allowed) {
+		serverAllowsAll = allowed;
+	}
+
+	/** Whether this player is an operator or single-player/LAN host (may rename or delete files in the mod's folder). */
+	static boolean privileged(MinecraftClient client) {
+		return client.player != null
+				//? if <1.21.11 {
+				&& CaptureAccess.allowed(client.player.hasPermissionLevel(CaptureAccess.OPERATOR_LEVEL), client.isIntegratedServerRunning());
+				//?} else {
+				/*&& CaptureAccess.allowed(client.player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS), client.isIntegratedServerRunning());
+				*///?}
 	}
 
 	/** Whether this player may capture: the same rule the server applies, so the mode is never offered to anyone it would refuse. */
 	static boolean allowed(MinecraftClient client) {
 		return client.player != null
 				//? if <1.21.11 {
-				&& CaptureAccess.allowed(client.player.hasPermissionLevel(CaptureAccess.OPERATOR_LEVEL), client.isIntegratedServerRunning());
+				&& CaptureAccess.allowed(client.player.hasPermissionLevel(CaptureAccess.OPERATOR_LEVEL), client.isIntegratedServerRunning(), serverAllowsAll);
 				//?} else {
-				/*&& CaptureAccess.allowed(client.player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS), client.isIntegratedServerRunning());
+				/*&& CaptureAccess.allowed(client.player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS), client.isIntegratedServerRunning(), serverAllowsAll);
 				*///?}
 	}
 

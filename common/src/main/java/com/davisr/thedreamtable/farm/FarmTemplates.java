@@ -31,6 +31,7 @@ public final class FarmTemplates {
 	private static volatile List<FarmOption> remoteOptions;
 	private static volatile Map<String, List<ImportNote>> remoteNotes = Map.of();
 	private static volatile List<ImportedStructures.Rejected> remoteRejected = List.of();
+	private static volatile java.util.Set<String> remoteManageable = java.util.Set.of();
 	private static final Map<String, FarmTemplate> REMOTE = new ConcurrentHashMap<>();
 	private static final Map<String, Integer> REMOTE_STEPS = new ConcurrentHashMap<>();
 	/** The file version the server listed for each imported farm, to tell a farm held in {@link #REMOTE} from an edited file. */
@@ -244,9 +245,24 @@ public final class FarmTemplates {
 		return imports.versions().getOrDefault(id, 0L);
 	}
 
+	/** The path of an imported schematic inside the mod's own structures folder, or null for files elsewhere. */
+	public static Path ownFile(String id) {
+		return imports.ownFiles().get(id);
+	}
+
+	/** Whether this imported schematic sits in the mod's own structures folder and may be renamed or deleted by an op/host. */
+	public static boolean isManageable(String id) {
+		return remoteOptions != null ? remoteManageable.contains(id) : imports.ownFiles().containsKey(id);
+	}
+
 	public static void useRemote(List<FarmOption> options, Map<String, Integer> steps, Map<String, List<ImportNote>> notes,
 			List<ImportedStructures.Rejected> rejected) {
-		useRemote(options, steps, Map.of(), notes, rejected);
+		useRemote(options, steps, Map.of(), notes, rejected, java.util.Set.of());
+	}
+
+	public static void useRemote(List<FarmOption> options, Map<String, Integer> steps, Map<String, Long> versions,
+			Map<String, List<ImportNote>> notes, List<ImportedStructures.Rejected> rejected) {
+		useRemote(options, steps, versions, notes, rejected, java.util.Set.of());
 	}
 
 	/**
@@ -254,7 +270,7 @@ public final class FarmTemplates {
 	 * has the same version, so an edited schematic is fetched again when next needed.
 	 */
 	public static void useRemote(List<FarmOption> options, Map<String, Integer> steps, Map<String, Long> versions,
-			Map<String, List<ImportNote>> notes, List<ImportedStructures.Rejected> rejected) {
+			Map<String, List<ImportNote>> notes, List<ImportedStructures.Rejected> rejected, java.util.Set<String> manageable) {
 		REMOTE_STEPS.clear();
 		REMOTE_STEPS.putAll(steps);
 		REMOTE.keySet().removeIf(id -> isImported(id) && !(versions.containsKey(id) && Objects.equals(versions.get(id), REMOTE_VERSIONS.get(id))));
@@ -263,6 +279,7 @@ public final class FarmTemplates {
 		DROPPED_VERSIONS.clear();
 		remoteNotes = Map.copyOf(notes);
 		remoteRejected = List.copyOf(rejected);
+		remoteManageable = java.util.Set.copyOf(manageable);
 		remoteOptions = List.copyOf(options);
 	}
 
@@ -270,6 +287,7 @@ public final class FarmTemplates {
 		remoteOptions = null;
 		remoteNotes = Map.of();
 		remoteRejected = List.of();
+		remoteManageable = java.util.Set.of();
 		REMOTE.clear();
 		REMOTE_STEPS.clear();
 		REMOTE_VERSIONS.clear();
