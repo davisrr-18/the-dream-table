@@ -26,3 +26,8 @@ For Minecraft 1.20.1, 1.21.1 and 1.21.11.
   - Trusted players bypass your **Protect My Farms** block-break and explosion protection, see your finished builds in **My Builds** (labeled with your name), can **Repair** them, use **Farm Controls** (buy/feed mobs, refill shears, dye sheep, refuel smelters), and click a **Co-op Delivery** card at your Dream Table to deliver materials into your active projects (resuming waiting builds automatically when you are online).
   - **Keep Loaded**, **Take Down**, **Forget**, **Return Items** and **Discard** remain strictly owner-only. Server owners can toggle co-op via `trusted_players_enabled` in `config/the_dream_table.properties` (default `true`).
 - **Six new languages:** added complete translations for **Spanish** (`es_es`), **French** (`fr_fr`), **German** (`de_de`), **Simplified Chinese** (`zh_cn`), **Russian** (`ru_ru`) and **Japanese** (`ja_jp`), alongside English and Brazilian Portuguese.
+
+## Before updating
+
+- Update the server and the players together (network protocol updated for 1.7.0).
+- Existing worlds, finished farms and builds in progress carry over from earlier versions.
