@@ -192,10 +192,10 @@ final class SessionAreas {
 				new com.davisr.thedreamtable.farm.RepairLease(context.operationId(), context.actorUuid(), session.getPos()));
 	}
 
-	/** Whether the repair's actor still may repair the farm: its owner, so a repair stops if the farm is no longer theirs. */
+	/** Whether the repair's actor still may repair the farm: its owner or a trusted co-op teammate. */
 	boolean repairPermitted(ServerWorld world, RepairContext context) {
 		return FarmDirectory.resolve(world.getServer(), context.farmKey())
-				.map(located -> FarmAccess.allows(located.record(), context.actorUuid(), FarmAction.REPAIR))
+				.map(located -> FarmAccess.allows(located.record(), context.actorUuid(), FarmAction.REPAIR, world.getServer()))
 				.orElse(false);
 	}
 

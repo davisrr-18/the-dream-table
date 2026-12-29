@@ -22,5 +22,7 @@ class SocialStateTest {
 	@Test
 	void theServerSwitchSetsItsBit() {
 		assertNotEquals(0, DreamTableScreenHandler.socialState(false));
+		assertEquals(0, DreamTableScreenHandler.socialState(true, false, true));
+		assertNotEquals(0, DreamTableScreenHandler.socialState(true, false, false));
 	}
 }

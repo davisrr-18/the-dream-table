@@ -41,7 +41,7 @@ public record SmelterRefuelPayload(BlockPos table, String key, int maxItems) imp
 		if (!THROTTLE.allow(player.getUuid(), Entities.server(player).getTicks())) {
 			return;
 		}
-		FarmNetwork.Checked checked = FarmNetwork.authorize(player, payload.table(), payload.key(), FarmAction.REPAIR, FarmActionResultPayload.Action.REPAIR);
+		FarmNetwork.Checked checked = FarmNetwork.authorize(player, payload.table(), payload.key(), FarmAction.CONTROLS, FarmActionResultPayload.Action.REPAIR);
 		if (checked == null) {
 			return;
 		}

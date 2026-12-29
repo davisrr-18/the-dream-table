@@ -17,10 +17,14 @@ public final class FarmPayloadGuard {
 	}
 
 	public static FarmActionResultPayload.Result authorize(@Nullable FarmRecord farm, UUID actorUuid, FarmAction action) {
+		return authorize(farm, actorUuid, action, false);
+	}
+
+	public static FarmActionResultPayload.Result authorize(@Nullable FarmRecord farm, UUID actorUuid, FarmAction action, boolean trusted) {
 		if (farm == null) {
 			return FarmActionResultPayload.Result.NOT_FOUND;
 		}
-		return FarmAccess.allows(farm, actorUuid, action) ? FarmActionResultPayload.Result.SUCCESS : FarmActionResultPayload.Result.FORBIDDEN;
+		return FarmAccess.allows(farm, actorUuid, action, trusted) ? FarmActionResultPayload.Result.SUCCESS : FarmActionResultPayload.Result.FORBIDDEN;
 	}
 
 	public static Parsed parse(String externalKey) {

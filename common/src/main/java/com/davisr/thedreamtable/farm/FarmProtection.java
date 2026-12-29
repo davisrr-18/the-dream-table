@@ -53,6 +53,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -131,7 +132,9 @@ public final class FarmProtection {
 		}
 		List<FarmAreas.Guard> guards = FarmAreas.of(world).guardsIn(new Box(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1));
 		if (!guards.isEmpty()) {
-			filterExplosion(true, guards, FarmPreferences.of(world.getServer())::protectsFarms, cause == null ? null : cause.getUuid(), affected, world::getBlockState);
+			FarmPreferences preferences = FarmPreferences.of(world.getServer());
+			BiPredicate<UUID, UUID> trusted = (owner, actor) -> DreamTableConfig.trustedPlayersEnabled() && preferences.isTrusted(owner, actor);
+			filterExplosion(true, guards, preferences::protectsFarms, trusted, cause == null ? null : cause.getUuid(), affected, world::getBlockState);
 		}
 	}
 
@@ -141,11 +144,18 @@ public final class FarmProtection {
 	 */
 	static void filterExplosion(boolean serverEnabled, List<FarmAreas.Guard> guards, Predicate<UUID> protects, @Nullable UUID cause,
 			List<BlockPos> affected, Function<BlockPos, BlockState> stateAt) {
+		filterExplosion(serverEnabled, guards, protects, (owner, actor) -> false, cause, affected, stateAt);
+	}
+
+	static void filterExplosion(boolean serverEnabled, List<FarmAreas.Guard> guards, Predicate<UUID> protects, BiPredicate<UUID, UUID> trusted,
+			@Nullable UUID cause, List<BlockPos> affected, Function<BlockPos, BlockState> stateAt) {
 		if (!serverEnabled) {
 			return;
 		}
 		List<FarmAreas.Guard> applicable = guards.stream()
-				.filter(guard -> !guard.ownerUuid().equals(cause) && protects.test(guard.ownerUuid()))
+				.filter(guard -> !guard.ownerUuid().equals(cause)
+						&& (cause == null || !trusted.test(guard.ownerUuid(), cause))
+						&& protects.test(guard.ownerUuid()))
 				.toList();
 		if (!applicable.isEmpty()) {
 			affected.removeIf(pos -> {
@@ -189,9 +199,11 @@ public final class FarmProtection {
 		//?} else {
 		/*boolean operator = player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS);
 		*///?}
+		boolean coopEnabled = DreamTableConfig.trustedPlayersEnabled();
 		for (FarmAreas.Guard guard : guards) {
 			FarmRecord record = new FarmRecord(FarmKey.of(world, guard.instanceId()), guard.ownerUuid());
-			if (denies(true, preferences.protectsFarms(guard.ownerUuid()), operator,
+			boolean trusted = coopEnabled && preferences.isTrusted(guard.ownerUuid(), player.getUuid());
+			if (denies(true, preferences.protectsFarms(guard.ownerUuid()), operator, trusted,
 					player.getUuid(), record, () -> structuralAt(guard.layout(), guard.site(), guard.swaps(), pos, state))) {
 				return guard.ownerUuid();
 			}
@@ -209,7 +221,12 @@ public final class FarmProtection {
 	 */
 	public static boolean denies(boolean serverEnabled, boolean ownerProtects, boolean actorOperator,
 			UUID actor, FarmRecord farm, BooleanSupplier structuralHere) {
-		if (!serverEnabled || !ownerProtects || actorOperator || FarmAccess.isOwner(farm, actor)) {
+		return denies(serverEnabled, ownerProtects, actorOperator, false, actor, farm, structuralHere);
+	}
+
+	public static boolean denies(boolean serverEnabled, boolean ownerProtects, boolean actorOperator, boolean actorTrusted,
+			UUID actor, FarmRecord farm, BooleanSupplier structuralHere) {
+		if (!serverEnabled || !ownerProtects || actorOperator || actorTrusted || FarmAccess.isOwner(farm, actor)) {
 			return false;
 		}
 		return structuralHere.getAsBoolean();
@@ -287,16 +304,28 @@ public final class FarmProtection {
 
 	/** A player's name for messages: online, else from the server's cache, else "its owner". */
 	public static Text ownerName(MinecraftServer server, UUID owner) {
-		ServerPlayerEntity online = server.getPlayerManager().getPlayer(owner);
+		Optional<String> known = knownPlayerName(server, owner);
+		return known.<Text>map(Text::literal).orElseGet(() -> Text.translatable("gui.the_dream_table.farm_owner_unknown"));
+	}
+
+	/**
+	 * Plain display name safe to serialize over the network or print from a dedicated server (where mod translation keys
+	 * are not loaded): online name, else server cache, else a short UUID prefix.
+	 */
+	public static String playerDisplayName(MinecraftServer server, UUID playerUuid) {
+		return knownPlayerName(server, playerUuid).orElseGet(() -> playerUuid.toString().substring(0, 8));
+	}
+
+	private static Optional<String> knownPlayerName(MinecraftServer server, UUID playerUuid) {
+		ServerPlayerEntity online = server.getPlayerManager().getPlayer(playerUuid);
 		if (online != null) {
-			return online.getName();
+			return Optional.of(online.getName().getString());
 		}
 		//? if <1.21.11 {
 		UserCache cache = server.getUserCache();
-		Optional<String> cached = cache == null ? Optional.empty() : cache.getByUuid(owner).map(GameProfile::getName);
+		return cache == null ? Optional.empty() : cache.getByUuid(playerUuid).map(GameProfile::getName);
 		//?} else {
-		/*Optional<String> cached = server.getApiServices().nameToIdCache().getByUuid(owner).map(PlayerConfigEntry::name);
+		/*return server.getApiServices().nameToIdCache().getByUuid(playerUuid).map(PlayerConfigEntry::name);
 		*///?}
-		return cached.<Text>map(Text::literal).orElseGet(() -> Text.translatable("gui.the_dream_table.farm_owner_unknown"));
 	}
 }

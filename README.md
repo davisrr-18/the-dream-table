@@ -36,7 +36,7 @@ The Dream Table is a block that builds for you, block by block, using real mater
 
 **Your way:** swap individual materials or whole wood, stone, glass and color families, save swap presets, change the build speed, pause at any time, and pick a light or dark menu.
 
-**Multiplayer:** each player has their own project, even at the same table.
+**Multiplayer & Co-op:** each player has their own project, even at the same table. Trust teammates in **Settings → Trusted Players** (or `/dreamtable trust`) to let them bypass Protect My Farms, view and repair your builds, use Farm Controls and deliver materials to your active builds, while keeping Take Down, Keep Loaded and item withdrawals owner-only (`trusted_players_enabled=true`).
 
 ![FAQ](curseforge/gifs/faq.gif)
 
@@ -65,7 +65,7 @@ Yes. **Discard** takes apart an unfinished build, and **Take Down** removes a fi
 Yes. The mod is under the MIT license.
 
 ### Which languages are supported?
-English and Brazilian Portuguese.
+English, Brazilian Portuguese, Spanish, French, German, Simplified Chinese, Russian and Japanese.
 
 ![Requirements](curseforge/gifs/requirements.gif)
 

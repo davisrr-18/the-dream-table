@@ -153,7 +153,7 @@ public final class LoadedFarmsView {
 	}
 
 	public static long loaded() {
-		return farms.stream().filter(FarmLoader.Entry::loaded).count();
+		return farms.stream().filter(entry -> entry.owned() && entry.loaded()).count();
 	}
 
 	/**

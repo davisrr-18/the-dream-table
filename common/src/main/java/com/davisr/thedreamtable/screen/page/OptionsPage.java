@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.screen.page;
 
 import com.davisr.thedreamtable.client.ClientSettings;
+import com.davisr.thedreamtable.client.CoopView;
 import com.davisr.thedreamtable.client.OtherFarms;
 import com.davisr.thedreamtable.farm.BuildPace;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
@@ -27,7 +28,8 @@ public final class OptionsPage implements TablePage {
 	private static final int HOLOGRAM = 5;
 	private static final int DARK_THEME = 6;
 	private static final int STORAGE_ALERT = 7;
-	private static final int CARDS = 8;
+	private static final int COOP = 8;
+	private static final int CARDS = 9;
 
 	private final PageContext ui;
 	private final FeedbackSection feedback;
@@ -87,7 +89,24 @@ public final class OptionsPage implements TablePage {
 				: Text.translatable("gui.the_dream_table.storage_alert_on", alertThreshold);
 		ui.cardAt("storage_alert", context, ItemStack.EMPTY, alertTitle,
 				Text.translatable("gui.the_dream_table.storage_alert_hint"),
-				ui.view().gridCardX(STORAGE_ALERT), ui.view().gridCardY(STORAGE_ALERT), lastWidth(STORAGE_ALERT), mouseX, mouseY, alertThreshold > 0, true);
+				ui.view().gridCardX(STORAGE_ALERT), ui.view().gridCardY(STORAGE_ALERT), CARD_WIDTH, mouseX, mouseY, alertThreshold > 0, true);
+		boolean coopAllowed = handler.trustedPlayersAllowed();
+		if (coopAllowed) {
+			CoopView.ensure(handler.getTablePos());
+		}
+		int trustedCount = CoopView.trusted().size();
+		Text coopDetail;
+		if (!coopAllowed) {
+			coopDetail = Text.translatable("gui.the_dream_table.coop_off_server");
+		} else if (CoopView.received(handler.getTablePos())) {
+			coopDetail = trustedCount == 1
+					? Text.translatable("gui.the_dream_table.coop_card_count_one")
+					: Text.translatable("gui.the_dream_table.coop_card_count", trustedCount);
+		} else {
+			coopDetail = Text.translatable("gui.the_dream_table.coop_card_hint");
+		}
+		ui.cardAt("coop_trusted", context, ItemStack.EMPTY, Text.translatable("gui.the_dream_table.coop_title"),
+				coopDetail, ui.view().gridCardX(COOP), ui.view().gridCardY(COOP), lastWidth(COOP), mouseX, mouseY, coopAllowed && trustedCount > 0, coopAllowed);
 		feedback.draw(context, mouseX, mouseY, sectionTop());
 	}
 
@@ -138,8 +157,16 @@ public final class OptionsPage implements TablePage {
 			ui.actions().click();
 			return true;
 		}
-		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(STORAGE_ALERT), ui.view().gridCardY(STORAGE_ALERT), lastWidth(STORAGE_ALERT))) {
+		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(STORAGE_ALERT), ui.view().gridCardY(STORAGE_ALERT), CARD_WIDTH)) {
 			ui.actions().press(DreamTableScreenHandler.BUTTON_STORAGE_ALERT);
+			return true;
+		}
+		if (ui.cardHit(mouseX, mouseY, ui.view().gridCardX(COOP), ui.view().gridCardY(COOP), lastWidth(COOP))) {
+			if (!ui.handler().trustedPlayersAllowed()) {
+				ui.message("gui.the_dream_table.coop_off_server");
+				return true;
+			}
+			ui.go(DreamTableScreenHandler.PAGE_COOP, DreamTableScreenHandler.BUTTON_COOP_OPEN);
 			return true;
 		}
 		return feedback.click(mouseX, mouseY, sectionTop());

@@ -163,6 +163,23 @@ final class MaterialDesk {
 		return farm != null && ledger.complete(farm);
 	}
 
+	/** Total items still missing across every required material for the current template. */
+	int remainingTotal() {
+		FarmTemplate farm = template.get();
+		if (farm == null) {
+			return 0;
+		}
+		int total = 0;
+		for (int index = 0; index < farm.materials().size(); index++) {
+			int need = farm.materials().get(index).count();
+			int have = ledger.supplied(farm, index);
+			if (need > have) {
+				total += need - have;
+			}
+		}
+		return total;
+	}
+
 	int deposited(int index) {
 		FarmTemplate farm = template.get();
 		return farm == null ? ledger.deposited(index) : ledger.deposited(farm, index);

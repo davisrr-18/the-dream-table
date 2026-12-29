@@ -58,8 +58,9 @@ final class TableButtons {
 			case BUTTON_SCHEMES -> page(table, PAGE_SCHEMES);
 			case BUTTON_SCHEMES_HELP -> page(table, PAGE_SCHEMES_HELP);
 			case BUTTON_SCHEMES_HELP_BACK -> page(table, PAGE_SCHEMES);
-			case BUTTON_SPEED_BACK -> page(table, PAGE_OPTIONS);
+			case BUTTON_SPEED_BACK, BUTTON_COOP_BACK -> page(table, PAGE_OPTIONS);
 			case BUTTON_SPEED_OPEN -> page(table, PAGE_SPEED);
+			case BUTTON_COOP_OPEN -> page(table, PAGE_COOP);
 			case BUTTON_FARM_BACK -> page(table, PAGE_LOADED);
 			case BUTTON_FARM_OPEN -> page(table, PAGE_FARM);
 			case BUTTON_MY_FARM_INFO -> page(table, PAGE_MY_FARM_INFO);

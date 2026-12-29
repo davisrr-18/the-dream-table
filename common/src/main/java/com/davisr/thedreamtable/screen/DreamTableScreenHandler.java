@@ -54,6 +54,8 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int PAGE_FARM_CONTROLS = 24;
 	/** Family palettes and saved swap presets, opened from Materials. */
 	public static final int PAGE_SWAP_PRESETS = 25;
+	/** Co-op trusted players management, opened from Settings. */
+	public static final int PAGE_COOP = 26;
 	/** Plus the category index, so a reopened menu returns to the same category. */
 	public static final int PAGE_CATEGORY = 10;
 
@@ -78,6 +80,8 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	public static final int BUTTON_MY_FARM_INFO = 118;
 	public static final int BUTTON_FARM_CONTROLS = 119;
 	public static final int BUTTON_STORAGE_ALERT = 122;
+	public static final int BUTTON_COOP_OPEN = 123;
+	public static final int BUTTON_COOP_BACK = 124;
 	public static final int BUTTON_SPEED_OPEN = 140;
 	public static final int BUTTON_SPEED_BACK = 141;
 	public static final int BUTTON_FARM_OPEN = 147;
@@ -151,6 +155,8 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	private static final int OTHER_FARMS_OFF_SERVER_BIT = 1;
 	/** Bit of the synced social state; set when the server enables {@code capture_area_for_all}. */
 	private static final int CAPTURE_FOR_ALL_BIT = 2;
+	/** Bit of the synced social state; zero (nothing synced yet) reads as "allowed". */
+	private static final int TRUSTED_PLAYERS_OFF_SERVER_BIT = 4;
 
 	public DreamTableScreenHandler(int syncId, PlayerInventory inventory, TableSession session) {
 		this(syncId, inventory, session.getPos(), session.getMaterials(), session.getSelectedFarm(), session.getPage(), phaseOf(session.getPhase()), session.getBuildIndex());
@@ -344,13 +350,24 @@ public class DreamTableScreenHandler extends ScreenHandler {
 		return (social & CAPTURE_FOR_ALL_BIT) != 0;
 	}
 
+	/** Whether the server allows co-op trusted players. */
+	public boolean trustedPlayersAllowed() {
+		return (social & TRUSTED_PLAYERS_OFF_SERVER_BIT) == 0;
+	}
+
 	/** The synced social state for the server's "Show Other Farms" switch. */
 	static int socialState(boolean otherFarmsEnabled) {
-		return socialState(otherFarmsEnabled, false);
+		return socialState(otherFarmsEnabled, false, true);
 	}
 
 	static int socialState(boolean otherFarmsEnabled, boolean captureForAll) {
-		return (otherFarmsEnabled ? 0 : OTHER_FARMS_OFF_SERVER_BIT) | (captureForAll ? CAPTURE_FOR_ALL_BIT : 0);
+		return socialState(otherFarmsEnabled, captureForAll, true);
+	}
+
+	static int socialState(boolean otherFarmsEnabled, boolean captureForAll, boolean trustedPlayersEnabled) {
+		return (otherFarmsEnabled ? 0 : OTHER_FARMS_OFF_SERVER_BIT)
+				| (captureForAll ? CAPTURE_FOR_ALL_BIT : 0)
+				| (trustedPlayersEnabled ? 0 : TRUSTED_PLAYERS_OFF_SERVER_BIT);
 	}
 
 	/** This player's storage alert threshold (0 = off, 75..100%), synced from the server. */
@@ -369,7 +386,7 @@ public class DreamTableScreenHandler extends ScreenHandler {
 	}
 
 	private int socialOnServer() {
-		return socialState(DreamTableConfig.showOtherFarmsEnabled(), DreamTableConfig.captureAreaForAll());
+		return socialState(DreamTableConfig.showOtherFarmsEnabled(), DreamTableConfig.captureAreaForAll(), DreamTableConfig.trustedPlayersEnabled());
 	}
 
 	private int farmProtectionOnServer() {

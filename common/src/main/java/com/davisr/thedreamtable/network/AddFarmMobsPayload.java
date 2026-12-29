@@ -43,8 +43,7 @@ public record AddFarmMobsPayload(BlockPos table, String key, FarmMobs.Mob mob, i
 		if (!THROTTLE.allow(player.getUuid(), Entities.server(player).getTicks())) {
 			return;
 		}
-		// The same owner-only permission as Repair: both put things into the farm.
-		FarmNetwork.Checked checked = FarmNetwork.authorize(player, payload.table(), payload.key(), FarmAction.REPAIR, FarmActionResultPayload.Action.REPAIR);
+		FarmNetwork.Checked checked = FarmNetwork.authorize(player, payload.table(), payload.key(), FarmAction.CONTROLS, FarmActionResultPayload.Action.REPAIR);
 		if (checked == null) {
 			return;
 		}

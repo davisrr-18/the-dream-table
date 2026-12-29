@@ -1,8 +1,10 @@
 package com.davisr.thedreamtable.screen.page;
 
 import com.davisr.thedreamtable.block.entity.SessionQueue;
+import com.davisr.thedreamtable.client.CoopView;
 import com.davisr.thedreamtable.farm.FarmOptions.Category;
 import com.davisr.thedreamtable.farm.FarmOptions.Group;
+import com.davisr.thedreamtable.network.CoopStatePayload;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
 import com.davisr.thedreamtable.screen.ui.Viewport;
 import net.minecraft.client.gui.DrawContext;
@@ -33,11 +35,15 @@ public final class SelectionPage implements TablePage {
 
 	@Override
 	public void draw(DrawContext context, int mouseX, int mouseY) {
+		if (ui.handler().trustedPlayersAllowed()) {
+			CoopView.ensure(ui.handler().getTablePos());
+		}
 		Category current = Category.of(ui.farm()).orElse(null);
 		if (hasCurrent(ui.farm())) {
 			drawCurrent(context, ui.farm(), mouseX, mouseY);
 		}
 		drawQueue(context, mouseX, mouseY);
+		drawCoopProjects(context, mouseX, mouseY);
 		for (Group group : GROUPS) {
 			int first = firstIndex(group);
 			if (first >= 0) {
@@ -228,7 +234,37 @@ public final class SelectionPage implements TablePage {
 	}
 
 	private int cardY(int index) {
-		return cardY(ui.view(), index, queuedCount()) + currentRoom();
+		return cardY(ui.view(), index, queuedCount()) + currentRoom() + coopRoom();
+	}
+
+	private List<CoopStatePayload.HelperProject> coopProjects() {
+		return ui.handler().trustedPlayersAllowed() ? CoopView.projectsFor(ui.handler().getTablePos()) : List.of();
+	}
+
+	private int coopRoom() {
+		int count = coopProjects().size();
+		return count == 0 ? 0 : HEADING + count * (CARD_HEIGHT + CARD_GAP);
+	}
+
+	private int coopTop() {
+		return ui.view().cardY(0) + currentRoom() + queueRoom(queuedCount());
+	}
+
+	private void drawCoopProjects(DrawContext context, int mouseX, int mouseY) {
+		List<CoopStatePayload.HelperProject> projects = coopProjects();
+		if (projects.isEmpty()) {
+			return;
+		}
+		int top = coopTop();
+		context.drawText(ui.painter().text(), Text.translatable("gui.the_dream_table.coop_deliver_heading"), ui.view().collectionX(), top + 3, ACCENT, false);
+		for (int index = 0; index < projects.size(); index++) {
+			CoopStatePayload.HelperProject project = projects.get(index);
+			int y = top + HEADING + index * (CARD_HEIGHT + CARD_GAP);
+			Text title = Text.translatable("gui.the_dream_table.coop_project_title", project.ownerName(), SessionQueue.name(project.farmId()));
+			Text detail = Text.translatable("gui.the_dream_table.coop_project_detail", project.remainingItems());
+			ui.cardAt("coop_deliver_" + project.ownerUuid(), context, FarmCards.icon(project.farmId()), null,
+					FarmCards.animalGroup(project.farmId(), null), title, detail, ui.view().collectionX(), y, ui.view().flowWidth(), mouseX, mouseY, false, true);
+		}
 	}
 
 	private static Text count(Category category) {
@@ -257,6 +293,18 @@ public final class SelectionPage implements TablePage {
 				return true;
 			}
 		}
+		List<CoopStatePayload.HelperProject> projects = coopProjects();
+		if (!projects.isEmpty()) {
+			int top = coopTop();
+			for (int index = 0; index < projects.size(); index++) {
+				int y = top + HEADING + index * (CARD_HEIGHT + CARD_GAP);
+				if (ui.cardHit(mouseX, mouseY, ui.view().collectionX(), y, ui.view().flowWidth())) {
+					CoopView.deliver(ui.handler().getTablePos(), projects.get(index).ownerUuid());
+					ui.actions().click();
+					return true;
+				}
+			}
+		}
 		for (int index = 0; index < CATEGORIES.length; index++) {
 			if (ui.cardHit(mouseX, mouseY, cardX(ui.view(), index), cardY(index), cardWidth(ui.view(), index))) {
 				ui.go(DreamTableScreenHandler.PAGE_CATEGORY + index, DreamTableScreenHandler.BUTTON_CATEGORY + index);
@@ -268,7 +316,7 @@ public final class SelectionPage implements TablePage {
 
 	@Override
 	public int contentHeight() {
-		return contentHeight(ui.view(), CATEGORIES.length, queuedCount()) + currentRoom();
+		return contentHeight(ui.view(), CATEGORIES.length, queuedCount()) + currentRoom() + coopRoom();
 	}
 
 	@Override

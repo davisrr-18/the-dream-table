@@ -37,6 +37,7 @@ public final class ClientLifecycle {
 
 	static void leaveServer() {
 		LoadedFarmsView.reset();
+		CoopView.invalidate();
 		TrackedFarmHud.clear();
 		TableNotices.clear();
 		MapMode.setServerCaptureForAll(false);

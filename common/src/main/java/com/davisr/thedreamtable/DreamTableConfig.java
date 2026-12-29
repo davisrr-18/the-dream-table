@@ -25,6 +25,7 @@ public final class DreamTableConfig {
 	private static final String SHOW_OTHER_FARMS = "show_other_farms_enabled";
 	private static final String ADD_MOBS = "add_farm_mobs_enabled";
 	private static final String CAPTURE_FOR_ALL = "capture_area_for_all";
+	private static final String TRUSTED_PLAYERS = "trusted_players_enabled";
 	public static final int MAX_LOADED_DEFAULT = 3;
 	public static final int MAX_LOADED_LIMIT = 16;
 
@@ -37,6 +38,7 @@ public final class DreamTableConfig {
 	private static volatile boolean showOtherFarms = true;
 	private static volatile boolean addFarmMobs = true;
 	private static volatile boolean captureAreaForAll;
+	private static volatile boolean trustedPlayers = true;
 
 	private DreamTableConfig() {
 	}
@@ -85,6 +87,11 @@ public final class DreamTableConfig {
 		return captureAreaForAll;
 	}
 
+	/** Whether players may trust other players for co-op farm access, controls, delivery, repair and protection bypass. */
+	public static boolean trustedPlayersEnabled() {
+		return trustedPlayers;
+	}
+
 	public static void load() {
 		load(Platform.paths().configDir().resolve(FILE));
 	}
@@ -110,6 +117,7 @@ public final class DreamTableConfig {
 		showOtherFarms = flag(properties, SHOW_OTHER_FARMS, true);
 		addFarmMobs = flag(properties, ADD_MOBS, true);
 		captureAreaForAll = flag(properties, CAPTURE_FOR_ALL, false);
+		trustedPlayers = flag(properties, TRUSTED_PLAYERS, true);
 		if (readFailed) {
 			return;
 		}
@@ -122,6 +130,7 @@ public final class DreamTableConfig {
 		properties.setProperty(SHOW_OTHER_FARMS, Boolean.toString(showOtherFarms));
 		properties.setProperty(ADD_MOBS, Boolean.toString(addFarmMobs));
 		properties.setProperty(CAPTURE_FOR_ALL, Boolean.toString(captureAreaForAll));
+		properties.setProperty(TRUSTED_PLAYERS, Boolean.toString(trustedPlayers));
 		try {
 			Files.createDirectories(path.getParent());
 			try (Writer writer = Files.newBufferedWriter(path)) {
@@ -133,7 +142,8 @@ public final class DreamTableConfig {
 						+ TABLE_BREAK_GUARD + ": keep a table that holds another player's delivered materials or build from being broken by anyone but that player or an operator; false lets anyone break it (an escape for tables of players who never return). "
 						+ SHOW_OTHER_FARMS + ": let players outline other players' farm areas near them; false stops the server from sending them (privacy). "
 						+ ADD_MOBS + ": let players buy the mobs a finished farm needs, like villagers. "
-						+ CAPTURE_FOR_ALL + ": let non-operator players capture areas they can build in as schematics (default false).");
+						+ CAPTURE_FOR_ALL + ": let non-operator players capture areas they can build in as schematics (default false). "
+						+ TRUSTED_PLAYERS + ": let players trust co-op teammates to bypass farm protection, use Farm Controls, repair farms and deliver materials (default true).");
 			}
 		} catch (IOException exception) {
 			TheDreamTableMod.LOGGER.warn("Could not write {}", path, exception);

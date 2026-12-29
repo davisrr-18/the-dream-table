@@ -25,7 +25,9 @@ final class FarmTexts {
 		int away = FarmListing.blocksAway(farm, viewer);
 		Text location = away >= 0 ? Text.translatable("gui.the_dream_table.blocks_away", away) : LoadedFarmsPage.dimension(farm.dimension());
 		Text operating = Text.translatable("gui.the_dream_table.joined", loadedState, location);
-		return Text.translatable("gui.the_dream_table.joined", state, operating);
+		Text summary = Text.translatable("gui.the_dream_table.joined", state, operating);
+		return farm.owned() ? summary : Text.translatable("gui.the_dream_table.joined",
+				Text.translatable("gui.the_dream_table.shared_by", farm.ownerName()), summary);
 	}
 
 	static Text storageText(FarmDetailsPayload details) {
@@ -92,6 +94,13 @@ final class FarmTexts {
 
 	/** Why Keep Loaded can't be changed, or null when it can. */
 	static Text keepLoadedReason(int limit, boolean loaded, boolean ownerQuotaFull) {
+		return keepLoadedReason(limit, loaded, ownerQuotaFull, true);
+	}
+
+	static Text keepLoadedReason(int limit, boolean loaded, boolean ownerQuotaFull, boolean owned) {
+		if (!owned) {
+			return Text.translatable("gui.the_dream_table.reason_owner_only");
+		}
 		if (limit <= 0) {
 			return Text.translatable("gui.the_dream_table.reason_keep_loaded_server");
 		}

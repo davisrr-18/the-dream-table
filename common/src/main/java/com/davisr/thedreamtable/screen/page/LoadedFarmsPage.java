@@ -181,6 +181,9 @@ public final class LoadedFarmsPage implements TablePage {
 	/** "Running · 45% full · 12 missing · 120 m": its state, then what needs a look, then how far it is or where. */
 	private static Text detail(FarmLoader.Entry farm, FarmListing.Viewer viewer) {
 		Text text = state(farm);
+		if (!farm.owned()) {
+			text = joined(Text.translatable("gui.the_dream_table.shared_by", farm.ownerName()), text);
+		}
 		if (farm.favorite()) {
 			text = joined(Text.translatable("gui.the_dream_table.favorite_short"), text);
 		}

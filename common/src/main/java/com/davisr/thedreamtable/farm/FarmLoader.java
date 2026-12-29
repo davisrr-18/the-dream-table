@@ -101,18 +101,30 @@ public final class FarmLoader extends PersistentState {
 	 */
 	public record Entry(String key, String farmId, String layoutId, String customName, String dimension, BlockPos where,
 			boolean favorite, boolean tracked, boolean loaded, boolean ownerQuotaFull, int status, int missing, boolean available, int storage,
-			int alerts, @Nullable FarmMobs.Mob animal) {
-		/** An entry with no active alert and no chosen animal. */
+			int alerts, @Nullable FarmMobs.Mob animal, String ownerName) {
+		/** An entry with no active alert, no chosen animal, and owned by the viewer. */
 		public Entry(String key, String farmId, String layoutId, String customName, String dimension, BlockPos where,
 				boolean favorite, boolean tracked, boolean loaded, boolean ownerQuotaFull, int status, int missing, boolean available, int storage) {
-			this(key, farmId, layoutId, customName, dimension, where, favorite, tracked, loaded, ownerQuotaFull, status, missing, available, storage, 0, null);
+			this(key, farmId, layoutId, customName, dimension, where, favorite, tracked, loaded, ownerQuotaFull, status, missing, available, storage, 0, null, "");
 		}
 
-		/** An entry with no chosen animal. */
+		/** An entry with no chosen animal and owned by the viewer. */
 		public Entry(String key, String farmId, String layoutId, String customName, String dimension, BlockPos where,
 				boolean favorite, boolean tracked, boolean loaded, boolean ownerQuotaFull, int status, int missing, boolean available, int storage,
 				int alerts) {
-			this(key, farmId, layoutId, customName, dimension, where, favorite, tracked, loaded, ownerQuotaFull, status, missing, available, storage, alerts, null);
+			this(key, farmId, layoutId, customName, dimension, where, favorite, tracked, loaded, ownerQuotaFull, status, missing, available, storage, alerts, null, "");
+		}
+
+		/** An entry owned by the viewer. */
+		public Entry(String key, String farmId, String layoutId, String customName, String dimension, BlockPos where,
+				boolean favorite, boolean tracked, boolean loaded, boolean ownerQuotaFull, int status, int missing, boolean available, int storage,
+				int alerts, @Nullable FarmMobs.Mob animal) {
+			this(key, farmId, layoutId, customName, dimension, where, favorite, tracked, loaded, ownerQuotaFull, status, missing, available, storage, alerts, animal, "");
+		}
+
+		/** Whether the viewing player owns this farm (false when shared via co-op trust). */
+		public boolean owned() {
+			return ownerName == null || ownerName.isEmpty();
 		}
 
 		/** The exact saved design when available, otherwise the base id for older list data and display fallbacks. */
@@ -254,12 +266,12 @@ public final class FarmLoader extends PersistentState {
 		*///?}
 	}
 
-	/** Every finished farm of the player, newest first, and whether each is picked. */
+	/** Every finished farm owned by or shared with the player, newest first, and whether each is picked. */
 	public List<Entry> farmsOf(MinecraftServer server, UUID player) {
 		FarmPreferences preferences = FarmPreferences.of(server);
 		List<Entry> entries = new ArrayList<>();
 		Map<String, Long> finishedAt = new HashMap<>();
-		for (FarmDirectory.Located located : FarmDirectory.ownedBy(server, player)) {
+		for (FarmDirectory.Located located : FarmDirectory.visibleTo(server, player)) {
 			FarmAreas.Finished finished = located.farm();
 			String key = located.key().externalForm();
 			FarmTemplate layout = finished.layout();
@@ -268,13 +280,14 @@ public final class FarmLoader extends PersistentState {
 			boolean loaded = ownerSelections.contains(key);
 			Located farm = Located.of(located);
 			finishedAt.put(key, finished.finishedAt());
+			String ownerName = finished.ownerUuid().equals(player) ? "" : FarmProtection.playerDisplayName(server, finished.ownerUuid());
 			entries.add(new Entry(key, finished.farmId(), layout == null ? "" : layout.id(), finished.customName() == null ? "" : finished.customName(),
 					located.key().dimension().toString(), finished.where(), preferences.isFavorite(player, located.key()),
 					preferences.tracked(player).filter(located.key()::equals).isPresent(), loaded,
 					!loaded && ownerSelections.size() >= DreamTableConfig.maxLoadedFarms(), storage.status(), missing(farm, layout), layout != null,
 					storagePercent(storage.contents()),
 					FarmAreas.of(located.world()).alerts(finished.instanceId()).map(alerts -> alerts.active().size()).orElse(0),
-					finished.animal()));
+					finished.animal(), ownerName));
 		}
 		entries.sort(Comparator.comparingLong((Entry entry) -> finishedAt.getOrDefault(entry.key(), 0L)).reversed());
 		return entries;
@@ -290,7 +303,7 @@ public final class FarmLoader extends PersistentState {
 		if (located == null) {
 			return ToggleResult.NOT_FOUND;
 		}
-		if (!FarmAccess.allows(located.record(), actorUuid, FarmAction.KEEP_LOADED)) {
+		if (!FarmAccess.allows(located.record(), actorUuid, FarmAction.KEEP_LOADED, server)) {
 			return ToggleResult.FORBIDDEN;
 		}
 		UUID owner = located.farm().ownerUuid();

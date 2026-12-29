@@ -3,6 +3,7 @@ package com.davisr.thedreamtable.screen;
 import com.davisr.thedreamtable.client.map.MapMode;
 import com.davisr.thedreamtable.client.DreamTableHologram;
 import com.davisr.thedreamtable.client.DreamTableKeys;
+import com.davisr.thedreamtable.client.CoopView;
 import com.davisr.thedreamtable.client.LoadedFarmsView;
 import com.davisr.thedreamtable.client.BuildProgressLine;
 import com.davisr.thedreamtable.client.TableNotices;
@@ -73,9 +74,11 @@ public class DreamTableScreen extends HandledScreen<DreamTableScreenHandler> imp
 		this.playerInventoryTitleY = 10_000;
 		// Once per opening: init() also runs on every resize, which must not throw the farm data away.
 		LoadedFarmsView.invalidate();
+		CoopView.invalidate();
 		// Asked now, not when My Builds opens, so the list is there by the time the tab is clicked. The player's current
 		// handler is still the old one while the screen is built, so the table's position comes from this screen's own.
 		LoadedFarmsView.prefetch(handler.getTablePos());
+		CoopView.ensure(handler.getTablePos());
 	}
 
 	@Override

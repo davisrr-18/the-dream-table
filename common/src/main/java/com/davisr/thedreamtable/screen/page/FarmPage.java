@@ -99,7 +99,7 @@ public final class FarmPage implements TablePage {
 		if (hasInfo(farm)) {
 			drawButton("info", context, Text.translatable("gui.the_dream_table.info_button"), farm, INFO, mouseX, mouseY, true, false);
 		}
-		Text loadedReason = keepLoadedReason(LoadedFarmsView.limit(), farm.loaded(), farm.ownerQuotaFull());
+		Text loadedReason = keepLoadedReason(LoadedFarmsView.limit(), farm.loaded(), farm.ownerQuotaFull(), farm.owned());
 		reasonButton("keep_loaded", context, loadedLabel(farm, LoadedFarmsView.limit(), canLoad(farm)), loadedReason, farm, LOADED, mouseX, mouseY, farm.loaded());
 		if (farm.available()) {
 			FarmDetailsPayload details = LoadedFarmsView.details();
@@ -112,13 +112,15 @@ public final class FarmPage implements TablePage {
 				farm, TRACK, mouseX, mouseY, true, farm.tracked());
 		drawButton("favorite", context, Text.translatable(farm.favorite() ? "gui.the_dream_table.unfavorite" : "gui.the_dream_table.favorite"),
 				farm, FAVORITE, mouseX, mouseY, true, farm.favorite());
-		ButtonPlacement takeDown = place(farm, TAKE_DOWN);
-		if (farm.available()) {
-			ui.destructiveButtonAt("take_down", context, Text.translatable(confirming(farm) ? "gui.the_dream_table.confirm_take_down" : "gui.the_dream_table.take_down"),
-					takeDown.x(), slotY(takeDown.slot()), takeDown.width(), mouseX, mouseY, true);
-		} else {
-			ui.destructiveButtonAt("forget", context, Text.translatable("gui.the_dream_table.forget"),
-					takeDown.x(), slotY(takeDown.slot()), takeDown.width(), mouseX, mouseY, true);
+		if (farm.owned()) {
+			ButtonPlacement takeDown = place(farm, TAKE_DOWN);
+			if (farm.available()) {
+				ui.destructiveButtonAt("take_down", context, Text.translatable(confirming(farm) ? "gui.the_dream_table.confirm_take_down" : "gui.the_dream_table.take_down"),
+						takeDown.x(), slotY(takeDown.slot()), takeDown.width(), mouseX, mouseY, true);
+			} else {
+				ui.destructiveButtonAt("forget", context, Text.translatable("gui.the_dream_table.forget"),
+						takeDown.x(), slotY(takeDown.slot()), takeDown.width(), mouseX, mouseY, true);
+			}
 		}
 		drawButton("back", context, Text.translatable("gui.the_dream_table.back"), farm, BACK, mouseX, mouseY, true, false);
 	}
@@ -169,7 +171,7 @@ public final class FarmPage implements TablePage {
 			LoadedFarmsView.preference(farm.key(), farm.tracked() ? FarmPreferencePayload.Operation.UNTRACK : FarmPreferencePayload.Operation.TRACK);
 			return true;
 		}
-		if (hitButton(farm, LOADED, mouseX, mouseY) && LoadedFarmsView.limit() > 0) {
+		if (hitButton(farm, LOADED, mouseX, mouseY) && farm.owned() && LoadedFarmsView.limit() > 0) {
 			if (!canLoad(farm)) {
 				ui.actions().message(Text.translatable("gui.the_dream_table.loaded_full", LoadedFarmsView.limit()));
 				return true;
@@ -188,6 +190,9 @@ public final class FarmPage implements TablePage {
 			LoadedFarmsView.care(ui.handler().getTablePos(), farm.key(), FarmCarePayload.Action.REPAIR);
 			ui.actions().click();
 			return true;
+		}
+		if (!farm.owned()) {
+			return false;
 		}
 		if (!farm.available()) {
 			if (hitButton(farm, TAKE_DOWN, mouseX, mouseY)) {
@@ -430,7 +435,7 @@ public final class FarmPage implements TablePage {
 		if (farm == null) {
 			return new ButtonPlacement(flowX(), 0, ui.view().flowWidth());
 		}
-		return placement(ui.view(), hasControls(farm), hasInfo(farm), farm.available(), button);
+		return placement(ui.view(), hasControls(farm), hasInfo(farm), farm.available(), farm.owned(), button);
 	}
 
 	/**
@@ -438,15 +443,19 @@ public final class FarmPage implements TablePage {
 	 * A button without a partner spans the whole line; compact mode stacks every present button one per line.
 	 */
 	static ButtonPlacement placement(Viewport view, boolean controls, boolean info, boolean repair, int button) {
+		return placement(view, controls, info, repair, true, button);
+	}
+
+	static ButtonPlacement placement(Viewport view, boolean controls, boolean info, boolean repair, boolean takeDown, int button) {
 		boolean wide = view.columnCount() > 1;
 		int pair = button / 2;
 		boolean right = button % 2 == 1;
 		int slot = 0;
 		for (int p = 0; p < pair; p++) {
-			int count = pairCount(p, controls, info, repair);
+			int count = pairCount(p, controls, info, repair, takeDown);
 			slot += wide ? (count > 0 ? 1 : 0) : count;
 		}
-		int count = pairCount(pair, controls, info, repair);
+		int count = pairCount(pair, controls, info, repair, takeDown);
 		boolean alone = count == 1;
 		if (!wide) {
 			if (right && !alone) {
@@ -460,10 +469,11 @@ public final class FarmPage implements TablePage {
 		return new ButtonPlacement(view.gridCardX(right ? 1 : 0), slot, CARD_WIDTH);
 	}
 
-	private static int pairCount(int pair, boolean controls, boolean info, boolean repair) {
+	private static int pairCount(int pair, boolean controls, boolean info, boolean repair, boolean takeDown) {
 		return switch (pair) {
 			case 0 -> (controls ? 1 : 0) + (info ? 1 : 0);
 			case 1 -> 1 + (repair ? 1 : 0);
+			case 3 -> (takeDown ? 1 : 0) + 1;
 			default -> 2;
 		};
 	}

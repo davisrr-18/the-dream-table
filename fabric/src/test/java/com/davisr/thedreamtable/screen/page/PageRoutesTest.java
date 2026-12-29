@@ -33,6 +33,7 @@ class PageRoutesTest {
 		assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_SWAP));
 		assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_SWAP_PRESETS));
 		assertEquals(PrimaryTab.SETTINGS, PageRoutes.tabFor(PAGE_SPEED));
+		assertEquals(PrimaryTab.SETTINGS, PageRoutes.tabFor(PAGE_COOP));
 		assertEquals(PrimaryTab.FARMS, PageRoutes.tabFor(PAGE_LOADED));
 		assertEquals(PrimaryTab.FARMS, PageRoutes.tabFor(PAGE_FARM));
 		assertEquals(PrimaryTab.BUILD, PageRoutes.tabFor(PAGE_FARM_INFO));
@@ -69,6 +70,8 @@ class PageRoutesTest {
 		assertTrue(PageRoutes.searches(PAGE_SCHEMES));
 		assertTrue(PageRoutes.keepsSearch(PAGE_SCHEMES_HELP, PAGE_SCHEMES));
 		assertEquals(PAGE_OPTIONS, PageRoutes.parentOf(PAGE_SPEED));
+		assertEquals(PAGE_OPTIONS, PageRoutes.parentOf(PAGE_COOP));
+		assertEquals(BUTTON_COOP_BACK, PageRoutes.backButton(PAGE_COOP));
 		assertEquals(PAGE_LOADED, PageRoutes.parentOf(PAGE_FARM));
 		for (int index = 0; index < PageRoutes.CATEGORY_PAGE_COUNT; index++) {
 			assertEquals(PAGE_SELECT, PageRoutes.parentOf(PAGE_CATEGORY + index));

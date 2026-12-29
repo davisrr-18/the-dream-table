@@ -121,6 +121,22 @@ class PayloadCodecsTest {
 				true, 4, 6, 128, 3456, 32, true, 5, 6));
 		roundTrip(FarmActionResultPayload.CODEC, new FarmActionResultPayload(KEY, FarmActionResultPayload.Action.KEEP_LOADED,
 				FarmActionResultPayload.Result.LIMIT_REACHED));
+		UUID friend = UUID.fromString("20000000-0000-0000-0000-000000000002");
+		roundTrip(CoopStatePayload.Request.CODEC, new CoopStatePayload.Request(TABLE));
+		roundTrip(CoopTrustPayload.CODEC, new CoopTrustPayload(TABLE, friend, true));
+		roundTrip(CoopDeliverPayload.CODEC, new CoopDeliverPayload(TABLE, friend));
+		roundTrip(CoopStatePayload.CODEC, new CoopStatePayload(TABLE, true,
+				List.of(new CoopStatePayload.PlayerEntry(friend, "Alex")),
+				List.of(new CoopStatePayload.PlayerEntry(UUID.fromString("30000000-0000-0000-0000-000000000003"), "Steve")),
+				List.of("Davi"),
+				List.of(new CoopStatePayload.HelperProject(friend, "Alex", "starter_house", 120))));
+
+		// Reject out-of-bounds trusted count on decode.
+		RegistryByteBuf oversized = new RegistryByteBuf(Unpooled.buffer(), DynamicRegistryManager.EMPTY);
+		oversized.writeBlockPos(TABLE);
+		oversized.writeBoolean(true);
+		oversized.writeVarInt(CoopStatePayload.MAX_TRUSTED + 1);
+		assertThrows(IllegalArgumentException.class, () -> CoopStatePayload.CODEC.decode(oversized));
 	}
 
 	@Test
@@ -149,7 +165,7 @@ class PayloadCodecsTest {
 		roundTrip(LoadedFarmsPayload.CODEC, new LoadedFarmsPayload(List.of(entry(old)), 3));
 		FarmLoader.Entry alerted = entry(old);
 		roundTrip(LoadedFarmsPayload.CODEC, new LoadedFarmsPayload(List.of(new FarmLoader.Entry(alerted.key(), alerted.farmId(), alerted.layoutId(), "", alerted.dimension(),
-				alerted.where(), false, false, false, false, 0, 0, true, 0, 2, com.davisr.thedreamtable.farm.FarmMobs.Mob.PIG)), 3));
+				alerted.where(), false, false, false, false, 0, 0, true, 0, 2, com.davisr.thedreamtable.farm.FarmMobs.Mob.PIG, "Alex")), 3));
 		roundTrip(LoadedFarmsPayload.CODEC, new LoadedFarmsPayload(List.of(entry("saved:nbt:" + "b".repeat(300) + "@" + UUID.randomUUID())), 3));
 	}
 

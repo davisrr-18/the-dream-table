@@ -35,10 +35,16 @@ public final class FarmPreferences extends PersistentState {
 	private static final int PRUNE_INTERVAL_TICKS = 1200;
 	static final int MAX_SAVED_PLAYERS = 4096;
 	static final int MAX_SAVED_FARMS_PER_PLAYER = 4096;
+	/** Maximum number of co-op teammates one player may trust at once. */
+	public static final int MAX_TRUSTED_PER_PLAYER = 32;
 	/** Default storage alert threshold (100% = full), matching prior behavior for existing worlds. */
 	public static final int DEFAULT_STORAGE_ALERT = 100;
 	/** Stepped thresholds the Settings card cycles through (0 = Off). */
 	public static final int[] STORAGE_ALERT_STEPS = {0, 75, 85, 90, 95, 100};
+
+	public enum TrustResult {
+		ADDED, ALREADY_TRUSTED, SELF, LIMIT_REACHED
+	}
 
 	private final Map<UUID, PlayerPreferences> players = new HashMap<>();
 
@@ -56,6 +62,8 @@ public final class FarmPreferences extends PersistentState {
 	private final Set<UUID> protecting = new LinkedHashSet<>();
 	/** Per-player storage alert threshold (0 = off, 75..95 = percent); absent means {@link #DEFAULT_STORAGE_ALERT} (100). */
 	private final Map<UUID, Integer> storageAlert = new HashMap<>();
+	/** Co-op trust lists: owner UUID -> set of trusted teammate UUIDs. */
+	private final Map<UUID, Set<UUID>> trusted = new HashMap<>();
 
 	public static FarmPreferences of(MinecraftServer server) {
 		//? if <1.21 {
@@ -72,7 +80,7 @@ public final class FarmPreferences extends PersistentState {
 			if (server.getTicks() % PRUNE_INTERVAL_TICKS == 0) {
 				FarmPreferences preferences = of(server);
 				preferences.prune((player, key) -> FarmDirectory.resolve(server, key)
-						.map(located -> FarmAccess.isOwner(located.record(), player))
+						.map(located -> FarmAccess.allows(located.record(), player, FarmAction.VIEW, server))
 						.orElse(false));
 			}
 		});
@@ -113,6 +121,68 @@ public final class FarmPreferences extends PersistentState {
 	/** Turns "Protect My Farms" on or off; refuses only to add a player beyond the saved-player limit. */
 	public boolean setProtectsFarms(UUID playerUuid, boolean protect) {
 		return setMember(protecting, playerUuid, protect);
+	}
+
+	/** Whether {@code ownerUuid} trusts {@code actorUuid} as a co-op teammate. Never true for self. */
+	public boolean isTrusted(UUID ownerUuid, UUID actorUuid) {
+		if (ownerUuid == null || actorUuid == null || ownerUuid.equals(actorUuid)) {
+			return false;
+		}
+		Set<UUID> members = trusted.get(ownerUuid);
+		return members != null && members.contains(actorUuid);
+	}
+
+	/** Players currently trusted by {@code ownerUuid}, in insertion order. */
+	public Set<UUID> trustedBy(UUID ownerUuid) {
+		Set<UUID> members = trusted.get(ownerUuid);
+		return members == null ? Set.of() : Set.copyOf(members);
+	}
+
+	/** Owners who currently trust {@code actorUuid}. */
+	public Set<UUID> ownersTrusting(UUID actorUuid) {
+		if (actorUuid == null) {
+			return Set.of();
+		}
+		Set<UUID> owners = new LinkedHashSet<>();
+		for (Map.Entry<UUID, Set<UUID>> entry : trusted.entrySet()) {
+			if (!entry.getKey().equals(actorUuid) && entry.getValue().contains(actorUuid)) {
+				owners.add(entry.getKey());
+			}
+		}
+		return Set.copyOf(owners);
+	}
+
+	/** Adds {@code targetUuid} to {@code ownerUuid}'s trusted co-op list. */
+	public TrustResult trust(UUID ownerUuid, UUID targetUuid) {
+		if (ownerUuid.equals(targetUuid)) {
+			return TrustResult.SELF;
+		}
+		Set<UUID> members = trusted.get(ownerUuid);
+		if (members != null && members.contains(targetUuid)) {
+			return TrustResult.ALREADY_TRUSTED;
+		}
+		if (members == null && trusted.size() >= MAX_SAVED_PLAYERS) {
+			return TrustResult.LIMIT_REACHED;
+		}
+		if (members != null && members.size() >= MAX_TRUSTED_PER_PLAYER) {
+			return TrustResult.LIMIT_REACHED;
+		}
+		trusted.computeIfAbsent(ownerUuid, ignored -> new LinkedHashSet<>()).add(targetUuid);
+		markDirty();
+		return TrustResult.ADDED;
+	}
+
+	/** Removes {@code targetUuid} from {@code ownerUuid}'s trusted co-op list. */
+	public boolean untrust(UUID ownerUuid, UUID targetUuid) {
+		Set<UUID> members = trusted.get(ownerUuid);
+		if (members == null || !members.remove(targetUuid)) {
+			return false;
+		}
+		if (members.isEmpty()) {
+			trusted.remove(ownerUuid);
+		}
+		markDirty();
+		return true;
 	}
 
 	/** Storage fill threshold (0 = off, 75..100%) at which this player's farms raise a storage alert. */
@@ -364,7 +434,58 @@ public final class FarmPreferences extends PersistentState {
 		nbt.put("Players", list);
 		writePlayers(nbt, "Protecting", protecting);
 		writeStorageAlerts(nbt, storageAlert);
+		writeTrusted(nbt, trusted);
 		return nbt;
+	}
+
+	private static void writeTrusted(NbtCompound nbt, Map<UUID, Set<UUID>> trusted) {
+		if (trusted.isEmpty()) {
+			return;
+		}
+		NbtList list = new NbtList();
+		for (Map.Entry<UUID, Set<UUID>> entry : trusted.entrySet()) {
+			if (entry.getValue().isEmpty()) {
+				continue;
+			}
+			NbtCompound item = new NbtCompound();
+			Nbts.putUuid(item, "Player", entry.getKey());
+			NbtList members = new NbtList();
+			for (UUID member : entry.getValue()) {
+				NbtCompound memberTag = new NbtCompound();
+				Nbts.putUuid(memberTag, "Member", member);
+				members.add(memberTag);
+			}
+			item.put("Members", members);
+			list.add(item);
+		}
+		if (!list.isEmpty()) {
+			nbt.put("Trusted", list);
+		}
+	}
+
+	private static void readTrusted(NbtCompound nbt, Map<UUID, Set<UUID>> trusted) {
+		NbtList list = Nbts.list(nbt, "Trusted", NbtCompound.class);
+		for (int index = 0; index < Math.min(list.size(), MAX_SAVED_PLAYERS); index++) {
+			NbtCompound item = Nbts.getCompound(list, index);
+			if (!Nbts.containsUuid(item, "Player")) {
+				continue;
+			}
+			UUID owner = Nbts.getUuid(item, "Player");
+			NbtList members = Nbts.list(item, "Members", NbtCompound.class);
+			Set<UUID> set = new LinkedHashSet<>();
+			for (int m = 0; m < Math.min(members.size(), MAX_TRUSTED_PER_PLAYER); m++) {
+				NbtCompound memberTag = Nbts.getCompound(members, m);
+				if (Nbts.containsUuid(memberTag, "Member")) {
+					UUID member = Nbts.getUuid(memberTag, "Member");
+					if (!owner.equals(member)) {
+						set.add(member);
+					}
+				}
+			}
+			if (!set.isEmpty()) {
+				trusted.put(owner, set);
+			}
+		}
 	}
 
 	private static void writeStorageAlerts(NbtCompound nbt, Map<UUID, Integer> values) {
@@ -456,6 +577,7 @@ public final class FarmPreferences extends PersistentState {
 		}
 		readPlayers(nbt, "Protecting", state.protecting);
 		readStorageAlerts(nbt, state.storageAlert);
+		readTrusted(nbt, state.trusted);
 		// "ViewersBreak" and "DecliningInvites" from earlier versions are not read and are dropped on the next save.
 		return state;
 	}

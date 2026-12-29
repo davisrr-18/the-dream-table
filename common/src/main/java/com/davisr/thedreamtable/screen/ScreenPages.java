@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.screen;
 
 import com.davisr.thedreamtable.screen.page.CategoryPage;
+import com.davisr.thedreamtable.screen.page.CoopPage;
 import com.davisr.thedreamtable.screen.page.FarmControlsPage;
 import com.davisr.thedreamtable.screen.page.FarmInfoPage;
 import com.davisr.thedreamtable.screen.page.FarmPage;
@@ -37,6 +38,7 @@ final class ScreenPages {
 	private final TablePage farmInfo;
 	private final TablePage farmControls;
 	private final TablePage schemesHelp;
+	private final TablePage coop;
 
 	ScreenPages(PageContext ui, SearchBox search, FeedbackForm feedback) {
 		selection = new SelectionPage(ui);
@@ -54,6 +56,7 @@ final class ScreenPages {
 		farmInfo = new FarmInfoPage(ui);
 		farmControls = new FarmControlsPage(ui);
 		schemesHelp = new SchemesHelpPage(ui);
+		coop = new CoopPage(ui);
 	}
 
 	/** The page for an id; an id no page claims shows the first page. */
@@ -75,6 +78,7 @@ final class ScreenPages {
 			case DreamTableScreenHandler.PAGE_FARM_INFO, DreamTableScreenHandler.PAGE_MY_FARM_INFO -> farmInfo;
 			case DreamTableScreenHandler.PAGE_FARM_CONTROLS -> farmControls;
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> schemesHelp;
+			case DreamTableScreenHandler.PAGE_COOP -> coop;
 			default -> selection;
 		};
 	}

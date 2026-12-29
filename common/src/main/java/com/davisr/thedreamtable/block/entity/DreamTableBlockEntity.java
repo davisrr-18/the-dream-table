@@ -1,5 +1,6 @@
 package com.davisr.thedreamtable.block.entity;
 
+import com.davisr.thedreamtable.DreamTableConfig;
 import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.Nbts;
 import com.davisr.thedreamtable.network.TableNoticePayload;
@@ -7,6 +8,7 @@ import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAreas;
 import com.davisr.thedreamtable.farm.FarmBuilder;
 import com.davisr.thedreamtable.farm.FarmDismantler;
+import com.davisr.thedreamtable.farm.FarmPreferences;
 import com.davisr.thedreamtable.farm.FarmTemplate;
 import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.farm.ParkedProjects;
@@ -237,6 +239,28 @@ public class DreamTableBlockEntity extends BlockEntity implements ExtendedMenuPr
 
 	public TableSession session(PlayerEntity player) {
 		return session(player.getUuid());
+	}
+
+	/** Existing session for {@code player}, or null without creating an empty one. */
+	public @Nullable TableSession existingSession(UUID player) {
+		return sessions.get(player);
+	}
+
+	/** Active projects at this table owned by players who trust {@code helper} and still need materials. */
+	public List<TableSession> coopProjectsFor(net.minecraft.server.MinecraftServer server, UUID helper) {
+		if (!DreamTableConfig.trustedPlayersEnabled()) {
+			return List.of();
+		}
+		FarmPreferences preferences = FarmPreferences.of(server);
+		List<TableSession> found = new ArrayList<>();
+		for (TableSession session : sessions.values()) {
+			if (!session.player().equals(helper) && !session.player().equals(SHARED)
+					&& preferences.isTrusted(session.player(), helper)
+					&& session.remainingMaterialCount() > 0) {
+				found.add(session);
+			}
+		}
+		return List.copyOf(found);
 	}
 
 	/** Used only after this table's chunk is loaded to prove a persisted farm lease still has its session. */

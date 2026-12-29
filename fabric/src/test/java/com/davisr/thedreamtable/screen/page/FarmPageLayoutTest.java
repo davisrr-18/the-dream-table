@@ -82,6 +82,21 @@ class FarmPageLayoutTest {
 		assertEquals(new FarmPage.ButtonPlacement(wide.gridCardX(0), 1, 168), FarmPage.placement(wide, false, false, false, FarmPage.TRACK));
 		assertEquals(new FarmPage.ButtonPlacement(wide.gridCardX(1), 2, 168), FarmPage.placement(wide, false, false, false, FarmPage.BACK));
 		assertEquals(new FarmPage.ButtonPlacement(compact.flowX(), 4, compact.flowWidth()), FarmPage.placement(compact, false, false, false, FarmPage.BACK));
+
+		// Shared co-op farm (no Take Down): Back spans full width on the bottom row in wide mode and takes one slot in compact mode.
+		assertEquals(new FarmPage.ButtonPlacement(wide.flowX(), 3, wide.flowWidth()), FarmPage.placement(wide, true, true, true, false, FarmPage.BACK));
+		assertEquals(new FarmPage.ButtonPlacement(compact.flowX(), 6, compact.flowWidth()), FarmPage.placement(compact, true, true, true, false, FarmPage.BACK));
+	}
+
+	@Test
+	void sharedFarmShowsOwnerAndDisablesKeepLoaded() {
+		FarmLoader.Entry shared = new FarmLoader.Entry("overworld|farm", "farm", "", "", "minecraft:overworld", new BlockPos(10, 64, 20),
+				false, false, false, false, FarmStorage.RUNNING, 0, true, 25, 0, null, "Alex");
+		assertFalse(shared.owned());
+		Text summary = FarmTexts.summaryText(shared, new FarmListing.Viewer("minecraft:overworld", new BlockPos(10, 64, 0)));
+		assertTrue(keys(summary).contains("gui.the_dream_table.shared_by"));
+		Text reason = FarmTexts.keepLoadedReason(3, false, false, false);
+		assertEquals(List.of("gui.the_dream_table.reason_owner_only"), keys(reason));
 	}
 
 	@Test

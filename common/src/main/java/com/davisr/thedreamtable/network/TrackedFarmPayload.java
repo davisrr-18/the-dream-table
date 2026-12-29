@@ -3,6 +3,7 @@ package com.davisr.thedreamtable.network;
 import com.davisr.thedreamtable.Ids;
 import com.davisr.thedreamtable.TheDreamTableMod;
 import com.davisr.thedreamtable.farm.FarmAccess;
+import com.davisr.thedreamtable.farm.FarmAction;
 import com.davisr.thedreamtable.farm.FarmDirectory;
 import com.davisr.thedreamtable.farm.FarmLoader;
 import com.davisr.thedreamtable.farm.FarmMobs;
@@ -64,11 +65,18 @@ public record TrackedFarmPayload(String farmId, String customName, String dimens
 		});
 	}
 
+	/** Sends the player's currently accessible tracked farm (or {@link #NONE} if lost or revoked). */
+	public static void sync(ServerPlayerEntity player, MinecraftServer server) {
+		if (Platform.network().canSend(player, ID)) {
+			Platform.network().send(player, resolve(player, server));
+		}
+	}
+
 	/** Re-checks the saved choice against the directory and the player's access, as every list entry is. */
 	private static TrackedFarmPayload resolve(ServerPlayerEntity player, MinecraftServer server) {
 		return FarmPreferences.of(server).tracked(player.getUuid())
 				.flatMap(key -> FarmDirectory.resolve(server, key))
-				.filter(located -> FarmAccess.isOwner(located.record(), player.getUuid()))
+				.filter(located -> FarmAccess.allows(located.record(), player.getUuid(), FarmAction.TRACK, server))
 				.map(located -> new TrackedFarmPayload(located.farm().farmId(),
 						located.farm().customName() == null ? "" : located.farm().customName(),
 						located.key().dimension().toString(), located.farm().where(), located.farm().animal()))

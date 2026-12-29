@@ -1,6 +1,7 @@
 package com.davisr.thedreamtable.network;
 
 import com.davisr.thedreamtable.GameSetup;
+import com.davisr.thedreamtable.client.CoopView;
 import com.davisr.thedreamtable.client.DreamTableHologram;
 import com.davisr.thedreamtable.client.LoadedFarmsView;
 import com.davisr.thedreamtable.client.OtherFarms;
@@ -77,7 +78,12 @@ class PayloadRegistrationTest {
 		AddFarmMobsPayload.register();
 		FeedFarmMobsPayload.register();
 		SetFarmAnimalPayload.register();
+		SmelterRefuelPayload.register();
+		WoolFarmActionPayload.register();
 		ApplySwapsPayload.register();
+		CoopStatePayload.register();
+		CoopTrustPayload.register();
+		CoopDeliverPayload.register();
 		TrackedFarmPayload.register();
 		LoadedFarmsPayload.register();
 		ServerSchematicsPayload.register();
@@ -89,6 +95,7 @@ class PayloadRegistrationTest {
 		OwnSessions.register();
 		OtherFarms.register();
 		LoadedFarmsView.register();
+		CoopView.register();
 		TrackedFarmHud.register();
 		ServerSchematics.register();
 		TableNotices.register();
@@ -109,6 +116,9 @@ class PayloadRegistrationTest {
 				"the_dream_table:apply_swaps",
 				"the_dream_table:capture_area",
 				"the_dream_table:check_placement",
+				"the_dream_table:coop_deliver",
+				"the_dream_table:coop_state_request",
+				"the_dream_table:coop_trust",
 				"the_dream_table:farm_alert_ack",
 				"the_dream_table:farm_alerts_request",
 				"the_dream_table:farm_care",
@@ -122,8 +132,11 @@ class PayloadRegistrationTest {
 				"the_dream_table:request_session",
 				"the_dream_table:schematic_request",
 				"the_dream_table:set_farm_animal",
-				"the_dream_table:watch_areas")), new TreeSet<>(CLIENT_TO_SERVER));
+				"the_dream_table:smelter_refuel",
+				"the_dream_table:watch_areas",
+				"the_dream_table:wool_farm_action")), new TreeSet<>(CLIENT_TO_SERVER));
 		assertEquals(new TreeSet<>(Set.of(
+				"the_dream_table:coop_state",
 				"the_dream_table:farm_action_result",
 				"the_dream_table:farm_alerts",
 				"the_dream_table:farm_areas",
@@ -146,8 +159,8 @@ class PayloadRegistrationTest {
 
 	@Test
 	void directionsHoldTheExpectedCounts() {
-		assertEquals(18, CLIENT_TO_SERVER.size());
-		assertEquals(11, SERVER_TO_CLIENT.size());
+		assertEquals(23, CLIENT_TO_SERVER.size());
+		assertEquals(12, SERVER_TO_CLIENT.size());
 	}
 
 	@Test

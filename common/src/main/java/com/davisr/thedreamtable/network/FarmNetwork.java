@@ -1,11 +1,14 @@
 package com.davisr.thedreamtable.network;
 
+import com.davisr.thedreamtable.DreamTableConfig;
 import com.davisr.thedreamtable.Entities;
 import com.davisr.thedreamtable.block.entity.DreamTableBlockEntity;
 import com.davisr.thedreamtable.farm.FarmAction;
 import com.davisr.thedreamtable.farm.FarmDirectory;
+import com.davisr.thedreamtable.farm.FarmPreferences;
 import com.davisr.thedreamtable.platform.Platform;
 import com.davisr.thedreamtable.screen.DreamTableScreenHandler;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
@@ -49,9 +52,12 @@ final class FarmNetwork {
 			result(player, externalKey, resultAction, FarmActionResultPayload.Result.INVALID_INPUT);
 			return null;
 		}
-		FarmDirectory.Located located = FarmDirectory.resolve(Entities.server(player), parsed.key()).orElse(null);
+		MinecraftServer server = Entities.server(player);
+		FarmDirectory.Located located = FarmDirectory.resolve(server, parsed.key()).orElse(null);
+		boolean trusted = located != null && DreamTableConfig.trustedPlayersEnabled()
+				&& FarmPreferences.of(server).isTrusted(located.farm().ownerUuid(), player.getUuid());
 		FarmActionResultPayload.Result authorization = FarmPayloadGuard.authorize(
-				located == null ? null : located.record(), player.getUuid(), action);
+				located == null ? null : located.record(), player.getUuid(), action, trusted);
 		if (authorization != FarmActionResultPayload.Result.SUCCESS) {
 			result(player, externalKey, resultAction, authorization);
 			return null;

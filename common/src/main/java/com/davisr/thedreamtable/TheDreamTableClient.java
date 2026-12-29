@@ -5,6 +5,7 @@ import com.davisr.thedreamtable.client.TableNotices;
 import com.davisr.thedreamtable.client.CaptureOutline;
 import com.davisr.thedreamtable.client.ClientLifecycle;
 import com.davisr.thedreamtable.client.ClientSettings;
+import com.davisr.thedreamtable.client.CoopView;
 import com.davisr.thedreamtable.client.DreamTableHologram;
 import com.davisr.thedreamtable.client.DreamTableKeys;
 import com.davisr.thedreamtable.client.FarmFaces;
@@ -46,6 +47,7 @@ public final class TheDreamTableClient {
 		TableNotices.register();
 		BuildProgressLine.register();
 		LoadedFarmsView.register();
+		CoopView.register();
 		FarmFaces.register();
 		ServerSchematics.register();
 		TheDreamTableMod.LOGGER.info("The Dream Table client loaded");

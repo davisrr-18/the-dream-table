@@ -35,11 +35,16 @@ class SavedPageTest {
 	}
 
 	@Test
+	void coopIsSavedAsOptions() {
+		assertEquals(DreamTableScreenHandler.PAGE_OPTIONS, TableSession.savedPage(DreamTableScreenHandler.PAGE_COOP));
+	}
+
+	@Test
 	void everyOtherPageIsSavedAsItIs() {
 		IntStream.rangeClosed(0, 40)
 				.filter(page -> page != DreamTableScreenHandler.PAGE_FARM_INFO && page != DreamTableScreenHandler.PAGE_SCHEMES_HELP
 						&& page != DreamTableScreenHandler.PAGE_MY_FARM_INFO && page != DreamTableScreenHandler.PAGE_FARM_CONTROLS
-						&& page != DreamTableScreenHandler.PAGE_SWAP_PRESETS)
+						&& page != DreamTableScreenHandler.PAGE_SWAP_PRESETS && page != DreamTableScreenHandler.PAGE_COOP)
 				.forEach(page -> assertEquals(page, TableSession.savedPage(page), "page " + page));
 	}
 }

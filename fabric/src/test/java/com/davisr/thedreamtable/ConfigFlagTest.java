@@ -58,4 +58,19 @@ class ConfigFlagTest {
 		Files.writeString(file, "capture_area_for_all=false\n");
 		DreamTableConfig.load(file);
 	}
+
+	@Test
+	void trustedPlayersDefaultsTrueAndLoadsFalse(@TempDir Path dir) throws IOException {
+		Path file = dir.resolve(DreamTableConfig.FILE);
+		DreamTableConfig.load(file);
+		assertTrue(DreamTableConfig.trustedPlayersEnabled());
+
+		Files.writeString(file, "trusted_players_enabled=false\n");
+		DreamTableConfig.load(file);
+		assertFalse(DreamTableConfig.trustedPlayersEnabled());
+
+		// Restore default so later tests see a clean config state.
+		Files.writeString(file, "trusted_players_enabled=true\n");
+		DreamTableConfig.load(file);
+	}
 }

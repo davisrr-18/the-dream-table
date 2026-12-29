@@ -7,6 +7,7 @@ public enum FarmAction {
 	TRACK,
 	ALERTS,
 	REPAIR,
+	CONTROLS,
 	KEEP_LOADED,
 	TAKE_DOWN,
 	FORGET

@@ -10,6 +10,7 @@ import com.davisr.thedreamtable.farm.BuildPace;
 import com.davisr.thedreamtable.farm.FarmBuilder;
 import com.davisr.thedreamtable.farm.FarmDismantler;
 import com.davisr.thedreamtable.farm.FarmGeometry;
+import com.davisr.thedreamtable.farm.FarmProtection;
 import com.davisr.thedreamtable.farm.FarmSite;
 import com.davisr.thedreamtable.farm.FarmStep;
 import com.davisr.thedreamtable.farm.FarmTemplate;
@@ -643,6 +644,58 @@ public final class TableSession {
 		return finishBulk(giver, tally, false, 0);
 	}
 
+	/** Whether a project in this state can safely accept co-op material deliveries from a trusted teammate. */
+	static boolean acceptsCoopDelivery(boolean hasFarm, boolean templatePresent, boolean done, boolean repair,
+			boolean hasReturnNotice, boolean idle, boolean signatureMatches) {
+		return hasFarm && templatePresent && !done && !repair && !hasReturnNotice && (idle || signatureMatches);
+	}
+
+	private boolean acceptsCoopDelivery() {
+		FarmTemplate template = template();
+		return acceptsCoopDelivery(!selectedFarm.isEmpty(), template != null, progress.is(PHASE_DONE), progress.repair(),
+				!progress.returnNotice().isEmpty(), progress.is(PHASE_IDLE), template != null && progress.matches(template.signature()));
+	}
+
+	/** Total items still needed by this project, or 0 when it is not eligible for co-op delivery. */
+	public int remainingMaterialCount() {
+		if (!acceptsCoopDelivery()) {
+			return 0;
+		}
+		return desk.remainingTotal();
+	}
+
+	/**
+	 * Moves matching plain materials from a trusted co-op helper's inventory into this project's ledger.
+	 * The helper can never withdraw items; Creative helpers are refused so free items cannot become Survival refunds.
+	 * If the build was waiting for those items and its owner is online, it resumes under the owner's permissions.
+	 */
+	public boolean deliverForHelper(ServerPlayerEntity helper) {
+		if (!acceptsCoopDelivery() || !canDeliver(helper) || !(table.getWorld() instanceof ServerWorld world)) {
+			return false;
+		}
+		MaterialDelivery.Tally tally = MaterialDelivery.pull(helper.getInventory(), MaterialDelivery.PLAYER_SLOTS, receiver());
+		if (tally.delivered() <= 0) {
+			TableNoticePayload.send(helper, MaterialDelivery.summary(tally, false, 0), MaterialDelivery.severity(tally));
+			return false;
+		}
+		sync();
+		world.playSound(null, getPos(), SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.BLOCKS, 0.5F, 1.15F);
+		Text ownerName = FarmProtection.ownerName(world.getServer(), player);
+		Text farmName = SessionQueue.name(selectedFarm);
+		if (tally.refused() > 0) {
+			TableNoticePayload.problem(helper, Text.translatable("gui.the_dream_table.coop_delivered_refused", tally.delivered(), ownerName, farmName, tally.refused()));
+		} else {
+			TableNoticePayload.info(helper, Text.translatable("gui.the_dream_table.coop_delivered", tally.delivered(), ownerName, farmName));
+		}
+		ServerPlayerEntity owner = onlineOwner(world);
+		if (owner != null) {
+			// Resume first so the build's "issue solved" notice does not immediately overwrite who delivered the items.
+			continueIfWaiting(owner);
+			TableNoticePayload.info(owner, Text.translatable("gui.the_dream_table.coop_received", helper.getName(), tally.delivered(), farmName));
+		}
+		return true;
+	}
+
 	/**
 	 * Moves what the farm still needs from usable containers within a few blocks of the table. The server setting decides
 	 * whether it is available at all; the player's own switch only hides the button.
@@ -1054,6 +1107,7 @@ public final class TableSession {
 			case DreamTableScreenHandler.PAGE_SCHEMES_HELP -> DreamTableScreenHandler.PAGE_SCHEMES;
 			case DreamTableScreenHandler.PAGE_MY_FARM_INFO, DreamTableScreenHandler.PAGE_FARM_CONTROLS -> DreamTableScreenHandler.PAGE_FARM;
 			case DreamTableScreenHandler.PAGE_SWAP_PRESETS -> DreamTableScreenHandler.PAGE_MATERIALS;
+			case DreamTableScreenHandler.PAGE_COOP -> DreamTableScreenHandler.PAGE_OPTIONS;
 			default -> page;
 		};
 	}

@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class LangParityTest {
-	private static final String[] TRANSLATIONS = {"pt_br"};
+	private static final String[] TRANSLATIONS = {"pt_br", "es_es", "fr_fr", "de_de", "zh_cn", "ru_ru", "ja_jp"};
 	private static final Pattern PLACEHOLDER = Pattern.compile("%(\\d+\\$)?[sd%]");
 
 	private static JsonObject lang(String code) throws IOException {

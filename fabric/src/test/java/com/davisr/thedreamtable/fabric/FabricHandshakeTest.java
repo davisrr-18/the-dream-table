@@ -65,10 +65,10 @@ class FabricHandshakeTest {
 		//?}
 	}
 
-	/** Version 11 added Farm Controls v2 status fields to FarmDetailsPayload, SmelterRefuelPayload, and WoolFarmActionPayload. */
+	/** Version 12 added ownerName to LoadedFarmsPayload and co-op payloads (CoopStatePayload, CoopTrustPayload, CoopDeliverPayload). */
 	@Test
 	void theProtocolVersionIsPinned() {
-		assertEquals("11", NetworkProtocol.VERSION);
+		assertEquals("12", NetworkProtocol.VERSION);
 	}
 
 	@Test

@@ -1,8 +1,10 @@
 package com.davisr.thedreamtable.block.entity;
 
 import com.davisr.thedreamtable.GameSetup;
+import com.davisr.thedreamtable.farm.FarmOptions;
 import com.davisr.thedreamtable.farm.FarmStep;
 import com.davisr.thedreamtable.farm.FarmTemplate;
+import com.davisr.thedreamtable.farm.FarmTemplates;
 import com.davisr.thedreamtable.network.TableNoticePayload;
 import net.minecraft.block.Blocks;
 //? if <1.21 {
@@ -227,6 +229,67 @@ class MaterialDeliveryTest {
 		assertEquals("gui.the_dream_table.deliver_none", key(MaterialDelivery.summary(MaterialDelivery.Tally.NONE, false, 0)));
 		assertEquals("gui.the_dream_table.deliver_nearby_none", key(MaterialDelivery.summary(MaterialDelivery.Tally.NONE, true, 0)));
 		assertEquals("gui.the_dream_table.deliver_nearby_none_skipped", key(MaterialDelivery.summary(MaterialDelivery.Tally.NONE, true, 2)));
+	}
+
+	/** Verifies the old 1.5.0 Forge 1.20.1 report: bamboo delivery works via bulk pull, slot absorb, and empty-NBT stacks. */
+	@Test
+	void bambooFarmAcceptsBambooFromInventoryAndSlots() {
+		FarmTemplate bambooFarm = FarmTemplates.get(FarmOptions.BAMBOO.id());
+		assertTrue(bambooFarm != null);
+		int bambooIndex = -1;
+		int bambooNeeded = 0;
+		for (int i = 0; i < bambooFarm.materials().size(); i++) {
+			if (bambooFarm.materials().get(i).item() == Items.BAMBOO) {
+				bambooIndex = i;
+				bambooNeeded = bambooFarm.materials().get(i).count();
+			}
+		}
+		assertTrue(bambooIndex >= 0 && bambooNeeded > 0, "bamboo farm must require bamboo");
+
+		MaterialDesk desk = new MaterialDesk(() -> bambooFarm, () -> { });
+		int beforeTotal = desk.remainingTotal();
+		assertTrue(beforeTotal >= bambooNeeded);
+
+		SimpleInventory playerInv = new SimpleInventory(36);
+		ItemStack fiftyBamboo = new ItemStack(Items.BAMBOO, 50);
+		//? if <1.21 {
+		/*fiftyBamboo.getOrCreateNbt();
+		*///?}
+		playerInv.setStack(0, fiftyBamboo);
+		MaterialDelivery.Tally tally = MaterialDelivery.pull(playerInv, MaterialDelivery.PLAYER_SLOTS, new MaterialDelivery.Receiver() {
+			@Override
+			public int accept(ItemStack stack) {
+				return desk.accept(stack, false);
+			}
+
+			@Override
+			public boolean wants(ItemStack stack) {
+				return desk.wants(stack);
+			}
+		});
+		int expectedTaken = Math.min(50, bambooNeeded);
+		assertEquals(expectedTaken, tally.delivered());
+		assertEquals(0, tally.refused());
+		assertEquals(expectedTaken, desk.deposited(bambooIndex));
+		assertEquals(beforeTotal - expectedTaken, desk.remainingTotal());
+
+		// Also verify direct Requirements slot deposit absorbs bamboo cleanly.
+		MaterialDesk slotDesk = new MaterialDesk(() -> bambooFarm, () -> { });
+		slotDesk.slots().setStack(bambooIndex, new ItemStack(Items.BAMBOO, expectedTaken));
+		assertEquals(expectedTaken, slotDesk.deposited(bambooIndex));
+		assertTrue(slotDesk.slots().getStack(bambooIndex).isEmpty());
+	}
+
+	@Test
+	void coopDeliveryRejectsRepairsCancelledSessionsAndChangedSchematics() {
+		assertTrue(TableSession.acceptsCoopDelivery(true, true, false, false, false, true, false), "idle selected farm accepts delivery");
+		assertTrue(TableSession.acceptsCoopDelivery(true, true, false, false, false, false, true), "active matching build accepts delivery");
+		assertFalse(TableSession.acceptsCoopDelivery(false, true, false, false, false, true, true), "no selected farm");
+		assertFalse(TableSession.acceptsCoopDelivery(true, false, false, false, false, true, true), "missing template");
+		assertFalse(TableSession.acceptsCoopDelivery(true, true, true, false, false, false, true), "finished build");
+		assertFalse(TableSession.acceptsCoopDelivery(true, true, false, true, false, false, true), "active repair must not pull full template");
+		assertFalse(TableSession.acceptsCoopDelivery(true, true, false, false, true, true, true), "pending returnNotice (cancelled repair)");
+		assertFalse(TableSession.acceptsCoopDelivery(true, true, false, false, false, false, false), "changed schematic mid-build");
 	}
 
 	private static String key(Text text) {
